@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS manual_attendance (
   worked_hours NUMERIC(8, 2),
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'absent')),
   additional_notes TEXT,
+  labor_cost NUMERIC(12, 2) CHECK (labor_cost IS NULL OR labor_cost >= 0),
   created_by UUID REFERENCES users(id) ON DELETE SET NULL,
   updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -35,3 +36,8 @@ CREATE TABLE IF NOT EXISTS manual_attendance (
 
 CREATE INDEX IF NOT EXISTS manual_attendance_org_date_idx ON manual_attendance (organization_id, attendance_date);
 CREATE INDEX IF NOT EXISTS monthly_employee_rates_org_month_idx ON monthly_employee_rates (organization_id, month);
+
+-- Keep this migration safe to re-run if the original tables already exist.
+ALTER TABLE manual_attendance
+  ADD COLUMN IF NOT EXISTS labor_cost NUMERIC(12, 2)
+  CHECK (labor_cost IS NULL OR labor_cost >= 0);
