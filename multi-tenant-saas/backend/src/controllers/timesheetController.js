@@ -105,8 +105,10 @@ export const saveManualAttendance = async (req, res) => {
   const { employeeId, date } = req.params;
   const { clock_in_at = null, clock_out_at = null, break_minutes = 0, status = "pending", additional_notes = null } = req.body || {};
   const breakMinutes = Number(break_minutes);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
-    return res.status(400).json({ error: "Date must use YYYY-MM-DD format." });
+  const parsedDate = new Date(String(date) + "T00:00:00Z");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime()) ||
+      parsedDate.toISOString().slice(0, 10) !== date) {
+    return res.status(400).json({ error: "Date must be a valid date in YYYY-MM-DD format." });
   }
   if (!Number.isInteger(breakMinutes) || breakMinutes < 0) {
     return res.status(400).json({ error: "Break minutes must be a non-negative whole number." });
