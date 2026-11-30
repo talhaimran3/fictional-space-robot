@@ -47,7 +47,7 @@ export const getMonthlyTimesheet = async (req, res) => {
         [employeeId, employee.organization_id, bounds.start, bounds.end],
       ),
       db.query(
-        "SELECT id, attendance_date, clock_in_at, clock_out_at, break_minutes, worked_hours, status, additional_notes " +
+        "SELECT id, attendance_date, clock_in_at, clock_out_at, break_minutes, worked_hours, status, additional_notes, labor_cost " +
         "FROM manual_attendance WHERE employee_id = $1 AND organization_id = $2 " +
         "AND attendance_date >= $3::date AND attendance_date < $4::date ORDER BY attendance_date",
         [employeeId, employee.organization_id, bounds.start, bounds.end],
@@ -103,7 +103,7 @@ export const saveMonthlyEmployeeRate = async (req, res) => {
 
 export const saveManualAttendance = async (req, res) => {
   const { employeeId, date } = req.params;
-  const { clock_in_at = null, clock_out_at = null, break_minutes = 0, status = "pending", additional_notes = null } = req.body || {};
+  const { clock_in_at = null, clock_out_at = null, break_minutes = 0, status = "pending", additional_notes = null, labor_cost } = req.body || {};
   const breakMinutes = Number(break_minutes);
   const parsedDate = new Date(String(date) + "T00:00:00Z");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime()) ||
@@ -119,6 +119,10 @@ export const saveManualAttendance = async (req, res) => {
   if (clock_in_at && clock_out_at && new Date(clock_out_at) <= new Date(clock_in_at)) {
     return res.status(400).json({ error: "Clock-out must be after clock-in." });
   }
+  if (labor_cost !== undefined && labor_cost !== null && labor_cost !== "" &&
+      (!Number.isFinite(Number(labor_cost)) || Number(labor_cost) < 0)) {
+    return res.status(400).json({ error: "Labor cost must be a non-negative number." });
+  }
   if (!["pending", "approved", "rejected", "absent"].includes(status)) {
     return res.status(400).json({ error: "Invalid attendance status." });
   }
@@ -132,15 +136,26 @@ export const saveManualAttendance = async (req, res) => {
     const workedHours = clock_in_at && clock_out_at
       ? Math.max(0, Number(((new Date(clock_out_at) - new Date(clock_in_at) - breakMinutes * 60000) / 3600000).toFixed(2)))
       : null;
+    const rateResult = await db.query(
+      "SELECT hourly_rate FROM monthly_employee_rates WHERE employee_id = $1 AND month = date_trunc('month', $2::date)::date",
+      [employeeId, date],
+    );
+    const calculatedLaborCost = workedHours !== null && rateResult.rows[0]?.hourly_rate != null
+      ? Number((workedHours * Number(rateResult.rows[0].hourly_rate)).toFixed(2))
+      : null;
+    const nextLaborCost = labor_cost === undefined || labor_cost === null || labor_cost === ""
+      ? calculatedLaborCost
+      : Number(labor_cost);
     const saved = await db.query(
       "INSERT INTO manual_attendance (organization_id, employee_id, attendance_date, clock_in_at, clock_out_at, " +
-      "break_minutes, worked_hours, status, additional_notes, created_by, updated_at) " +
-      "VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8, $9, $10, NOW()) " +
+      "break_minutes, worked_hours, status, additional_notes, labor_cost, created_by, updated_at) " +
+      "VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) " +
       "ON CONFLICT (employee_id, attendance_date) DO UPDATE SET clock_in_at = EXCLUDED.clock_in_at, " +
       "clock_out_at = EXCLUDED.clock_out_at, break_minutes = EXCLUDED.break_minutes, worked_hours = EXCLUDED.worked_hours, " +
-      "status = EXCLUDED.status, additional_notes = EXCLUDED.additional_notes, updated_by = EXCLUDED.created_by, updated_at = NOW() " +
+      "status = EXCLUDED.status, additional_notes = EXCLUDED.additional_notes, labor_cost = EXCLUDED.labor_cost, " +
+      "updated_by = EXCLUDED.created_by, updated_at = NOW() " +
       "RETURNING *",
-      [employee.organization_id, employeeId, date, clock_in_at, clock_out_at, breakMinutes, workedHours, status, additional_notes, req.user.id],
+      [employee.organization_id, employeeId, date, clock_in_at, clock_out_at, breakMinutes, workedHours, status, additional_notes, nextLaborCost, req.user.id],
     );
     return res.json({ success: true, data: saved.rows[0] });
   } catch (error) {
