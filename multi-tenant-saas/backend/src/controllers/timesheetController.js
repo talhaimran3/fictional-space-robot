@@ -37,7 +37,7 @@ export const getMonthlyTimesheet = async (req, res) => {
 
     const [shiftResult, manualResult, rateResult] = await Promise.all([
       db.query(
-        "SELECT s.id AS shift_id, s.name AS shift_name, s.start_time, s.end_time, " +
+        "SELECT s.id AS shift_id, s.name AS shift_name, s.start_time, s.start_time::date AS shift_date, s.end_time, " +
         "s.status AS shift_status, a.id AS attendance_id, a.clock_in_at, a.clock_out_at, " +
         "a.break_minutes, a.worked_hours, a.status AS attendance_status, " +
         "a.additional_notes, a.labor_cost FROM shifts s " +
