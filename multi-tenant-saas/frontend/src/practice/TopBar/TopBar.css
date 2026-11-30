@@ -188,7 +188,8 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-start; 
+  cursor: pointer;
 }
 
 .pl-profile strong {
@@ -260,6 +261,7 @@
 
   .pl-profile-info {
     display: none;
+    cursor : pointer;
   }
 }
 

@@ -14,12 +14,7 @@ export default function ProfileLink({ user, name, role }) {
 
   return (
     <div className="pl-profile-menu">
-      <Link
-        className="pl-profile"
-        to="/admin2/profile"
-        aria-label={"Open profile for " + name}
-        aria-haspopup="true"
-      >
+   
         <Avatar name={name} imageUrl={user?.profile_image_url} />
         <span className="pl-profile-info">
           <strong>{name}</strong>
@@ -34,7 +29,7 @@ export default function ProfileLink({ user, name, role }) {
         >
           <path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-      </Link>
+      
 
       <div className="pl-profile-dropdown">
         <Link className="pl-profile-dropdown-item" to="/admin2/profile">

@@ -22,7 +22,7 @@ export default function TopBar({ onOpenMobileMenu, searchPlaceholder = "Search..
   return (
     <header className="pl-topbar">
       <MobileMenuButton onClick={onOpenMobileMenu} />
-      <TopBarSearch placeholder={searchPlaceholder} />
+      {/* <TopBarSearch placeholder={searchPlaceholder} /> */}
 
       <div className="pl-header-actions">
         <Link

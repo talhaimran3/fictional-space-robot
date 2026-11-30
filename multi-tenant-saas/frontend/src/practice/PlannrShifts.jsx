@@ -198,7 +198,7 @@ export default function PlannrShifts() {
 
   return (
     <section className="pln-shifts">
-              <div className="pln-shifts__heading-meta">
+              {/* <div className="pln-shifts__heading-meta">
 
          <span
             className={`pln-shifts__access ${isDeveloper ? "is-developer" : ""}`}
@@ -207,7 +207,7 @@ export default function PlannrShifts() {
           </span>
           <span className="pln-shifts__count">
             {shifts.length} {shifts.length === 1 ? "shift" : "shifts"}
-          </span>        </div>
+          </span>        </div> */}
 
       <header className="pln-shifts__heading">
         <div>

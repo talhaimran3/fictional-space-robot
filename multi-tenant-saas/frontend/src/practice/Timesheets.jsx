@@ -52,6 +52,11 @@ export default function PlannrTimesheets() {
   const [hourlyRate, setHourlyRate] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const { token } = useAuth();
+  const [activeTab, setActiveTab] = useState("Current Period");
+  const [selectedTimecard, setSelectedTimecard] = useState(null);
+  const [isApproveAllModalOpen, setIsApproveAllModalOpen] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [editingDay, setEditingDay] = useState(null);
@@ -109,6 +114,66 @@ export default function PlannrTimesheets() {
     fetchTimesheet();
   }, [fetchTimesheet]);
 
+  const rows = useMemo(() => buildTimecardRows(shifts), [shifts]);
+
+  useEffect(() => {
+    if (!selectedTimecard) return;
+    const attendance = selectedTimecard.attendance;
+    setClockIn(toDateTimeLocal(attendance?.clock_in_at));
+    setClockOut(toDateTimeLocal(attendance?.clock_out_at));
+    setBreakMinutes(String(attendance?.break_minutes ?? 0));
+    setLaborCost(
+      attendance?.labor_cost === null || attendance?.labor_cost === undefined
+        ? ""
+        : String(attendance.labor_cost),
+    );
+    setAdditionalNotes(attendance?.additional_notes || "");
+    setSaveError("");
+  }, [selectedTimecard]);
+
+  const previewWorkedHours = calculateWorkedHours(
+    clockIn,
+    clockOut,
+    breakMinutes,
+  );
+  const filteredRows = useMemo(
+    () =>
+      rows.filter((row) => {
+        const matchesExceptions =
+         
+          row.status === "Flagged" ||
+          row.status === "Pending";
+        let matchesTab = true;
+        if (activeTab.includes("Pending"))
+          matchesTab = row.status === "Pending";
+        else if (activeTab === "Approved Logs")
+          matchesTab = row.status === "Approved";
+        else if (activeTab.includes("Overtime"))
+          matchesTab = row.status === "Flagged" || row.variance.includes("+");
+        return matchesExceptions && matchesTab;
+      }),
+    [rows, activeTab],
+  );
+
+  const pendingRows = rows.filter((row) => row.status === "Pending");
+  const pendingCount = pendingRows.length;
+
+  const saveAttendance = async (row, nextStatus = "pending") => {
+    const payload = {
+      clock_in_at: clockIn ? new Date(clockIn).toISOString() : null,
+      clock_out_at: clockOut ? new Date(clockOut).toISOString() : null,
+      break_minutes: Number(breakMinutes || 0),
+      additional_notes: additionalNotes,
+      status: nextStatus,
+    };
+    // An empty labor-cost field means "calculate if not already saved".
+    // Existing saved costs are preserved by the API unless explicitly edited.
+    if (laborCost.trim() !== "") payload.labor_cost = Number(laborCost);
+    await apiClient.put(`/attendance/shift/${row.shiftId}`, payload, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    await fetchAttendance();
+    setSelectedTimecard(null);
   const days = useMemo(() => {
     const shiftMap = new Map();
     shifts.forEach((shift) => {
@@ -227,6 +292,88 @@ export default function PlannrTimesheets() {
   const previewHours = durationHours(clockIn, clockOut, breakMinutes);
 
   return (
+    <>
+      <div className="pt-tabs">
+        {[
+          "Current Period",
+          "Pending Approval",
+          "Approved Logs",
+          "Overtime & Discrepancies",
+        ].map((tab) => (
+          <button
+            key={tab}
+            className={activeTab === tab ? "is-active" : ""}
+            onClick={() => setActiveTab(tab)}
+          >
+            {tab}
+            {tab === "Pending Approval" ? ` (${pendingCount})` : ""}
+          </button>
+        ))}
+      </div>
+
+      <div className="pt-page">
+        {/* <AuditBar
+          onApproveAll={() => setIsApproveAllModalOpen(true)}
+          pendingCount={pendingCount}
+        /> */}
+        <section className="pt-table-section">
+          <div className="pt-table-heading">
+            <div>
+              <h2>Timecard audit</h2>
+              <p>
+                Validate scheduled and recorded hours before payroll closes.
+              </p>
+            </div>
+            <div className="pt-table-tools">
+            
+              {/* adding style to this button to hover  */}
+              <button onClick={() => fetchAttendance()}>
+                <RefreshCw size={15} /> Refresh{" "}
+              </button>
+            </div>
+          </div>
+
+          <div className="pt-table-card">
+            <div className="pt-table-scroll-wrapper">
+              <div className="pt-table-head">
+                <span>EMPLOYEE</span>
+                <span>DATE</span>
+                <span>SCHEDULED</span>
+                <span>RECORDED TIME</span>
+                <span>WORKED</span>
+                <span>VARIANCE</span>
+                <span>STATUS</span>
+                <span />
+              </div>
+              {loading && (
+                <div className="pt-empty-state">
+                  <Clock3 size={24} />
+                  <strong>Loading timecards…</strong>
+                </div>
+              )}
+              {!loading && loadError && (
+                <div className="pt-empty-state">
+                  <AlertTriangle size={24} />
+                  <strong>Could not load timecards</strong>
+                  <span>{loadError}</span>
+                </div>
+              )}
+              {!loading &&
+                !loadError &&
+                filteredRows.map((row) => (
+                  <TimecardRow
+                    key={row.id}
+                    row={row}
+                    onInspect={setSelectedTimecard}
+                  />
+                ))}
+              {!loading && !loadError && !filteredRows.length && (
+                <div className="pt-empty-state">
+                  <Clock3 size={24} />
+                  <strong>No timecards found</strong>
+                  <span>Try resetting your search or exception filters.</span>
+                </div>
+              )}
     <div className="pt-monthly-page">
       <header className="pt-monthly-header">
         <div>
