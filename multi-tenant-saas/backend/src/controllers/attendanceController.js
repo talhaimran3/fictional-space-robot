@@ -176,12 +176,16 @@ export const clockInOwnShift = async (req, res) => {
     const shiftResult = await db.query(
       `
         SELECT s.id, s.organization_id, s.employee_id, s.start_time, s.end_time,
-               s.status AS shift_status, u.hourly_rate,
+               s.status AS shift_status, COALESCE(mer.hourly_rate, u.hourly_rate) AS hourly_rate,
                a.clock_in_at, a.clock_out_at, a.status AS attendance_status
         FROM shifts s
         LEFT JOIN users u
           ON u.id = s.employee_id
          AND u.organization_id = s.organization_id
+        LEFT JOIN monthly_employee_rates mer
+          ON mer.employee_id = s.employee_id
+         AND mer.organization_id = s.organization_id
+         AND mer.month = date_trunc('month', s.start_time)::date
         LEFT JOIN attendance a
           ON a.shift_id = s.id
          AND a.organization_id = s.organization_id
@@ -354,11 +358,16 @@ export const saveShiftAttendance = async (req, res) => {
     const organizationId = req.user?.organizationId || null;
     const shiftResult = await db.query(
       `
-        SELECT s.id, s.organization_id, s.employee_id, s.start_time, s.end_time, u.hourly_rate
+        SELECT s.id, s.organization_id, s.employee_id, s.start_time, s.end_time,
+               COALESCE(mer.hourly_rate, u.hourly_rate) AS hourly_rate
         FROM shifts s
         LEFT JOIN users u
           ON u.id = s.employee_id
          AND u.organization_id = s.organization_id
+        LEFT JOIN monthly_employee_rates mer
+          ON mer.employee_id = s.employee_id
+         AND mer.organization_id = s.organization_id
+         AND mer.month = date_trunc('month', s.start_time)::date
         WHERE s.id = $1
           AND ($2::boolean = TRUE OR s.organization_id = $3::uuid)
       `,
@@ -413,7 +422,7 @@ export const saveShiftAttendance = async (req, res) => {
           break_minutes = EXCLUDED.break_minutes,
           worked_hours = EXCLUDED.worked_hours,
           status = EXCLUDED.status,
-          hourly_rate = COALESCE(attendance.hourly_rate, EXCLUDED.hourly_rate),
+          hourly_rate = EXCLUDED.hourly_rate,
           labor_cost = EXCLUDED.labor_cost,
           additional_notes = EXCLUDED.additional_notes,
           updated_at = NOW()
