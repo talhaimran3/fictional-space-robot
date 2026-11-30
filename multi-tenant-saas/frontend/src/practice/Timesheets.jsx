@@ -245,10 +245,37 @@ export default function Timesheets() {
 
   const numericRate =
     hourlyRate.trim() === "" ? null : Number(hourlyRate);
-  const totalEarnings =
-    numericRate === null || !Number.isFinite(numericRate)
-      ? null
-      : totalHours * numericRate;
+
+  const monthlyLaborCost = useMemo(() => {
+    const records = [...shifts, ...manualAttendance];
+    let total = 0;
+    let incomplete = false;
+
+    records.forEach((record) => {
+      const hours =
+        record.worked_hours !== null && record.worked_hours !== undefined
+          ? Number(record.worked_hours)
+          : calculateHours(
+              record.clock_in_at,
+              record.clock_out_at,
+              record.break_minutes,
+            );
+      const cost = record.labor_cost;
+
+      if (cost !== null && cost !== undefined && cost !== "") {
+        const numericCost = Number(cost);
+        if (Number.isFinite(numericCost)) {
+          total += numericCost;
+        } else if (Number.isFinite(hours) && hours > 0) {
+          incomplete = true;
+        }
+      } else if (Number.isFinite(hours) && hours > 0) {
+        incomplete = true;
+      }
+    });
+
+    return { total: Number(total.toFixed(2)), incomplete };
+  }, [shifts, manualAttendance]);
 
   const openEditor = (row) => {
     if (!canManageTimesheets) return;
@@ -484,7 +511,7 @@ export default function Timesheets() {
           <strong>{totalHours.toFixed(2)} h</strong>
         </div>
         <div className="pt-monthly-rate">
-          <span>Hourly Wage</span>
+          <span>Monthly Hourly Rate</span>
           {canManageTimesheets ? (
             <div className="pt-rate-input">
               <input
@@ -494,7 +521,7 @@ export default function Timesheets() {
                 value={hourlyRate}
                 onChange={(event) => setHourlyRate(event.target.value)}
                 placeholder="Enter rate"
-                aria-label="Monthly hourly wage"
+                aria-label="Monthly hourly rate"
               />
               <button
                 type="button"
@@ -509,14 +536,6 @@ export default function Timesheets() {
               {numericRate === null ? "Not set" : formatMoney(numericRate)}
             </strong>
           )}
-        </div>
-        <div>
-          <span>Total Earnings</span>
-          <strong>
-            {totalEarnings === null
-              ? "Set monthly wage"
-              : formatMoney(totalEarnings)}
-          </strong>
         </div>
       </section>
 
@@ -636,11 +655,14 @@ export default function Timesheets() {
                   <td>
                     <strong>{totalHours.toFixed(2)} h</strong>
                   </td>
-                  <td colSpan={canManageTimesheets ? 3 : 2}>
-                    {totalEarnings === null
-                      ? "Earnings unavailable"
-                      : `Earnings: ${formatMoney(totalEarnings)}`}
+                  <td>
+                    <strong>
+                      {monthlyLaborCost.incomplete
+                        ? "Incomplete"
+                        : formatMoney(monthlyLaborCost.total)}
+                    </strong>
                   </td>
+                  <td colSpan={canManageTimesheets ? 2 : 1}></td>
                 </tr>
               </tfoot>
             )}
