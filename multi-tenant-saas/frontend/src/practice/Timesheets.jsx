@@ -112,7 +112,7 @@ export default function PlannrTimesheets() {
   const days = useMemo(() => {
     const shiftMap = new Map();
     shifts.forEach((shift) => {
-      const key = String(shift.start_time || "").slice(0, 10);
+      const key = String(shift.shift_date || shift.start_time || "").slice(0, 10);
       if (!shiftMap.has(key)) shiftMap.set(key, []);
       shiftMap.get(key).push(shift);
     });
