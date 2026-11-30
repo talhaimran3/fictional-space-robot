@@ -131,9 +131,18 @@ export default function PlannrTimesheets() {
         status: shift.attendance_status,
         additional_notes: shift.additional_notes,
       } : manual;
-      const worked = attendance?.worked_hours !== null && attendance?.worked_hours !== undefined
-        ? Number(attendance.worked_hours)
-        : durationHours(attendance?.clock_in_at, attendance?.clock_out_at, attendance?.break_minutes);
+      const worked = dayShifts.length
+        ? dayShifts.reduce((sum, item) => {
+            const itemHours = item.worked_hours !== null && item.worked_hours !== undefined
+              ? Number(item.worked_hours)
+              : durationHours(item.clock_in_at, item.clock_out_at, item.break_minutes);
+            return sum + (itemHours || 0);
+          }, 0)
+        : manual
+          ? (manual.worked_hours !== null && manual.worked_hours !== undefined
+              ? Number(manual.worked_hours)
+              : durationHours(manual.clock_in_at, manual.clock_out_at, manual.break_minutes)) || 0
+          : 0;
       const scheduled = dayShifts.reduce((total, item) => {
         const hours = durationHours(item.start_time, item.end_time, 0);
         return total + (hours || 0);
