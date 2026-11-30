@@ -999,7 +999,7 @@ button {
 }
 .pt-monthly-message.is-error { color: #a33a34; background: #fff0ef; }
 .pt-monthly-summary {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px;
 }
 .pt-monthly-summary > div {
   min-width: 0; padding: 15px; border: 1px solid var(--pt-border);
