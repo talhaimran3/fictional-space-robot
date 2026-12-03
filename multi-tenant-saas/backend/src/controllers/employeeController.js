@@ -256,6 +256,7 @@ export const addEmployee = async (req, res) => {
       employee: result.rows[0],
       organizationId: organization_id,
       email: profileEmail({ action: "created", employee: result.rows[0], organizationName: orgCheck.rows[0]?.name }),
+      event: "employee.created",
     });
 
     return res.status(201).json({ success: true, employee: result.rows[0] });
@@ -316,6 +317,7 @@ export const updateEmployee = async (req, res) => {
       employee: rows[0],
       organizationId: rows[0].organization_id,
       email: profileEmail({ action: "updated", employee: rows[0] }),
+      event: "employee.updated",
     });
 
     return res.status(200).json({ success: true, employee: rows[0] });
@@ -356,9 +358,10 @@ export const deleteEmployee = async (req, res) => {
         employee,
         organizationId: employee.organization_id,
         email: profileEmail({ action: "deleted", employee }),
+        event: "employee.deleted",
       });
     } else {
-      await sendEmailSafely({ to: employee.email, ...profileEmail({ action: "deleted", employee }) });
+      await sendEmailSafely({ to: employee.email, ...profileEmail({ action: "deleted", employee }), event: "employee.deleted" });
     }
 
     return res.status(200).json({ success: true, message: "User deleted successfully." });
