@@ -17,6 +17,15 @@ git add .
 git  commit -m "did few edits"
 git push origin main3
 
+unset GITHUB_TOKEN
+unset GH_TOKEN
+gh auth setup-git 
+
+gh auth switch --hostname github.com --user talhaimran3
+gh auth setup-git
+
+
+
 
 cd /workspaces/codespaces-blank/fictional-space-robot
 
