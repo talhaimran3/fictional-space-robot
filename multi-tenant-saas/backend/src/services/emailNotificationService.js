@@ -5,14 +5,25 @@ import { sendEmail } from "./emailService.js";
  * Notifications are best-effort: an email provider failure must never undo
  * a successful database operation or change its HTTP response.
  */
-export const sendEmailSafely = async ({ to, subject, html }) => {
+export const sendEmailSafely = async ({ to, subject, html, event = "notification" }) => {
   const recipients = [...new Set((Array.isArray(to) ? to : [to]).filter(Boolean))];
-  if (!recipients.length) return;
+  if (!recipients.length) {
+    console.warn(`[email:${event}] skipped: no recipient`);
+    return;
+  }
 
   try {
-    await sendEmail({ to: recipients, subject, html });
+    const result = await sendEmail({ to: recipients, subject, html });
+    console.info(`[email:${event}] accepted by Gmail`, {
+      recipientCount: recipients.length,
+      messageId: result.messageId,
+    });
   } catch (error) {
-    console.error("Notification email failed:", error.message);
+    console.error(`[email:${event}] failed`, {
+      code: error.code || "EMAIL_ERROR",
+      responseCode: error.responseCode || null,
+      message: error.message,
+    });
   }
 };
 
@@ -20,6 +31,7 @@ export const notifyEmployeeAndOrganizationManagers = async ({
   employee,
   organizationId,
   email,
+  event = "employee.changed",
 }) => {
   try {
     const { rows } = await db.query(
@@ -36,8 +48,8 @@ export const notifyEmployeeAndOrganizationManagers = async ({
       ...rows.map((row) => row.email),
     ];
     // Send separately so recipients cannot see one another in the To field.
-    await Promise.all(recipients.map((recipient) => sendEmailSafely({ to: recipient, ...email })));
+    await Promise.all(recipients.map((recipient) => sendEmailSafely({ to: recipient, ...email, event })));
   } catch (error) {
-    console.error("Organization staff notification failed:", error.message);
+    console.error(`[email:${event}] recipient lookup failed:`, error.message);
   }
 };
