@@ -25,6 +25,7 @@ const notifyAssignedShiftEmployee = async (shift, action, organizationId) => {
         shift,
         organizationName: employee.organization_name,
       }),
+      event: `shift.${action}`,
     });
   } catch (error) {
     console.error("Shift notification failed:", error.message);
@@ -212,6 +213,17 @@ export const updateShift = async (req, res, next) => {
       }
     }
 
+    const previousResult = await db.query(
+      "SELECT employee_id FROM shifts WHERE id = $1 AND organization_id = $2 LIMIT 1",
+      [shiftId, organization_id],
+    );
+    if (!previousResult.rows.length) {
+      return res.status(404).json({
+        error: "Shift not found or does not belong to this organization.",
+      });
+    }
+    const previousEmployeeId = previousResult.rows[0].employee_id;
+
     const query = `
       UPDATE shifts
       SET employee_id = $1,
@@ -239,6 +251,13 @@ export const updateShift = async (req, res, next) => {
       return res.status(404).json({
         error: "Shift not found or does not belong to this organization.",
       });
+    }
+    if (previousEmployeeId && previousEmployeeId !== result.rows[0].employee_id) {
+      await notifyAssignedShiftEmployee(
+        { ...result.rows[0], employee_id: previousEmployeeId },
+        "updated",
+        organization_id,
+      );
     }
     await notifyAssignedShiftEmployee(result.rows[0], "updated", organization_id);
 
