@@ -16,7 +16,6 @@ const ROLE_LABELS = {
 export default function TopBar({
   onOpenMobileMenu,
   isMobileMenuOpen = false,
-  searchPlaceholder = "Search...",
 }) {
   const { user } = useAuth();
   const name = user?.full_name || user?.name || user?.email || "Account";
