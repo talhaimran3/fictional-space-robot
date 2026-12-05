@@ -1,27 +1,23 @@
 // src/routes/adminRoutes.jsx
 import { Route } from "react-router-dom";
-import AdminLayout from "../admin/layouts/AdminLayout";
-import AdminDashboard from "../admin/components/developerComponents/AdminDashboard";
-import AllOrganizationsPage from "../components/organizations/AllOrganizationsPage";
-import { SingleOrganizationPage } from "../components/organizations/SingleOrganizationPage";
-import { AllOrganizationsShifts } from "../components/organizations/AllOrganizationsShifts";
-import AllEmployeesPage from "../components/employees/AllEmployeesPage";
-import DeveloperPortal from "../admin/DeveloperPortal";
-import { HealthDashboard } from "../api/HealthDashboard";
-
+import PlannrShifts from "../practice/PlannrShifts";
+import PlannrPeoples from "../practice/PlannrPeople";
+import WorkspaceHome from "../practice/WorkspaceHome";
+import TimesheetsHome from "../practice/TimesheetsHome";
+import PlannrOrganization from "../practice/PlannrOrganization";
+import MyProfile from "../practice/MyProfile";
+import AdminLayout from "../practice/AdminLayout";
 export const adminRoutes = (
   <>
-    <Route path="/admin" element={<AdminLayout />}>
-      <Route index element={<AdminDashboard />} />
-      <Route path="organizations" element={<AllOrganizationsPage />} />
-      <Route path="organizations/:id" element={<SingleOrganizationPage />} />
-      <Route path="shifts" element={<AllOrganizationsShifts />} />
-      <Route path="employees" element={<AllEmployeesPage />} />
-      <Route path="developer" element={<DeveloperPortal />} />
-      <Route path="apihealth" element={<HealthDashboard />} />
-      {/* Legacy paths */}
-      <Route path="org/all" element={<AllOrganizationsPage />} />
-      <Route path="org/all/:id" element={<SingleOrganizationPage />} />
+
+    <Route element={<AdminLayout />}>
+      <Route path="admin2" element={<WorkspaceHome />} />
+      <Route path="admin2/dashboard" element={<WorkspaceHome />} />
+      <Route path="admin2/shifts" element={<PlannrShifts />} />
+      <Route path="admin2/people" element={<PlannrPeoples />} />
+      <Route path="admin2/timesheets" element={<TimesheetsHome />} />
+      <Route path="admin2/profile" element={<MyProfile />} />
+      <Route path="admin2/organizations" element={<PlannrOrganization />} />
     </Route>
   </>
 );
