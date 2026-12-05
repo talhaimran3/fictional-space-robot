@@ -37,6 +37,7 @@ export default function AdminLayout() {
       <main className="pln-layout-main">
         <Topbar
           onOpenMobileMenu={openMobileMenu}
+          isMobileMenuOpen={isMobileMenuOpen}
           searchPlaceholder={getSearchPlaceholder(location.pathname, isStaff)}
         />
         <div className="pln-layout-content">
