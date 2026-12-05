@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
 import MobileMenuButton from "./MobileMenuButton";
 import ProfileLink from "./ProfileLink";
-import " ./TopBar.css".trim();
+import "./TopBar.css";
 
 const ROLE_LABELS = {
   developer: "Developer",
