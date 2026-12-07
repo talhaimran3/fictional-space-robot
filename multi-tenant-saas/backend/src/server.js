@@ -11,6 +11,7 @@ import membersRoutes from "./routes/membersRoutes.js";
 import employeeRoutes from "./routes/employeeRoutes.js";
 import developerDatabaseRoutes from "./routes/developerDatabaseRoutes.js";
 import budgetPerformanceRoutes from "./routes/budgetPerformanceRoutes.js";
+import globalPayrollConfigRoutes from "./routes/globalPayrollConfigRoutes.js";
 import cors from "cors";
 import db from "./config/database.js";
 import { getLocalProfileImageDirectory } from "./utils/localProfileStorage.js";
@@ -114,6 +115,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/employees", employeeRoutes);
 app.use("/api/developer", developerDatabaseRoutes);
 app.use("/api/budget-performance", budgetPerformanceRoutes);
+app.use("/api/payroll-config", globalPayrollConfigRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: "The requested API route path does not exist." });
