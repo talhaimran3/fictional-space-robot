@@ -153,7 +153,7 @@ export default function BudgetPerformance() {
             </div>
           </section>
           <p className="bp-footnote">All figures are displayed as plain numbers. Profit is actual income minus labour cost and recorded company expenses; budget remaining is calculated separately.</p>
-          <PayrollManagement organizationId={organizationId} month={month} isDeveloper={isDeveloper} />
+          <PayrollManagement organizationId={organizationId} month={month} isDeveloper={isDeveloper} onMonthChange={setMonth} />
         </>
       )}
     </section>
