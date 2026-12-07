@@ -1,0 +1,252 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CheckCircle2, CircleDollarSign, ClipboardCheck, Pencil, Plus, Settings2, Trash2, X } from "lucide-react";
+import apiClient from "../api/client";
+
+const fmt = (value) => Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+const todayMonth = () => new Date().toISOString().slice(0, 7);
+const taxYearForMonth = (month) => {
+  const [year, number] = month.split("-").map(Number);
+  return number >= 7 ? `${year}-${String(year + 1).slice(-2)}` : `${year - 1}-${String(year).slice(-2)}`;
+};
+
+function Modal({ title, onClose, children }) {
+  return <div className="pm-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="pm-modal" role="dialog" aria-modal="true" aria-label={title}>
+      <header><h3>{title}</h3><button type="button" className="pm-icon-button" onClick={onClose} aria-label="Close"><X size={18} /></button></header>
+      {children}
+    </section>
+  </div>;
+}
+
+export default function PayrollManagement({ organizationId, month, isDeveloper }) {
+  const [employees, setEmployees] = useState([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [preview, setPreview] = useState(null);
+  const [savedPayroll, setSavedPayroll] = useState(null);
+  const [config, setConfig] = useState({ bonuses: [], tax_slabs: [], tax_years: [] });
+  const [selectedBonuses, setSelectedBonuses] = useState([]);
+  const [adjustment, setAdjustment] = useState({ adjustment_type: "addition", category: "", amount: "", reason: "", notes: "", is_taxable: false });
+  const [bonusModal, setBonusModal] = useState(false);
+  const [taxModal, setTaxModal] = useState(false);
+  const [bonusForm, setBonusForm] = useState({ id: "", name: "", category: "Performance", amount: "", is_taxable: true });
+  const [taxForm, setTaxForm] = useState({ tax_year: taxYearForMonth(month), annual_lower_limit: "", annual_upper_limit: "", base_tax: "0", marginal_rate: "0" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const loadConfig = useCallback(async () => {
+    const response = await apiClient.get("/payroll-config");
+    setConfig(response.data || { bonuses: [], tax_slabs: [], tax_years: [] });
+  }, []);
+
+  const loadEmployees = useCallback(async () => {
+    if (!organizationId || !month) return;
+    const response = await apiClient.get("/payroll/employees", { params: { month, organization_id: organizationId } });
+    const rows = response.data?.employees || [];
+    setEmployees(rows);
+    if (!rows.some((row) => row.id === selectedId)) setSelectedId(rows[0]?.id || "");
+  }, [organizationId, month, selectedId]);
+
+  const loadPreview = useCallback(async () => {
+    if (!selectedId || !month) { setPreview(null); setSavedPayroll(null); return; }
+    const response = await apiClient.get(`/payroll/employee/${encodeURIComponent(selectedId)}/${month}`);
+    setPreview(response.data.preview);
+    setSavedPayroll(response.data.payroll);
+    setSelectedBonuses((response.data.preview?.bonuses || []).map((item) => item.bonus_id));
+  }, [selectedId, month]);
+
+  const refresh = useCallback(async () => {
+    setError("");
+    try { await Promise.all([loadConfig(), loadEmployees()]); }
+    catch (requestError) { setError(requestError.response?.data?.error || "Unable to load payroll data."); }
+  }, [loadConfig, loadEmployees]);
+
+  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    if (!selectedId) return;
+    loadPreview().catch((requestError) => setError(requestError.response?.data?.error || "Unable to load employee payroll."));
+  }, [selectedId, month, organizationId, loadPreview]);
+
+  const activeBonuses = useMemo(() => (config.bonuses || []).filter((bonus) => bonus.is_active), [config.bonuses]);
+  const isLocked = Boolean(savedPayroll);
+  const monthHasEnded = month < todayMonth();
+
+  const reloadCurrent = async () => {
+    await Promise.all([loadPreview(), loadEmployees(), loadConfig()]);
+  };
+
+  const saveBonusSelection = async () => {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await apiClient.put(`/payroll/employee/${selectedId}/${month}/bonuses`, { bonus_ids: selectedBonuses });
+      await reloadCurrent();
+      setNotice("Employee bonuses saved for this month.");
+    } catch (requestError) { setError(requestError.response?.data?.error || "Unable to save bonuses."); }
+    finally { setBusy(false); }
+  };
+
+  const addAdjustment = async (event) => {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      await apiClient.post(`/payroll/employee/${selectedId}/${month}/adjustments`, adjustment);
+      setAdjustment({ adjustment_type: "addition", category: "", amount: "", reason: "", notes: "", is_taxable: false });
+      await reloadCurrent(); setNotice("Payroll adjustment added.");
+    } catch (requestError) { setError(requestError.response?.data?.error || "Unable to add adjustment."); }
+    finally { setBusy(false); }
+  };
+
+  const removeAdjustment = async (id) => {
+    if (!window.confirm("Delete this adjustment?")) return;
+    setBusy(true); setError("");
+    try { await apiClient.delete(`/payroll/adjustments/${id}`); await reloadCurrent(); setNotice("Adjustment deleted."); }
+    catch (requestError) { setError(requestError.response?.data?.error || "Unable to delete adjustment."); }
+    finally { setBusy(false); }
+  };
+
+  const approvePayroll = async () => {
+    if (!window.confirm("Approve and lock this employee's payroll for the selected month? Attendance will also be approved. This cannot be edited afterwards.")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await apiClient.post(`/payroll/employee/${selectedId}/${month}/approve`);
+      await reloadCurrent(); setNotice("Payroll approved and locked. Payment is now marked Unpaid.");
+    } catch (requestError) { setError(requestError.response?.data?.error || "Unable to approve payroll."); }
+    finally { setBusy(false); }
+  };
+
+  const markPaid = async () => {
+    if (!savedPayroll?.id || !window.confirm("Confirm the full approved amount has been paid to this employee? Partial payments are not supported.")) return;
+    setBusy(true); setError("");
+    try { await apiClient.post(`/payroll/${savedPayroll.id}/mark-paid`); await reloadCurrent(); setNotice("Payroll marked Paid in Full."); }
+    catch (requestError) { setError(requestError.response?.data?.error || "Unable to record payment."); }
+    finally { setBusy(false); }
+  };
+
+  const openBonus = (bonus = null) => {
+    setBonusForm(bonus ? { id: bonus.id, name: bonus.name, category: bonus.category, amount: String(bonus.amount), is_taxable: bonus.is_taxable } : { id: "", name: "", category: "Performance", amount: "", is_taxable: true });
+    setBonusModal(true);
+  };
+  const saveBonus = async (event) => {
+    event.preventDefault(); setBusy(true); setError("");
+    try {
+      const body = { name: bonusForm.name, category: bonusForm.category, amount: bonusForm.amount, is_taxable: bonusForm.is_taxable };
+      if (bonusForm.id) await apiClient.put(`/payroll-config/bonuses/${bonusForm.id}`, body);
+      else await apiClient.post("/payroll-config/bonuses", body);
+      setBonusModal(false); await loadConfig(); setNotice("Shared bonus catalogue saved.");
+    } catch (requestError) { setError(requestError.response?.data?.error || "Unable to save bonus."); }
+    finally { setBusy(false); }
+  };
+  const archiveBonus = async (bonus) => {
+    if (!window.confirm(`Archive “${bonus.name}”? Existing approved payroll snapshots will remain unchanged.`)) return;
+    setBusy(true); setError("");
+    try { await apiClient.delete(`/payroll-config/bonuses/${bonus.id}`); await loadConfig(); setNotice("Bonus archived."); }
+    catch (requestError) { setError(requestError.response?.data?.error || "Unable to archive bonus."); }
+    finally { setBusy(false); }
+  };
+
+  const openTax = (slab = null) => {
+    setTaxForm(slab ? { tax_year: slab.tax_year, annual_lower_limit: String(slab.annual_lower_limit), annual_upper_limit: slab.annual_upper_limit == null ? "" : String(slab.annual_upper_limit), base_tax: String(slab.base_tax), marginal_rate: String(Number(slab.marginal_rate) * 100) } : { tax_year: taxYearForMonth(month), annual_lower_limit: "", annual_upper_limit: "", base_tax: "0", marginal_rate: "0" });
+    setTaxModal(true);
+  };
+  const saveTax = async (event) => {
+    event.preventDefault(); setBusy(true); setError("");
+    try {
+      await apiClient.post("/payroll-config/tax-slabs", { ...taxForm, marginal_rate: Number(taxForm.marginal_rate) / 100 });
+      setTaxModal(false); await loadConfig(); setNotice("Tax slab saved.");
+    } catch (requestError) { setError(requestError.response?.data?.error || "Unable to save tax slab."); }
+    finally { setBusy(false); }
+  };
+  const deleteTax = async (slab) => {
+    if (!window.confirm(`Delete the ${slab.tax_year} slab starting at ${fmt(slab.annual_lower_limit)}?`)) return;
+    setBusy(true); setError("");
+    try { await apiClient.delete(`/payroll-config/tax-slabs/${slab.id}`); await loadConfig(); setNotice("Tax slab deleted."); }
+    catch (requestError) { setError(requestError.response?.data?.error || "Unable to delete tax slab."); }
+    finally { setBusy(false); }
+  };
+
+  const line = (label, value, emphasize = false) => <div className={`pm-line ${emphasize ? "pm-line-strong" : ""}`}><span>{label}</span><strong>{fmt(value)}</strong></div>;
+
+  return <section className="pm-section">
+    <header className="pm-section-heading"><div><span className="bp-eyebrow"><ClipboardCheck size={14} /> EMPLOYEE PAYROLL</span><h2>Monthly payroll review &amp; approval</h2><p>Review each employee separately, then approve and lock their monthly payroll.</p></div></header>
+    {error && <div className="bp-alert bp-alert-error" role="alert">{error}</div>}
+    {notice && <div className="bp-alert bp-alert-success" role="status">{notice}</div>}
+
+    <div className="pm-workspace">
+      <aside className="pm-employee-list">
+        <div className="pm-list-heading"><strong>Employees</strong><span>{employees.length}</span></div>
+        {!employees.length ? <p className="bp-muted">No staff employees found in this company.</p> : employees.map((employee) => <button type="button" key={employee.id} className={selectedId === employee.id ? "pm-employee active" : "pm-employee"} onClick={() => setSelectedId(employee.id)}>
+          <span className="pm-avatar">{(employee.full_name || "?").slice(0, 1).toUpperCase()}</span><span className="pm-employee-copy"><strong>{employee.full_name}</strong><small>{employee.payment_status ? employee.payment_status === "paid" ? "Paid in Full" : "Unpaid" : "Awaiting approval"}</small></span><span className={employee.payment_status === "paid" ? "pm-status paid" : employee.payroll_id ? "pm-status unpaid" : "pm-status pending"} />
+        </button>)}
+      </aside>
+
+      <div className="pm-review">
+        {!preview ? <div className="bp-empty">Select an employee to review their payroll.</div> : <>
+          <div className="pm-employee-header"><div><h3>{preview.employee.full_name}</h3><p>{preview.employee.email} · {month} · Tax year {preview.tax_year}</p></div>{savedPayroll && <span className={savedPayroll.payment_status === "paid" ? "pm-pill paid" : "pm-pill unpaid"}>{savedPayroll.payment_status === "paid" ? "Paid in Full" : "Unpaid"}</span>}</div>
+          {isLocked && <div className="pm-lock-note"><CheckCircle2 size={16} /> Approved on {new Date(savedPayroll.approved_at).toLocaleDateString()}. This payroll is locked; its saved snapshot is preserved.</div>}
+          <div className="pm-payroll-grid">
+            <article className="pm-card"><h4>Attendance &amp; rate</h4>{line("Approved / reviewable shifts", preview.completed_shifts)}{line("Manual attendance records", preview.completed_manual_records)}{line("Hours worked", preview.hours_worked)}{line("Hourly rate", preview.hourly_rate)}</article>
+            <article className="pm-card"><h4>Earnings &amp; deductions</h4>{line("Current month earned wages", preview.current_month_wages)}{line("Previous outstanding wages", preview.previous_outstanding_wages)}{line("Bonuses", preview.bonuses_total)}{line("Other additions", preview.additions_total)}{line("Gross earnings", preview.gross_earnings, true)}{line("Deductions / salary docks", preview.deductions_total)}{line("Taxable salary", preview.taxable_salary)}</article>
+            <article className="pm-card"><h4>Income tax &amp; take-home</h4>{line("Taxable income year-to-date", preview.taxable_ytd)}{line("Projected annual taxable salary", preview.projected_annual_taxable)}{line("Estimated annual tax", preview.annual_tax_estimate)}{line("Tax already deducted YTD", preview.tax_paid_ytd)}{line("This month's income tax", preview.income_tax)}{line("Final take-home amount due", preview.final_take_home, true)}</article>
+          </div>
+
+          {preview.approval_blockers?.length > 0 && <div className="pm-blockers"><strong>Approval blocked</strong><ul>{preview.approval_blockers.map((item) => <li key={item}>{item}</li>)}</ul></div>}
+
+          <div className="pm-card pm-editor-card">
+            <div className="pm-card-title"><div><h4>Bonuses</h4><p>Choose from the shared bonus catalogue. Amounts are filled automatically.</p></div></div>
+            {activeBonuses.length ? <div className="pm-check-list">{activeBonuses.map((bonus) => <label key={bonus.id}><input type="checkbox" disabled={isLocked} checked={selectedBonuses.includes(bonus.id)} onChange={(event) => setSelectedBonuses((current) => event.target.checked ? [...current, bonus.id] : current.filter((id) => id !== bonus.id))} /><span><strong>{bonus.name}</strong><small>{bonus.category} · {fmt(bonus.amount)} · {bonus.is_taxable ? "Taxable" : "Non-taxable"}</small></span></label>)}</div> : <p className="bp-muted">No active shared bonuses configured.</p>}
+            {!isLocked && <button type="button" className="pm-secondary-button" disabled={busy} onClick={saveBonusSelection}>Save selected bonuses</button>}
+          </div>
+
+          <div className="pm-card pm-editor-card">
+            <h4>Monthly additions, deductions &amp; salary docks</h4>
+            <p>These entries apply only to {month}; they do not carry into another month.</p>
+            {!isLocked && <form className="pm-adjustment-form" onSubmit={addAdjustment}>
+              <label>Type<select value={adjustment.adjustment_type} onChange={(event) => setAdjustment({ ...adjustment, adjustment_type: event.target.value, is_taxable: false })}><option value="addition">Addition</option><option value="deduction">Deduction</option><option value="dock">Salary dock</option></select></label>
+              <label>Category<input required value={adjustment.category} onChange={(event) => setAdjustment({ ...adjustment, category: event.target.value })} placeholder="e.g. Travel allowance" /></label>
+              <label>Amount<input required type="number" min="0.01" step="0.01" value={adjustment.amount} onChange={(event) => setAdjustment({ ...adjustment, amount: event.target.value })} /></label>
+              <label>Reason<input required value={adjustment.reason} onChange={(event) => setAdjustment({ ...adjustment, reason: event.target.value })} placeholder="Reason for adjustment" /></label>
+              {adjustment.adjustment_type === "addition" && <label className="pm-taxable-check"><input type="checkbox" checked={adjustment.is_taxable} onChange={(event) => setAdjustment({ ...adjustment, is_taxable: event.target.checked })} /> Taxable addition</label>}
+              <button type="submit" disabled={busy}>Add entry</button>
+            </form>}
+            <div className="pm-adjustment-list">{preview.adjustments.map((item) => <div key={item.id}><span><strong>{item.category}</strong><small>{item.adjustment_type} · {item.reason} · {item.is_taxable ? "Taxable" : "Non-taxable"}</small></span><strong>{fmt(item.amount)}</strong>{!isLocked && <button type="button" className="pm-icon-button danger" onClick={() => removeAdjustment(item.id)} aria-label="Delete adjustment"><Trash2 size={15} /></button>}</div>)}</div>
+          </div>
+
+          <footer className="pm-approval-footer">
+            {savedPayroll ? <><div><strong>Approved payroll: {fmt(savedPayroll.final_take_home)}</strong><small>{savedPayroll.payment_status === "paid" ? "Payment recorded in full." : `Outstanding balance: ${fmt(savedPayroll.outstanding_balance)}`}</small></div>{savedPayroll.payment_status === "unpaid" && <button type="button" disabled={busy} onClick={markPaid}>Mark Paid in Full</button>}</> :
+              <><div><strong>Ready for approval?</strong><small>{monthHasEnded ? "Approval will approve completed attendance and lock this calculation." : "Approval becomes available after the month has ended."}</small></div><button type="button" disabled={busy || !monthHasEnded || !preview.can_approve} onClick={approvePayroll}>Approve Payroll</button></>}
+          </footer>
+        </>}
+      </div>
+    </div>
+
+    <section className="pm-config-grid">
+      <article className="pm-card">
+        <div className="pm-card-title"><div><h3><Settings2 size={17} /> Shared Bonus Management</h3><p>Same catalogue and amounts are available to all companies.</p></div>{isDeveloper && <button type="button" className="pm-secondary-button" onClick={() => openBonus()}><Plus size={15} /> Add bonus</button>}</div>
+        <div className="pm-config-list">{activeBonuses.length ? activeBonuses.map((bonus) => <div key={bonus.id}><span><strong>{bonus.name}</strong><small>{bonus.category} · {bonus.is_taxable ? "Taxable" : "Non-taxable"}</small></span><strong>{fmt(bonus.amount)}</strong>{isDeveloper && <><button type="button" className="pm-icon-button" onClick={() => openBonus(bonus)} aria-label="Edit bonus"><Pencil size={15} /></button><button type="button" className="pm-icon-button danger" onClick={() => archiveBonus(bonus)} aria-label="Archive bonus"><Trash2 size={15} /></button></>}</div>) : <p className="bp-muted">No bonuses configured.</p>}</div>
+      </article>
+      <article className="pm-card">
+        <div className="pm-card-title"><div><h3><CircleDollarSign size={17} /> Tax Management</h3><p>Pakistan salaried slabs, applied cumulatively for July–June.</p></div>{isDeveloper && <button type="button" className="pm-secondary-button" onClick={() => openTax()}><Plus size={15} /> Add slab</button>}</div>
+        <div className="pm-tax-table"><div className="pm-tax-head"><span>Tax year</span><span>Annual starting income</span><span>Base tax</span><span>Rate</span><span /></div>
+          {(config.tax_slabs || []).filter((slab) => slab.tax_year === taxYearForMonth(month)).map((slab) => <div key={slab.id}><span>{slab.tax_year}</span><span>{fmt(slab.annual_lower_limit)}</span><span>{fmt(slab.base_tax)}</span><span>{(Number(slab.marginal_rate) * 100).toFixed(2)}%</span>{isDeveloper && <span className="pm-tax-actions"><button type="button" className="pm-icon-button" onClick={() => openTax(slab)} aria-label="Edit tax slab"><Pencil size={14} /></button><button type="button" className="pm-icon-button danger" onClick={() => deleteTax(slab)} aria-label="Delete tax slab"><Trash2 size={14} /></button></span>}</div>)}
+          {!(config.tax_slabs || []).some((slab) => slab.tax_year === taxYearForMonth(month)) && <p className="bp-muted">No tax slabs loaded for {taxYearForMonth(month)}. Run the payroll migration.</p>}
+        </div>
+      </article>
+    </section>
+
+    {bonusModal && <Modal title={bonusForm.id ? "Edit shared bonus" : "Add shared bonus"} onClose={() => setBonusModal(false)}><form className="pm-modal-form" onSubmit={saveBonus}>
+      <label>Bonus name<input required value={bonusForm.name} onChange={(event) => setBonusForm({ ...bonusForm, name: event.target.value })} /></label>
+      <label>Category<input required value={bonusForm.category} onChange={(event) => setBonusForm({ ...bonusForm, category: event.target.value })} /></label>
+      <label>Amount<input required type="number" min="0" step="0.01" value={bonusForm.amount} onChange={(event) => setBonusForm({ ...bonusForm, amount: event.target.value })} /></label>
+      <label className="pm-taxable-check"><input type="checkbox" checked={bonusForm.is_taxable} onChange={(event) => setBonusForm({ ...bonusForm, is_taxable: event.target.checked })} /> Taxable by default</label>
+      <button type="submit" disabled={busy}>Save bonus</button>
+    </form></Modal>}
+
+    {taxModal && <Modal title="Tax slab configuration" onClose={() => setTaxModal(false)}><form className="pm-modal-form" onSubmit={saveTax}>
+      <label>Tax year<input required pattern="\d{4}-\d{2}" placeholder="2026-27" value={taxForm.tax_year} onChange={(event) => setTaxForm({ ...taxForm, tax_year: event.target.value })} /></label>
+      <label>Annual lower limit<input required type="number" min="0" step="1" value={taxForm.annual_lower_limit} onChange={(event) => setTaxForm({ ...taxForm, annual_lower_limit: event.target.value })} /></label>
+      <label>Annual upper limit (blank for no upper limit)<input type="number" min="0" step="1" value={taxForm.annual_upper_limit} onChange={(event) => setTaxForm({ ...taxForm, annual_upper_limit: event.target.value })} /></label>
+      <label>Base tax<input required type="number" min="0" step="1" value={taxForm.base_tax} onChange={(event) => setTaxForm({ ...taxForm, base_tax: event.target.value })} /></label>
+      <label>Marginal rate (%)<input required type="number" min="0" max="100" step="0.01" value={taxForm.marginal_rate} onChange={(event) => setTaxForm({ ...taxForm, marginal_rate: event.target.value })} /></label>
+      <button type="submit" disabled={busy}>Save tax slab</button>
+    </form></Modal>}
+  </section>;
+}
