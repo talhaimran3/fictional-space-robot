@@ -23,7 +23,7 @@ async function loadPayrollPreview(queryable, employeeId, monthInfo) {
   const [rateResult, shiftResult, manualResult, bonusResult, adjustmentResult, outstandingResult, ytdResult, slabsResult] = await Promise.all([
     queryable.query("SELECT hourly_rate FROM monthly_employee_rates WHERE employee_id = $1 AND month = $2::date", [employeeId, monthInfo.date]),
     queryable.query(
-      "SELECT s.id, s.start_time, s.end_time, a.clock_in_at, a.clock_out_at, a.break_minutes, a.worked_hours, a.status AS attendance_status, a.labor_cost " +
+      "SELECT s.id, s.name AS shift_name, s.start_time, s.end_time, a.clock_in_at, a.clock_out_at, a.break_minutes, a.worked_hours, a.status AS attendance_status, a.additional_notes, a.labor_cost " +
       "FROM shifts s LEFT JOIN attendance a ON a.shift_id = s.id AND a.organization_id = s.organization_id " +
       "WHERE s.employee_id = $1 AND s.organization_id = $2 AND s.start_time >= $3::date AND s.start_time < ($3::date + INTERVAL '1 month') " +
       "AND LOWER(COALESCE(s.status::text, '')) NOT IN ('cancelled', 'no-show', 'no_show') ORDER BY s.start_time",
@@ -73,6 +73,30 @@ async function loadPayrollPreview(queryable, employeeId, monthInfo) {
   const shiftHours = completedShifts.reduce((sum, row) => sum + hoursFor(row), 0);
   const manualHours = completedManual.reduce((sum, row) => sum + hoursFor(row), 0);
   const hoursWorked = money(shiftHours + manualHours);
+  const attendanceRecords = [
+    ...shifts.map((row) => ({
+      id: `shift-${row.id}`,
+      date: row.start_time,
+      type: "Shift",
+      label: row.shift_name || "Scheduled shift",
+      clock_in_at: row.clock_in_at,
+      clock_out_at: row.clock_out_at,
+      worked_hours: row.clock_in_at && row.clock_out_at ? money(hoursFor(row)) : null,
+      status: row.attendance_status || "not recorded",
+      notes: row.additional_notes || "",
+    })),
+    ...manual.map((row) => ({
+      id: `manual-${row.id}`,
+      date: row.attendance_date,
+      type: "Manual",
+      label: "Manual attendance",
+      clock_in_at: row.clock_in_at,
+      clock_out_at: row.clock_out_at,
+      worked_hours: row.clock_in_at && row.clock_out_at ? money(hoursFor(row)) : null,
+      status: row.status || "not recorded",
+      notes: row.additional_notes || "",
+    })),
+  ].sort((a, b) => new Date(a.date) - new Date(b.date));
   const currentMonthWages = money(hoursWorked * hourlyRate);
 
   const bonuses = bonusResult.rows.map((row) => ({ ...row, amount: Number(row.amount), is_taxable: Boolean(row.is_taxable) }));
@@ -131,6 +155,7 @@ async function loadPayrollPreview(queryable, employeeId, monthInfo) {
     final_take_home: finalTakeHome,
     completed_shifts: completedShifts.length,
     completed_manual_records: completedManual.length,
+    attendance_records: attendanceRecords,
     incomplete_shifts: incompleteShifts.length,
     incomplete_manual_records: incompleteManual.length,
     approval_blockers: issues,
@@ -272,11 +297,11 @@ export const approveEmployeePayroll = async (req, res) => {
         const error = new Error(preview.approval_blockers.join(" ")); error.status = 409; throw error;
       }
       await client.query(
-        "UPDATE attendance a SET status = 'approved', updated_at = NOW() FROM shifts s WHERE a.shift_id = s.id AND a.organization_id = s.organization_id AND s.employee_id = $1 AND s.organization_id = $2 AND s.start_time >= $3::date AND s.start_time < ($3::date + INTERVAL '1 month') AND a.clock_in_at IS NOT NULL AND a.clock_out_at IS NOT NULL AND a.status <> 'approved'",
+        "UPDATE attendance a SET status = 'approved', updated_at = NOW() FROM shifts s WHERE a.shift_id = s.id AND a.organization_id = s.organization_id AND s.employee_id = $1 AND s.organization_id = $2 AND s.start_time >= $3::date AND s.start_time < ($3::date + INTERVAL '1 month') AND a.clock_in_at IS NOT NULL AND a.clock_out_at IS NOT NULL AND a.status NOT IN ('approved', 'absent', 'rejected')",
         [req.params.employeeId, preview.employee.organization_id, month.date],
       );
       await client.query(
-        "UPDATE manual_attendance SET status = 'approved', updated_at = NOW() WHERE employee_id = $1 AND organization_id = $2 AND attendance_date >= $3::date AND attendance_date < ($3::date + INTERVAL '1 month') AND clock_in_at IS NOT NULL AND clock_out_at IS NOT NULL AND status <> 'approved'",
+        "UPDATE manual_attendance SET status = 'approved', updated_at = NOW() WHERE employee_id = $1 AND organization_id = $2 AND attendance_date >= $3::date AND attendance_date < ($3::date + INTERVAL '1 month') AND clock_in_at IS NOT NULL AND clock_out_at IS NOT NULL AND status NOT IN ('approved', 'absent', 'rejected')",
         [req.params.employeeId, preview.employee.organization_id, month.date],
       );
       const snapshot = {
