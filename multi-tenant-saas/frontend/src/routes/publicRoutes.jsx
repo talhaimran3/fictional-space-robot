@@ -5,6 +5,7 @@ import PricingPage from "../components/PricingPage";
 import FeaturesPage from "../components/FeaturesPage";
 import Login from "../auth/login";
 import Register from "../auth/register";
+import ForgotPassword from "../auth/ForgotPassword";
 import PublicNavbar from "../components/PublicNavbar";
 import Footer from "../components/Footer";
 import PlannrShifts from "../practice/PlannrShifts";
@@ -25,6 +26,7 @@ export const publicRoutes = (
       <Route path="/features" element={<FeaturesPage/>}/>
       <Route path="/login" element={<Login/>}/>
       <Route path="/register" element={<Register/>}/>
+      <Route path="/forgot-password" element={<ForgotPassword/>}/>
     </Route>
     <Route element={<AdminLayout/>}>
       <Route path="admin2" element={<WorkspaceHome/>}/>
