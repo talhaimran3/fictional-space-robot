@@ -129,6 +129,7 @@ async function loadPayrollPreview(queryable, employeeId, monthInfo) {
   if (incompleteManual.length) issues.push(`${incompleteManual.length} manual attendance record(s) have no clock-out.`);
   if (rejectedShifts.length || rejectedManual.length) issues.push(`${rejectedShifts.length + rejectedManual.length} attendance record(s) are rejected and must be reviewed before approval.`);
   if (!slabs.length) issues.push(`No tax slabs are configured for ${taxYearFor(monthInfo.year, monthInfo.month)}.`);
+  if (finalTakeHome < 0) issues.push("Deductions and tax exceed the total amount due; review the calculation before approval.");
   if (Number(employee.hourly_rate ?? 0) === 0 && !rateResult.rows[0]?.hourly_rate && hoursWorked > 0) issues.push("No hourly rate is configured for this employee.");
   return {
     employee,
