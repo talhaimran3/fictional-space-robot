@@ -15,7 +15,7 @@ const money = (value) => Number(Number(value || 0).toFixed(2));
 
 async function loadPayrollPreview(queryable, employeeId, monthInfo) {
   const employeeResult = await queryable.query(
-    "SELECT id, full_name, email, organization_id, hourly_rate FROM users WHERE id = $1 AND role = 'staff'",
+    "SELECT id, full_name, email, organization_id, hourly_rate FROM users WHERE id = $1 AND role IN ('staff', 'manager', 'admin')",
     [employeeId],
   );
   if (!employeeResult.rows.length) return { error: "Employee not found." };
@@ -172,7 +172,7 @@ export const getPayrollEmployees = async (req, res) => {
     const result = await db.query(
       "SELECT u.id, u.full_name, u.email, u.hourly_rate, p.id AS payroll_id, p.payment_status, p.final_take_home, p.outstanding_balance " +
       "FROM users u LEFT JOIN employee_monthly_payrolls p ON p.employee_id = u.id AND p.month = $2::date " +
-      "WHERE u.organization_id = $1::uuid AND u.role = 'staff' ORDER BY u.full_name",
+      "WHERE u.organization_id = $1::uuid AND u.role IN ('staff', 'manager', 'admin') ORDER BY u.full_name",
       [organizationId, month.date],
     );
     return res.json({ success: true, employees: result.rows });
@@ -210,7 +210,7 @@ export const savePayrollAdjustment = async (req, res) => {
     return res.status(400).json({ error: "Select an adjustment type and enter a category, positive amount and reason." });
   }
   try {
-    const employee = await db.query("SELECT id, organization_id FROM users WHERE id = $1 AND role = 'staff'", [req.params.employeeId]);
+    const employee = await db.query("SELECT id, organization_id FROM users WHERE id = $1 AND role IN ('staff', 'manager', 'admin')", [req.params.employeeId]);
     if (!employee.rows.length) return res.status(404).json({ error: "Employee not found." });
     const organizationId = employee.rows[0].organization_id;
     if (!canAccess(req.user, organizationId)) return res.status(403).json({ error: "You cannot edit this employee's payroll." });
@@ -247,7 +247,7 @@ export const savePayrollBonuses = async (req, res) => {
   const bonusIds = Array.isArray(req.body?.bonus_ids) ? [...new Set(req.body.bonus_ids)] : [];
   if (!month) return res.status(400).json({ error: "Month must use YYYY-MM format." });
   try {
-    const employee = await db.query("SELECT id, organization_id FROM users WHERE id = $1 AND role = 'staff'", [req.params.employeeId]);
+    const employee = await db.query("SELECT id, organization_id FROM users WHERE id = $1 AND role IN ('staff', 'manager', 'admin')", [req.params.employeeId]);
     if (!employee.rows.length) return res.status(404).json({ error: "Employee not found." });
     const organizationId = employee.rows[0].organization_id;
     if (!canAccess(req.user, organizationId)) return res.status(403).json({ error: "You cannot edit this employee's payroll." });
