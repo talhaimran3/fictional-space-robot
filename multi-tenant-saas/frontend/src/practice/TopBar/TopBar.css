@@ -92,7 +92,7 @@
   text-decoration: none;
 }
 
-.pl-profile-menu {
+.pl-budget-link {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 38px;\n  padding: 0 12px;\n  border: 1px solid #dbe7f7;\n  border-radius: 10px;\n  background: #f4f8ff;\n  color: #245fae;\n  font-size: 12px;\n  font-weight: 650;\n  text-decoration: none;\n  white-space: nowrap;\n}\n\n.pl-budget-link:hover {\n  border-color: #bfd4f3;\n  background: #eaf2ff;\n}\n\n.pl-profile-menu {
   position: relative;
   display: flex;
   align-items: center;

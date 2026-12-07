@@ -1,5 +1,5 @@
 import React from "react";
-import { Home } from "lucide-react";
+import { BarChart3, Home } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
 import MobileMenuButton from "./MobileMenuButton";
@@ -37,6 +37,12 @@ export default function TopBar({
         >
           <Home size={19} aria-hidden="true" />
         </Link>
+        {["developer", "admin", "manager"].includes(user?.role) && (
+          <Link className="pl-budget-link" to="/admin2/budget-performance">
+            <BarChart3 size={17} aria-hidden="true" />
+            <span>Budget &amp; Performance</span>
+          </Link>
+        )}
         <ProfileLink user={user} name={name} role={role} />
       </div>
     </header>

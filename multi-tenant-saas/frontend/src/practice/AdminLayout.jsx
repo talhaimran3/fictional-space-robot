@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Menu } from "lucide-react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar/index.jsx";
+import TopBar from "./TopBar/index.jsx";
 import { useAuth } from "../context/authContext";
 import "./AdminLayout.css";
 
@@ -45,19 +45,7 @@ export default function AdminLayout() {
       />
 
       <main className="pln-layout-main">
-        <div className="pl-mobile-menu-bar">
-          <button
-            className="pl-mobile-menu-trigger"
-            type="button"
-            onClick={toggleMobileMenu}
-            aria-label={isMobileMenuOpen ? "Close navigation" : "Open navigation"}
-            aria-expanded={isMobileMenuOpen}
-            aria-controls="pl-sidebar"
-          >
-            <Menu size={20} aria-hidden="true" />
-            <span>Menu</span>
-          </button>
-        </div>
+        <TopBar onOpenMobileMenu={toggleMobileMenu} isMobileMenuOpen={isMobileMenuOpen} />
 
         <div className="pln-layout-content">
           <Outlet />
