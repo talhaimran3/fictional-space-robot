@@ -88,7 +88,7 @@
 
 
 /* Wide payroll approval desk used inside the Timesheets modal. */
-.pm-embedded .pm-workspace {
+.pm-embedded .pm-workspace.pm-desk-active {
   grid-template-columns: 164px minmax(0, 1fr) 238px;
   gap: 12px;
   align-items: start;
