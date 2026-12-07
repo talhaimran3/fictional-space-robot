@@ -584,6 +584,17 @@ export default function PayrollManagement({
             </aside>
           )}
 
+          {embedded && preview && (
+            <nav className="pm-desk-nav" aria-label="Payroll review sections">
+              <span className="pm-desk-nav-label">REVIEW SECTIONS</span>
+              <a href="#pm-desk-attendance-details">Attendance</a>
+              <a href="#pm-desk-wages">Hourly wage</a>
+              <a href="#pm-desk-bonuses">Bonuses</a>
+              <a href="#pm-desk-adjustments">Adjustments</a>
+              <a href="#pm-desk-tax">Tax &amp; take-home</a>
+              <a href="#pm-desk-approval">Approval</a>
+            </nav>
+          )}
           <div className="pm-review">
             {!preview ? (
               <div className="bp-empty">
@@ -621,7 +632,7 @@ export default function PayrollManagement({
                   </div>
                 )}
                 <div className="pm-payroll-grid">
-                  <article className="pm-card">
+                  <article className="pm-card" id="pm-desk-wages">
                     <h4>Attendance &amp; rate</h4>
                     {line(
                       "Approved / reviewable shifts",
@@ -684,7 +695,7 @@ export default function PayrollManagement({
                     )}
                     {line("Taxable salary", preview.taxable_salary)}
                   </article>
-                  <article className="pm-card">
+                  <article className="pm-card" id="pm-desk-tax">
                     <h4>Income tax &amp; take-home</h4>
                     {line("Taxable income year-to-date", preview.taxable_ytd)}
                     {line(
@@ -713,7 +724,10 @@ export default function PayrollManagement({
                   </div>
                 )}
 
-                <div className="pm-card pm-attendance-card">
+                <div
+                  className="pm-card pm-attendance-card"
+                  id="pm-desk-attendance-details"
+                >
                   <h4>Attendance review</h4>
                   <p>
                     Check every scheduled shift and manual attendance record
@@ -770,7 +784,10 @@ export default function PayrollManagement({
                   </div>
                 </div>
 
-                <div className="pm-card pm-editor-card">
+                <div
+                  className="pm-card pm-editor-card"
+                  id="pm-desk-bonuses"
+                >
                   <div className="pm-card-title">
                     <div>
                       <h4>Bonuses</h4>
@@ -823,7 +840,10 @@ export default function PayrollManagement({
                   )}
                 </div>
 
-                <div className="pm-card pm-editor-card">
+                <div
+                  className="pm-card pm-editor-card"
+                  id="pm-desk-adjustments"
+                >
                   <h4>Monthly additions, deductions &amp; salary docks</h4>
                   <p>
                     These entries apply only to {month}; they do not carry into
@@ -955,7 +975,7 @@ export default function PayrollManagement({
                   </div>
                 </div>
 
-                <footer className="pm-approval-footer">
+                <footer className="pm-approval-footer" id="pm-desk-approval">
                   {savedPayroll ? (
                     <>
                       <div>
@@ -1003,6 +1023,47 @@ export default function PayrollManagement({
               </>
             )}
           </div>
+          {embedded && preview && (
+            <aside className="pm-desk-summary" aria-label="Live payroll summary">
+              <div className="pm-desk-summary-heading">
+                <span>PAYROLL SUMMARY</span>
+                <strong>
+                  {savedPayroll
+                    ? savedPayroll.payment_status === "paid"
+                      ? "Paid in full"
+                      : "Approved · unpaid"
+                    : "Pending approval"}
+                </strong>
+              </div>
+              <div className="pm-desk-summary-lines">
+                {line("Current month wages", preview.current_month_wages)}
+                {line("Outstanding wages", preview.previous_outstanding_wages)}
+                {line("Bonuses", preview.bonuses_total)}
+                {line("Other additions", preview.additions_total)}
+                {line("Gross earnings", preview.gross_earnings, true)}
+                {line("Deductions", preview.deductions_total)}
+                {line("Income tax", preview.income_tax)}
+              </div>
+              <div className="pm-desk-total">
+                <span>FINAL TAKE-HOME · AFTER TAX</span>
+                <strong>{fmt(preview.final_take_home)}</strong>
+              </div>
+              {preview.approval_blockers?.length > 0 && (
+                <div className="pm-desk-summary-warning" role="status">
+                  <strong>
+                    {preview.approval_blockers.length} approval blocker
+                    {preview.approval_blockers.length === 1 ? "" : "s"}
+                  </strong>
+                  <span>Resolve the items listed in the review before approval.</span>
+                </div>
+              )}
+              <p className="pm-desk-summary-note">
+                {savedPayroll
+                  ? "Outstanding balance: " + fmt(savedPayroll.outstanding_balance)
+                  : "This summary updates when payroll inputs are saved."}
+              </p>
+            </aside>
+          )}
         </div>
       )}
 
