@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, CircleDollarSign, ClipboardCheck, Pencil, Plus, Settings2, Trash2, X } from "lucide-react";
 import apiClient from "../api/client";
+import "./PayrollManagement.css";
 
 const fmt = (value) => Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
 const todayMonth = () => new Date().toISOString().slice(0, 7);
@@ -241,7 +242,7 @@ export default function PayrollManagement({ organizationId, month, isDeveloper }
     </form></Modal>}
 
     {taxModal && <Modal title="Tax slab configuration" onClose={() => setTaxModal(false)}><form className="pm-modal-form" onSubmit={saveTax}>
-      <label>Tax year<input required pattern="\d{4}-\d{2}" placeholder="2026-27" value={taxForm.tax_year} onChange={(event) => setTaxForm({ ...taxForm, tax_year: event.target.value })} /></label>
+      <label>Tax year<input required pattern="[0-9]{4}-[0-9]{2}" placeholder="2026-27" value={taxForm.tax_year} onChange={(event) => setTaxForm({ ...taxForm, tax_year: event.target.value })} /></label>
       <label>Annual lower limit<input required type="number" min="0" step="1" value={taxForm.annual_lower_limit} onChange={(event) => setTaxForm({ ...taxForm, annual_lower_limit: event.target.value })} /></label>
       <label>Annual upper limit (blank for no upper limit)<input type="number" min="0" step="1" value={taxForm.annual_upper_limit} onChange={(event) => setTaxForm({ ...taxForm, annual_upper_limit: event.target.value })} /></label>
       <label>Base tax<input required type="number" min="0" step="1" value={taxForm.base_tax} onChange={(event) => setTaxForm({ ...taxForm, base_tax: event.target.value })} /></label>
