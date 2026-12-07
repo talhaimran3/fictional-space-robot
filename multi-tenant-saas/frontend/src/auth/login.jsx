@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle } from "lucide-react";
 import { useAuth } from "../context/authContext";
 import "./AuthStyles.css";
@@ -12,6 +12,8 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const successMessage = location.state?.message;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -59,6 +61,12 @@ export default function Login() {
               <h2>Log in</h2>
               <p>Enter your credentials to continue</p>
             </div>
+
+            {successMessage && (
+              <div className="sp-auth-alert sp-auth-alert--success" role="status">
+                <span>{successMessage}</span>
+              </div>
+            )}
 
             {error && (
               <div className="sp-auth-alert" role="alert">
