@@ -1,4 +1,5 @@
 .pl-sidebar {
+  box-sizing: border-box;
   position: relative;
   z-index: 100;
   display: flex;
@@ -515,11 +516,6 @@
     overflow: hidden;
     clip: auto;
     white-space: nowrap;
-  }
-
-  .pl-sidebar.is-collapsed .pl-nav-item:hover::after,
-  .pl-sidebar.is-collapsed .pl-nav-item:focus-visible::after {
-    display: none;
   }
 
   .pl-sidebar.is-collapsed .pl-active-dot {
