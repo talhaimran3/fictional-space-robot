@@ -67,3 +67,17 @@ CREATE TABLE IF NOT EXISTS employee_monthly_payrolls (
 );
 CREATE INDEX IF NOT EXISTS employee_monthly_payrolls_org_month_idx
   ON employee_monthly_payrolls (organization_id, month);
+
+-- Pakistan salaried tax slabs supplied for FY 2026-27. Rates are stored as fractions.
+INSERT INTO global_tax_slabs
+  (tax_year, annual_lower_limit, annual_upper_limit, base_tax, marginal_rate)
+VALUES
+  ('2026-27', 0,       600000,  0,       0),
+  ('2026-27', 600000,  1200000, 0,       0.01),
+  ('2026-27', 1200000, 2200000, 6000,    0.11),
+  ('2026-27', 2200000, 3200000, 116000,  0.20),
+  ('2026-27', 3200000, 4100000, 316000,  0.25),
+  ('2026-27', 4100000, 5600000, 541000,  0.29),
+  ('2026-27', 5600000, 7000000, 976000,  0.32),
+  ('2026-27', 7000000, NULL,    1424000, 0.35)
+ON CONFLICT (tax_year, annual_lower_limit) DO NOTHING;
