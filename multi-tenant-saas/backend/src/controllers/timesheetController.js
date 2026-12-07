@@ -87,6 +87,8 @@ export const saveMonthlyEmployeeRate = async (req, res) => {
     if (!canManage(req.user, employee.organization_id)) {
       return res.status(403).json({ error: "You cannot edit this employee's hourly rate." });
     }
+    const locked = await db.query("SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = $2::date", [employeeId, bounds.start]);
+    if (locked.rows.length) return res.status(409).json({ error: "This payroll month is approved; the hourly rate is locked." });
     const saved = await db.query(
       "INSERT INTO monthly_employee_rates (organization_id, employee_id, month, hourly_rate, updated_by) " +
       "VALUES ($1, $2, $3::date, $4, $5) " +
@@ -133,6 +135,8 @@ export const saveManualAttendance = async (req, res) => {
     if (!canManage(req.user, employee.organization_id)) {
       return res.status(403).json({ error: "You cannot edit this employee's attendance." });
     }
+    const locked = await db.query("SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = date_trunc('month', $2::date)::date", [employeeId, date]);
+    if (locked.rows.length) return res.status(409).json({ error: "This payroll month is approved; attendance is locked." });
     const workedHours = clock_in_at && clock_out_at
       ? Math.max(0, Number(((new Date(clock_out_at) - new Date(clock_in_at) - breakMinutes * 60000) / 3600000).toFixed(2)))
       : null;
