@@ -44,7 +44,7 @@ export const saveGlobalBonus = async (req, res) => {
 
 export const deleteGlobalBonus = async (req, res) => {
   try {
-    const result = await db.query("DELETE FROM global_bonus_catalog WHERE id = $1::uuid RETURNING id", [req.params.bonusId]);
+    const result = await db.query("UPDATE global_bonus_catalog SET is_active = FALSE, updated_by = $2, updated_at = NOW() WHERE id = $1::uuid AND is_active = TRUE RETURNING id", [req.params.bonusId, req.user.id]);
     if (!result.rows.length) return res.status(404).json({ error: "Bonus not found." });
     return res.json({ success: true });
   } catch (error) {
