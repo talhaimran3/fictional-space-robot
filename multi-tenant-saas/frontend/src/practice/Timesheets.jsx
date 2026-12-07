@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, RefreshCw, Save, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, RefreshCw, Save, X } from "lucide-react";
 import apiClient from "../api/client";
 import { useAuth } from "../context/authContext";
 import "./Timesheets.css";
@@ -74,6 +75,7 @@ const getErrorMessage = (error, fallback) =>
 
 export default function Timesheets() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const role = String(user?.role || "").toLowerCase();
   const canManageTimesheets = ["developer", "admin", "manager"].includes(role);
 
@@ -412,6 +414,20 @@ export default function Timesheets() {
     setMonth(`${date.getFullYear()}-${pad(date.getMonth() + 1)}`);
   };
 
+  const openPayrollReview = () => {
+    if (!canManageTimesheets || !employeeId || !employee?.organization_id) return;
+
+    navigate("/admin2/budget-performance", {
+      state: {
+        payrollReview: {
+          employeeId,
+          organizationId: employee.organization_id,
+          month,
+        },
+      },
+    });
+  };
+
   const getRowHours = (row) => {
     const record = row.shift || row.manual;
     if (!record) return null;
@@ -538,6 +554,23 @@ export default function Timesheets() {
           )}
         </div>
       </section>
+
+      {canManageTimesheets && (
+        <div className="pt-payroll-review-bar">
+          <div>
+            <strong>Payroll review</strong>
+            <span>Review this employee's selected month and use the existing payroll approval process.</span>
+          </div>
+          <button
+            type="button"
+            onClick={openPayrollReview}
+            disabled={loading || !employeeId || !employee?.organization_id}
+          >
+            <ClipboardCheck size={16} />
+            Review &amp; Approve Payroll
+          </button>
+        </div>
+      )}
 
       <section className="pt-monthly-table-card">
         <div className="pt-monthly-table-scroll">
