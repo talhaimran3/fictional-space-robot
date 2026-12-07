@@ -1,0 +1,319 @@
+import db from "../config/database.js";
+
+const monthStart = (value) => {
+  if (!/^\d{4}-\d{2}$/.test(String(value || ""))) return null;
+  const [year, month] = String(value).split("-").map(Number);
+  if (month < 1 || month > 12) return null;
+  return { date: `${value}-01`, year, month, key: value };
+};
+const canAccess = (user, organizationId) =>
+  user?.role === "developer" ||
+  (["admin", "manager"].includes(user?.role) && user.organizationId === organizationId);
+const taxYearFor = (year, month) => month >= 7 ? `${year}-${String(year + 1).slice(-2)}` : `${year - 1}-${String(year).slice(-2)}`;
+const monthsRemaining = (month) => month >= 7 ? 13 - month : 7 - month;
+const money = (value) => Number(Number(value || 0).toFixed(2));
+
+async function loadPayrollPreview(queryable, employeeId, monthInfo) {
+  const employeeResult = await queryable.query(
+    "SELECT id, full_name, email, organization_id, hourly_rate FROM users WHERE id = $1 AND role = 'staff'",
+    [employeeId],
+  );
+  if (!employeeResult.rows.length) return { error: "Employee not found." };
+  const employee = employeeResult.rows[0];
+  const [rateResult, shiftResult, manualResult, bonusResult, adjustmentResult, outstandingResult, ytdResult, slabsResult] = await Promise.all([
+    queryable.query("SELECT hourly_rate FROM monthly_employee_rates WHERE employee_id = $1 AND month = $2::date", [employeeId, monthInfo.date]),
+    queryable.query(
+      "SELECT s.id, s.start_time, s.end_time, a.clock_in_at, a.clock_out_at, a.worked_hours, a.status AS attendance_status, a.labor_cost " +
+      "FROM shifts s LEFT JOIN attendance a ON a.shift_id = s.id AND a.organization_id = s.organization_id " +
+      "WHERE s.employee_id = $1 AND s.organization_id = $2 AND s.start_time >= $3::date AND s.start_time < ($3::date + INTERVAL '1 month') " +
+      "AND LOWER(COALESCE(s.status::text, '')) NOT IN ('cancelled', 'no-show', 'no_show') ORDER BY s.start_time",
+      [employeeId, employee.organization_id, monthInfo.date],
+    ),
+    queryable.query(
+      "SELECT id, attendance_date, clock_in_at, clock_out_at, worked_hours, status, labor_cost, additional_notes " +
+      "FROM manual_attendance WHERE employee_id = $1 AND organization_id = $2 AND attendance_date >= $3::date AND attendance_date < ($3::date + INTERVAL '1 month') ORDER BY attendance_date",
+      [employeeId, employee.organization_id, monthInfo.date],
+    ),
+    queryable.query(
+      "SELECT id, bonus_id, bonus_name_snapshot AS name, amount_snapshot AS amount, is_taxable_snapshot AS is_taxable " +
+      "FROM monthly_payroll_bonus_selections WHERE employee_id = $1 AND month = $2::date ORDER BY created_at",
+      [employeeId, monthInfo.date],
+    ),
+    queryable.query(
+      "SELECT id, adjustment_type, category, amount, reason, notes, is_taxable FROM monthly_payroll_adjustments WHERE employee_id = $1 AND month = $2::date ORDER BY created_at",
+      [employeeId, monthInfo.date],
+    ),
+    queryable.query(
+      "SELECT COALESCE(SUM(outstanding_balance), 0) AS balance FROM employee_monthly_payrolls " +
+      "WHERE employee_id = $1 AND month < $2::date AND payment_status = 'unpaid'",
+      [employeeId, monthInfo.date],
+    ),
+    queryable.query(
+      "SELECT COALESCE(SUM(taxable_salary), 0) AS taxable_ytd, COALESCE(SUM(income_tax), 0) AS tax_paid_ytd " +
+      "FROM employee_monthly_payrolls WHERE employee_id = $1 AND tax_year = $2 AND month < $3::date",
+      [employeeId, taxYearFor(monthInfo.year, monthInfo.month), monthInfo.date],
+    ),
+    queryable.query(
+      "SELECT annual_lower_limit, annual_upper_limit, base_tax, marginal_rate FROM global_tax_slabs WHERE tax_year = $1 ORDER BY annual_lower_limit",
+      [taxYearFor(monthInfo.year, monthInfo.month)],
+    ),
+  ]);
+
+  const hourlyRate = Number(rateResult.rows[0]?.hourly_rate ?? employee.hourly_rate ?? 0);
+  const shifts = shiftResult.rows;
+  const manual = manualResult.rows;
+  const incompleteShifts = shifts.filter((row) => !row.clock_in_at || !row.clock_out_at);
+  const incompleteManual = manual.filter((row) => row.clock_in_at && !row.clock_out_at);
+  const completedShifts = shifts.filter((row) => row.clock_in_at && row.clock_out_at);
+  const completedManual = manual.filter((row) => row.clock_in_at && row.clock_out_at);
+  const shiftHours = completedShifts.reduce((sum, row) => sum + Number(row.worked_hours || 0), 0);
+  const manualHours = completedManual.reduce((sum, row) => sum + Number(row.worked_hours || 0), 0);
+  const hoursWorked = money(shiftHours + manualHours);
+  const currentMonthWages = money(hoursWorked * hourlyRate);
+
+  const bonuses = bonusResult.rows.map((row) => ({ ...row, amount: Number(row.amount), is_taxable: Boolean(row.is_taxable) }));
+  const adjustments = adjustmentResult.rows.map((row) => ({ ...row, amount: Number(row.amount), is_taxable: Boolean(row.is_taxable) }));
+  const bonusTotal = money(bonuses.reduce((sum, row) => sum + row.amount, 0));
+  const taxableBonuses = money(bonuses.filter((row) => row.is_taxable).reduce((sum, row) => sum + row.amount, 0));
+  const additions = adjustments.filter((row) => row.adjustment_type === "addition");
+  const deductions = adjustments.filter((row) => ["deduction", "dock"].includes(row.adjustment_type));
+  const additionsTotal = money(additions.reduce((sum, row) => sum + row.amount, 0));
+  const taxableAdditions = money(additions.filter((row) => row.is_taxable).reduce((sum, row) => sum + row.amount, 0));
+  const deductionsTotal = money(deductions.reduce((sum, row) => sum + row.amount, 0));
+  const grossEarnings = money(currentMonthWages + bonusTotal + additionsTotal);
+  const taxableSalary = money(currentMonthWages + taxableBonuses + taxableAdditions);
+  const outstanding = money(outstandingResult.rows[0]?.balance || 0);
+  const taxableYtd = money(ytdResult.rows[0]?.taxable_ytd || 0);
+  const taxPaidYtd = money(ytdResult.rows[0]?.tax_paid_ytd || 0);
+  const monthsLeft = monthsRemaining(monthInfo.month);
+  const projectedAnnualTaxable = money(taxableYtd + taxableSalary * monthsLeft);
+  const slabs = slabsResult.rows;
+  let annualTaxEstimate = 0;
+  if (slabs.length) {
+    const slab = [...slabs].reverse().find((item) => projectedAnnualTaxable >= Number(item.annual_lower_limit)) || slabs[0];
+    annualTaxEstimate = money(Number(slab.base_tax) + Math.max(0, projectedAnnualTaxable - Number(slab.annual_lower_limit)) * Number(slab.marginal_rate));
+  }
+  const remainingTaxLiability = Math.max(0, annualTaxEstimate - taxPaidYtd);
+  const incomeTax = money(monthsLeft > 0 ? remainingTaxLiability / monthsLeft : remainingTaxLiability);
+  const finalTakeHome = money(grossEarnings + outstanding - deductionsTotal - incomeTax);
+  const issues = [];
+  if (incompleteShifts.length) issues.push(`${incompleteShifts.length} scheduled shift(s) are missing clock-in or clock-out.`);
+  if (incompleteManual.length) issues.push(`${incompleteManual.length} manual attendance record(s) have no clock-out.`);
+  if (!slabs.length) issues.push(`No tax slabs are configured for ${taxYearFor(monthInfo.year, monthInfo.month)}.`);
+  if (Number(employee.hourly_rate ?? 0) === 0 && !rateResult.rows[0]?.hourly_rate && hoursWorked > 0) issues.push("No hourly rate is configured for this employee.");
+  return {
+    employee,
+    month: monthInfo.key,
+    tax_year: taxYearFor(monthInfo.year, monthInfo.month),
+    hours_worked: hoursWorked,
+    hourly_rate: hourlyRate,
+    current_month_wages: currentMonthWages,
+    previous_outstanding_wages: outstanding,
+    bonuses,
+    bonuses_total: bonusTotal,
+    taxable_bonuses: taxableBonuses,
+    adjustments,
+    additions_total: additionsTotal,
+    taxable_additions: taxableAdditions,
+    deductions_total: deductionsTotal,
+    gross_earnings: grossEarnings,
+    taxable_salary: taxableSalary,
+    taxable_ytd: taxableYtd,
+    projected_annual_taxable: projectedAnnualTaxable,
+    annual_tax_estimate: annualTaxEstimate,
+    tax_paid_ytd: taxPaidYtd,
+    income_tax: incomeTax,
+    final_take_home: finalTakeHome,
+    completed_shifts: completedShifts.length,
+    completed_manual_records: completedManual.length,
+    incomplete_shifts: incompleteShifts.length,
+    incomplete_manual_records: incompleteManual.length,
+    approval_blockers: issues,
+    can_approve: issues.length === 0,
+  };
+}
+
+export const getPayrollEmployees = async (req, res) => {
+  const month = monthStart(req.query.month);
+  const organizationId = req.user.role === "developer" ? req.query.organization_id : req.user.organizationId;
+  if (!month) return res.status(400).json({ error: "Month must use YYYY-MM format." });
+  if (!organizationId || !canAccess(req.user, organizationId)) return res.status(403).json({ error: "Choose a company you can access." });
+  try {
+    const result = await db.query(
+      "SELECT u.id, u.full_name, u.email, u.hourly_rate, p.id AS payroll_id, p.payment_status, p.final_take_home, p.outstanding_balance " +
+      "FROM users u LEFT JOIN employee_monthly_payrolls p ON p.employee_id = u.id AND p.month = $2::date " +
+      "WHERE u.organization_id = $1::uuid AND u.role = 'staff' ORDER BY u.full_name",
+      [organizationId, month.date],
+    );
+    return res.json({ success: true, employees: result.rows });
+  } catch (error) {
+    console.error("Payroll employee list failed:", error);
+    return res.status(500).json({ error: "Unable to load payroll employees." });
+  }
+};
+
+export const getEmployeePayrollPreview = async (req, res) => {
+  const month = monthStart(req.params.month);
+  if (!month) return res.status(400).json({ error: "Month must use YYYY-MM format." });
+  try {
+    const preview = await loadPayrollPreview(db, req.params.employeeId, month);
+    if (preview.error) return res.status(404).json({ error: preview.error });
+    if (!canAccess(req.user, preview.employee.organization_id)) return res.status(403).json({ error: "You cannot access this employee's payroll." });
+    const saved = await db.query(
+      "SELECT id, payment_status, final_take_home, outstanding_balance, approved_at, paid_at, snapshot FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = $2::date",
+      [req.params.employeeId, month.date],
+    );
+    return res.json({ success: true, preview, payroll: saved.rows[0] || null });
+  } catch (error) {
+    console.error("Payroll preview failed:", error);
+    return res.status(500).json({ error: "Unable to calculate this employee's payroll." });
+  }
+};
+
+export const savePayrollAdjustment = async (req, res) => {
+  const month = monthStart(req.params.month);
+  const { adjustment_type, category, amount, reason, notes = null, is_taxable = false } = req.body || {};
+  if (!month) return res.status(400).json({ error: "Month must use YYYY-MM format." });
+  if (!["addition", "deduction", "dock"].includes(adjustment_type) || !String(category || "").trim() ||
+      !String(reason || "").trim() || amount === "" || amount === null || amount === undefined ||
+      !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+    return res.status(400).json({ error: "Select an adjustment type and enter a category, positive amount and reason." });
+  }
+  try {
+    const employee = await db.query("SELECT id, organization_id FROM users WHERE id = $1 AND role = 'staff'", [req.params.employeeId]);
+    if (!employee.rows.length) return res.status(404).json({ error: "Employee not found." });
+    const organizationId = employee.rows[0].organization_id;
+    if (!canAccess(req.user, organizationId)) return res.status(403).json({ error: "You cannot edit this employee's payroll." });
+    const saved = await db.query(
+      "INSERT INTO monthly_payroll_adjustments (organization_id, employee_id, month, adjustment_type, category, amount, reason, notes, is_taxable, created_by) " +
+      "VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8, $9, $10) RETURNING *",
+      [organizationId, req.params.employeeId, month.date, adjustment_type, category.trim(), Number(amount), reason.trim(), notes, adjustment_type === "addition" && is_taxable === true, req.user.id],
+    );
+    return res.status(201).json({ success: true, data: saved.rows[0] });
+  } catch (error) {
+    console.error("Payroll adjustment save failed:", error);
+    return res.status(500).json({ error: "Unable to save this payroll adjustment." });
+  }
+};
+
+export const deletePayrollAdjustment = async (req, res) => {
+  try {
+    const result = await db.query(
+      "DELETE FROM monthly_payroll_adjustments a USING users u WHERE a.id = $1::uuid AND a.employee_id = u.id AND ($2::boolean OR u.organization_id = $3::uuid) AND NOT EXISTS (SELECT 1 FROM employee_monthly_payrolls p WHERE p.employee_id = a.employee_id AND p.month = a.month) RETURNING a.id",
+      [req.params.adjustmentId, req.user.role === "developer", req.user.organizationId || null],
+    );
+    if (!result.rows.length) return res.status(404).json({ error: "Adjustment not found, outside your company, or payroll is already approved." });
+    return res.json({ success: true });
+  } catch (error) {
+    console.error("Payroll adjustment delete failed:", error);
+    return res.status(500).json({ error: "Unable to delete this adjustment." });
+  }
+};
+
+export const savePayrollBonuses = async (req, res) => {
+  const month = monthStart(req.params.month);
+  const bonusIds = Array.isArray(req.body?.bonus_ids) ? [...new Set(req.body.bonus_ids)] : [];
+  if (!month) return res.status(400).json({ error: "Month must use YYYY-MM format." });
+  try {
+    const employee = await db.query("SELECT id, organization_id FROM users WHERE id = $1 AND role = 'staff'", [req.params.employeeId]);
+    if (!employee.rows.length) return res.status(404).json({ error: "Employee not found." });
+    const organizationId = employee.rows[0].organization_id;
+    if (!canAccess(req.user, organizationId)) return res.status(403).json({ error: "You cannot edit this employee's payroll." });
+    const existing = await db.query("SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = $2::date", [req.params.employeeId, month.date]);
+    if (existing.rows.length) return res.status(409).json({ error: "Approved payroll is locked." });
+    const bonuses = bonusIds.length
+      ? await db.query("SELECT id, name, amount, is_taxable FROM global_bonus_catalog WHERE id = ANY($1::uuid[]) AND is_active = TRUE", [bonusIds])
+      : { rows: [] };
+    if (bonuses.rows.length !== bonusIds.length) return res.status(400).json({ error: "One or more selected bonuses are unavailable." });
+    await db.transaction(async (client) => {
+      await client.query("DELETE FROM monthly_payroll_bonus_selections WHERE employee_id = $1 AND month = $2::date", [req.params.employeeId, month.date]);
+      for (const bonus of bonuses.rows) {
+        await client.query(
+          "INSERT INTO monthly_payroll_bonus_selections (organization_id, employee_id, month, bonus_id, bonus_name_snapshot, amount_snapshot, is_taxable_snapshot, created_by) VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8)",
+          [organizationId, req.params.employeeId, month.date, bonus.id, bonus.name, bonus.amount, bonus.is_taxable, req.user.id],
+        );
+      }
+    });
+    return res.json({ success: true, selected: bonuses.rows.length });
+  } catch (error) {
+    console.error("Payroll bonus selection failed:", error);
+    return res.status(500).json({ error: "Unable to save bonus selections." });
+  }
+};
+
+export const approveEmployeePayroll = async (req, res) => {
+  const month = monthStart(req.params.month);
+  if (!month) return res.status(400).json({ error: "Month must use YYYY-MM format." });
+  const now = new Date();
+  const currentKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  if (month.key >= currentKey) return res.status(409).json({ error: "Payroll can only be approved after the selected month has ended." });
+  try {
+    const payroll = await db.transaction(async (client) => {
+      const preview = await loadPayrollPreview(client, req.params.employeeId, month);
+      if (preview.error) {
+        const error = new Error(preview.error); error.status = 404; throw error;
+      }
+      if (!canAccess(req.user, preview.employee.organization_id)) {
+        const error = new Error("You cannot approve this employee's payroll."); error.status = 403; throw error;
+      }
+      const existing = await client.query("SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = $2::date FOR UPDATE", [req.params.employeeId, month.date]);
+      if (existing.rows.length) {
+        const error = new Error("This month's payroll has already been approved and is locked."); error.status = 409; throw error;
+      }
+      if (!preview.can_approve) {
+        const error = new Error(preview.approval_blockers.join(" ")); error.status = 409; throw error;
+      }
+      await client.query(
+        "UPDATE attendance a SET status = 'approved', updated_at = NOW() FROM shifts s WHERE a.shift_id = s.id AND a.organization_id = s.organization_id AND s.employee_id = $1 AND s.organization_id = $2 AND s.start_time >= $3::date AND s.start_time < ($3::date + INTERVAL '1 month') AND a.clock_in_at IS NOT NULL AND a.clock_out_at IS NOT NULL AND a.status <> 'approved'",
+        [req.params.employeeId, preview.employee.organization_id, month.date],
+      );
+      await client.query(
+        "UPDATE manual_attendance SET status = 'approved', updated_at = NOW() WHERE employee_id = $1 AND organization_id = $2 AND attendance_date >= $3::date AND attendance_date < ($3::date + INTERVAL '1 month') AND clock_in_at IS NOT NULL AND clock_out_at IS NOT NULL AND status <> 'approved'",
+        [req.params.employeeId, preview.employee.organization_id, month.date],
+      );
+      const snapshot = {
+        employee: preview.employee,
+        month: preview.month,
+        tax_year: preview.tax_year,
+        hours_worked: preview.hours_worked,
+        hourly_rate: preview.hourly_rate,
+        current_month_wages: preview.current_month_wages,
+        previous_outstanding_wages: preview.previous_outstanding_wages,
+        bonuses: preview.bonuses,
+        adjustments: preview.adjustments,
+        gross_earnings: preview.gross_earnings,
+        taxable_salary: preview.taxable_salary,
+        projected_annual_taxable: preview.projected_annual_taxable,
+        annual_tax_estimate: preview.annual_tax_estimate,
+        tax_paid_ytd: preview.tax_paid_ytd,
+        income_tax: preview.income_tax,
+        deductions_total: preview.deductions_total,
+        final_take_home: preview.final_take_home,
+      };
+      const saved = await client.query(
+        "INSERT INTO employee_monthly_payrolls (organization_id, employee_id, month, tax_year, hours_worked, hourly_rate_snapshot, current_month_wages, previous_outstanding_wages, bonuses_total, additions_total, deductions_total, gross_earnings, taxable_salary, annual_tax_estimate, tax_deducted_ytd, income_tax, final_take_home, outstanding_balance, snapshot, approved_by) " +
+        "VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $17, $18::jsonb, $19) RETURNING *",
+        [preview.employee.organization_id, req.params.employeeId, month.date, preview.tax_year, preview.hours_worked, preview.hourly_rate, preview.current_month_wages, preview.previous_outstanding_wages, preview.bonuses_total, preview.additions_total, preview.deductions_total, preview.gross_earnings, preview.taxable_salary, preview.annual_tax_estimate, preview.tax_paid_ytd, preview.income_tax, preview.final_take_home, JSON.stringify(snapshot), req.user.id],
+      );
+      return saved.rows[0];
+    });
+    return res.status(201).json({ success: true, payroll });
+  } catch (error) {
+    console.error("Employee payroll approval failed:", error);
+    return res.status(error.status || 500).json({ error: error.message || "Unable to approve this payroll." });
+  }
+};
+
+export const markEmployeePayrollPaid = async (req, res) => {
+  try {
+    const result = await db.query(
+      "UPDATE employee_monthly_payrolls p SET payment_status = 'paid', outstanding_balance = 0, paid_by = $1, paid_at = NOW() FROM users u WHERE p.employee_id = u.id AND p.id = $2::uuid AND ($3::boolean OR u.organization_id = $4::uuid) AND p.payment_status = 'unpaid' RETURNING p.id, p.payment_status, p.final_take_home, p.paid_at",
+      [req.user.id, req.params.payrollId, req.user.role === "developer", req.user.organizationId || null],
+    );
+    if (!result.rows.length) return res.status(404).json({ error: "Unpaid payroll not found in your company." });
+    return res.json({ success: true, payroll: result.rows[0] });
+  } catch (error) {
+    console.error("Payroll payment update failed:", error);
+    return res.status(500).json({ error: "Unable to record full payment." });
+  }
+};
