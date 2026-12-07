@@ -397,7 +397,13 @@ export const resetEmployeePassword = async (req, res) => {
     const employee = existing.rows[0];
     const hashedPassword = await bcrypt.hash(password, 10);
     await db.query(`UPDATE users SET password = $1, password_hash = $1, updated_at = NOW() WHERE id = $2`, [hashedPassword, targetId]);
-    await db.query("DELETE FROM password_reset_tokens WHERE LOWER(email) = LOWER($1)", [employee.email]);
+    try {
+      await db.query("DELETE FROM password_reset_tokens WHERE LOWER(email) = LOWER($1)", [employee.email]);
+    } catch (tokenError) {
+      // The password update remains successful if the optional recovery table has not been migrated yet.
+      if (tokenError.code !== "42P01") throw tokenError;
+      console.warn("Password reset token cleanup skipped: password_reset_tokens table is not installed.");
+    }
     console.info("Developer password reset completed:", { actorId: req.user.id, targetUserId: employee.id });
     return res.status(200).json({ success: true, message: "Password updated. The user can now sign in with the new password." });
   } catch (error) {
