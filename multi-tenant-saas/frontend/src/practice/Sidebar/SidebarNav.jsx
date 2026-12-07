@@ -16,12 +16,16 @@ export default function SidebarNav({ items, activePath, onNavigate }) {
               to={path}
               end
               title={label}
+              data-tooltip={label}
               onClick={onNavigate}
-              className={"pl-nav-item" + (isCurrent ? " is-active" : "")}
+              aria-current={isCurrent ? "page" : undefined}
+              className={`pl-nav-item${isCurrent ? " is-active" : ""}`}
             >
               <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
               <span>{label}</span>
-              {isCurrent && <span className="pl-active-dot" aria-hidden="true" />}
+              {isCurrent && (
+                <span className="pl-active-dot" aria-hidden="true" />
+              )}
             </NavLink>
           );
         })}
