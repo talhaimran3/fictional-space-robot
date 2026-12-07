@@ -136,14 +136,14 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
       const body = { name: bonusForm.name, category: bonusForm.category, amount: bonusForm.amount, is_taxable: bonusForm.is_taxable };
       if (bonusForm.id) await apiClient.put(`/payroll-config/bonuses/${bonusForm.id}`, body);
       else await apiClient.post("/payroll-config/bonuses", body);
-      setBonusModal(false); await loadConfig(); setNotice("Shared bonus catalogue saved.");
+      setBonusModal(false); await Promise.all([loadConfig(), loadPreview()]); setNotice("Shared bonus catalogue saved.");
     } catch (requestError) { setError(requestError.response?.data?.error || "Unable to save bonus."); }
     finally { setBusy(false); }
   };
   const archiveBonus = async (bonus) => {
     if (!window.confirm(`Archive “${bonus.name}”? Existing approved payroll snapshots will remain unchanged.`)) return;
     setBusy(true); setError("");
-    try { await apiClient.delete(`/payroll-config/bonuses/${bonus.id}`); await loadConfig(); setNotice("Bonus archived."); }
+    try { await apiClient.delete(`/payroll-config/bonuses/${bonus.id}`); await Promise.all([loadConfig(), loadPreview()]); setNotice("Bonus archived."); }
     catch (requestError) { setError(requestError.response?.data?.error || "Unable to archive bonus."); }
     finally { setBusy(false); }
   };
@@ -156,14 +156,14 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
     event.preventDefault(); setBusy(true); setError("");
     try {
       await apiClient.post("/payroll-config/tax-slabs", { ...taxForm, marginal_rate: Number(taxForm.marginal_rate) / 100 });
-      setTaxModal(false); await loadConfig(); setNotice("Tax slab saved.");
+      setTaxModal(false); await Promise.all([loadConfig(), loadPreview()]); setNotice("Tax slab saved.");
     } catch (requestError) { setError(requestError.response?.data?.error || "Unable to save tax slab."); }
     finally { setBusy(false); }
   };
   const deleteTax = async (slab) => {
     if (!window.confirm(`Delete the ${slab.tax_year} slab starting at ${fmt(slab.annual_lower_limit)}?`)) return;
     setBusy(true); setError("");
-    try { await apiClient.delete(`/payroll-config/tax-slabs/${slab.id}`); await loadConfig(); setNotice("Tax slab deleted."); }
+    try { await apiClient.delete(`/payroll-config/tax-slabs/${slab.id}`); await Promise.all([loadConfig(), loadPreview()]); setNotice("Tax slab deleted."); }
     catch (requestError) { setError(requestError.response?.data?.error || "Unable to delete tax slab."); }
     finally { setBusy(false); }
   };
