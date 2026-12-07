@@ -10,7 +10,7 @@ const canAccess = (user, organizationId) =>
   user?.role === "developer" ||
   (["admin", "manager"].includes(user?.role) && user.organizationId === organizationId);
 const taxYearFor = (year, month) => month >= 7 ? `${year}-${String(year + 1).slice(-2)}` : `${year - 1}-${String(year).slice(-2)}`;
-const monthsRemaining = (month) => month >= 7 ? 13 - month : 7 - month;
+const monthsRemaining = (month) => month >= 7 ? 19 - month : 7 - month;
 const money = (value) => Number(Number(value || 0).toFixed(2));
 
 async function loadPayrollPreview(queryable, employeeId, monthInfo) {
@@ -174,7 +174,7 @@ export const getEmployeePayrollPreview = async (req, res) => {
 
 export const savePayrollAdjustment = async (req, res) => {
   const month = monthStart(req.params.month);
-  const { adjustment_type, category, amount, reason, notes = null, is_taxable = false } = req.body || {};
+  const { adjustment_type, category, amount, reason, notes = null, is_taxable } = req.body || {};
   if (!month) return res.status(400).json({ error: "Month must use YYYY-MM format." });
   if (!["addition", "deduction", "dock"].includes(adjustment_type) || !String(category || "").trim() ||
       !String(reason || "").trim() || amount === "" || amount === null || amount === undefined ||
@@ -191,7 +191,7 @@ export const savePayrollAdjustment = async (req, res) => {
     const saved = await db.query(
       "INSERT INTO monthly_payroll_adjustments (organization_id, employee_id, month, adjustment_type, category, amount, reason, notes, is_taxable, created_by) " +
       "VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8, $9, $10) RETURNING *",
-      [organizationId, req.params.employeeId, month.date, adjustment_type, category.trim(), Number(amount), reason.trim(), notes, adjustment_type === "addition" && is_taxable === true, req.user.id],
+      [organizationId, req.params.employeeId, month.date, adjustment_type, category.trim(), Number(amount), reason.trim(), notes, adjustment_type === "addition" && (is_taxable === undefined ? true : is_taxable === true), req.user.id],
     );
     return res.status(201).json({ success: true, data: saved.rows[0] });
   } catch (error) {
