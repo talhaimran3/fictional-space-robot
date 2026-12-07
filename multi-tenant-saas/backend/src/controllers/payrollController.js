@@ -62,10 +62,12 @@ async function loadPayrollPreview(queryable, employeeId, monthInfo) {
   const hourlyRate = Number(rateResult.rows[0]?.hourly_rate ?? employee.hourly_rate ?? 0);
   const shifts = shiftResult.rows;
   const manual = manualResult.rows;
-  const incompleteShifts = shifts.filter((row) => row.attendance_status !== "absent" && (!row.clock_in_at || !row.clock_out_at));
-  const incompleteManual = manual.filter((row) => row.status !== "absent" && row.clock_in_at && !row.clock_out_at);
-  const completedShifts = shifts.filter((row) => row.attendance_status !== "absent" && row.clock_in_at && row.clock_out_at);
-  const completedManual = manual.filter((row) => row.status !== "absent" && row.clock_in_at && row.clock_out_at);
+  const incompleteShifts = shifts.filter((row) => !["absent", "rejected"].includes(row.attendance_status) && (!row.clock_in_at || !row.clock_out_at));
+  const incompleteManual = manual.filter((row) => !["absent", "rejected"].includes(row.status) && row.clock_in_at && !row.clock_out_at);
+  const rejectedShifts = shifts.filter((row) => row.attendance_status === "rejected");
+  const rejectedManual = manual.filter((row) => row.status === "rejected");
+  const completedShifts = shifts.filter((row) => !["absent", "rejected"].includes(row.attendance_status) && row.clock_in_at && row.clock_out_at);
+  const completedManual = manual.filter((row) => !["absent", "rejected"].includes(row.status) && row.clock_in_at && row.clock_out_at);
   const hoursFor = (row) => row.worked_hours != null ? Number(row.worked_hours) :
     Math.max(0, (new Date(row.clock_out_at) - new Date(row.clock_in_at)) / 3600000);
   const shiftHours = completedShifts.reduce((sum, row) => sum + hoursFor(row), 0);
@@ -101,6 +103,7 @@ async function loadPayrollPreview(queryable, employeeId, monthInfo) {
   const issues = [];
   if (incompleteShifts.length) issues.push(`${incompleteShifts.length} scheduled shift(s) are missing clock-in or clock-out.`);
   if (incompleteManual.length) issues.push(`${incompleteManual.length} manual attendance record(s) have no clock-out.`);
+  if (rejectedShifts.length || rejectedManual.length) issues.push(`${rejectedShifts.length + rejectedManual.length} attendance record(s) are rejected and must be reviewed before approval.`);
   if (!slabs.length) issues.push(`No tax slabs are configured for ${taxYearFor(monthInfo.year, monthInfo.month)}.`);
   if (Number(employee.hourly_rate ?? 0) === 0 && !rateResult.rows[0]?.hourly_rate && hoursWorked > 0) issues.push("No hourly rate is configured for this employee.");
   return {
@@ -287,6 +290,7 @@ export const approveEmployeePayroll = async (req, res) => {
         adjustments: preview.adjustments,
         gross_earnings: preview.gross_earnings,
         taxable_salary: preview.taxable_salary,
+        taxable_ytd: preview.taxable_ytd,
         projected_annual_taxable: preview.projected_annual_taxable,
         annual_tax_estimate: preview.annual_tax_estimate,
         tax_paid_ytd: preview.tax_paid_ytd,
