@@ -1,5 +1,5 @@
 import React from "react";
-import { BarChart3, Home } from "lucide-react";
+import {  BarChart3, Home } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
 import MobileMenuButton from "./MobileMenuButton";
