@@ -44,8 +44,8 @@ async function loadPayrollPreview(queryable, employeeId, monthInfo) {
       [employeeId, monthInfo.date],
     ),
     queryable.query(
-      "SELECT COALESCE(SUM(outstanding_balance), 0) AS balance FROM employee_monthly_payrolls " +
-      "WHERE employee_id = $1 AND month < $2::date AND payment_status = 'unpaid'",
+      "SELECT CASE WHEN payment_status = 'unpaid' THEN outstanding_balance ELSE 0 END AS balance FROM employee_monthly_payrolls " +
+      "WHERE employee_id = $1 AND month < $2::date ORDER BY month DESC LIMIT 1",
       [employeeId, monthInfo.date],
     ),
     queryable.query(
