@@ -7,6 +7,7 @@ import {
   deleteEmployee,
   getAllEmployees,
   getMyProfile,
+  resetEmployeePassword,
   updateEmployee,
   updateMyProfile,
   uploadProfilePicture,
@@ -24,6 +25,7 @@ router.put(
 );
 
 router.get("/all", authenticateToken, requireRoles("developer", "admin", "manager"), getAllEmployees);
+router.put("/admin/:id/password", authenticateToken, requireRoles("developer"), resetEmployeePassword);
 router.post("/create", authenticateToken, allowOwnOrganizationStaffManagement, addEmployee);
 router.put("/update/:id", authenticateToken, allowOwnOrganizationStaffManagement, updateEmployee);
 router.delete("/delete/:id", authenticateToken, allowOwnOrganizationStaffManagement, deleteEmployee);
