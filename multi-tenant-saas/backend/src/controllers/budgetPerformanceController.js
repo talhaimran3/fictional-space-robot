@@ -41,15 +41,21 @@ export const getBudgetPerformanceSummary = async (req, res) => {
   if (!canAccessOrganization(req, organizationId)) return res.status(403).json({ error: "You cannot access this company's financial records." });
 
   try {
-    const [organization, budget, income, expenses, labor, workforce] = await Promise.all([
+    const [organization, budget, income, expenses, labor, manualLabor, workforce] = await Promise.all([
       db.query("SELECT id, name FROM organizations WHERE id = $1::uuid", [organizationId]),
       db.query("SELECT budget_amount FROM monthly_company_budgets WHERE organization_id = $1::uuid AND month = $2::date", [organizationId, month]),
       db.query("SELECT income_amount FROM monthly_company_income WHERE organization_id = $1::uuid AND month = $2::date", [organizationId, month]),
       db.query("SELECT id, category, amount, description, created_at FROM company_monthly_expenses WHERE organization_id = $1::uuid AND month = $2::date ORDER BY created_at DESC", [organizationId, month]),
       db.query(
-        "SELECT COALESCE(SUM(a.labor_cost), 0) AS labor_cost, COUNT(*) FILTER (WHERE a.clock_in_at IS NOT NULL AND a.clock_out_at IS NOT NULL AND a.status = 'approved')::int AS approved_shifts " +
+        "SELECT COALESCE(SUM(a.labor_cost) FILTER (WHERE a.status = 'approved'), 0) AS labor_cost, COUNT(*) FILTER (WHERE a.clock_in_at IS NOT NULL AND a.clock_out_at IS NOT NULL AND a.status = 'approved')::int AS approved_shifts " +
         "FROM attendance a JOIN shifts s ON s.id = a.shift_id AND s.organization_id = a.organization_id " +
         "WHERE a.organization_id = $1::uuid AND s.start_time >= $2::date AND s.start_time < ($2::date + INTERVAL '1 month')",
+        [organizationId, month],
+      ),
+      db.query(
+        "SELECT COALESCE(SUM(labor_cost), 0) AS labor_cost FROM manual_attendance " +
+        "WHERE organization_id = $1::uuid AND attendance_date >= $2::date " +
+        "AND attendance_date < ($2::date + INTERVAL '1 month') AND status = 'approved'",
         [organizationId, month],
       ),
       db.query(
@@ -64,7 +70,7 @@ export const getBudgetPerformanceSummary = async (req, res) => {
     if (!organization.rows.length) return res.status(404).json({ error: "Company not found." });
     const budgetAmount = Number(budget.rows[0]?.budget_amount || 0);
     const incomeAmount = Number(income.rows[0]?.income_amount || 0);
-    const laborCost = Number(labor.rows[0]?.labor_cost || 0);
+    const laborCost = Number(labor.rows[0]?.labor_cost || 0) + Number(manualLabor.rows[0]?.labor_cost || 0);
     const expenseTotal = expenses.rows.reduce((sum, row) => sum + Number(row.amount), 0);
     const totalSpending = laborCost + expenseTotal;
 
