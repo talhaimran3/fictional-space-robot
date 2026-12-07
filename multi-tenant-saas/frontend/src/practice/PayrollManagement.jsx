@@ -26,7 +26,7 @@ export default function PayrollManagement({ organizationId, month, isDeveloper }
   const [savedPayroll, setSavedPayroll] = useState(null);
   const [config, setConfig] = useState({ bonuses: [], tax_slabs: [], tax_years: [] });
   const [selectedBonuses, setSelectedBonuses] = useState([]);
-  const [adjustment, setAdjustment] = useState({ adjustment_type: "addition", category: "", amount: "", reason: "", notes: "", is_taxable: false });
+  const [adjustment, setAdjustment] = useState({ adjustment_type: "addition", category: "", amount: "", reason: "", notes: "", is_taxable: true });
   const [bonusModal, setBonusModal] = useState(false);
   const [taxModal, setTaxModal] = useState(false);
   const [bonusForm, setBonusForm] = useState({ id: "", name: "", category: "Performance", amount: "", is_taxable: true });
@@ -51,8 +51,9 @@ export default function PayrollManagement({ organizationId, month, isDeveloper }
   const loadPreview = useCallback(async () => {
     if (!selectedId || !month) { setPreview(null); setSavedPayroll(null); return; }
     const response = await apiClient.get(`/payroll/employee/${encodeURIComponent(selectedId)}/${month}`);
-    setPreview(response.data.preview);
     setSavedPayroll(response.data.payroll);
+    const snapshot = response.data.payroll?.snapshot;
+    setPreview(snapshot ? { ...response.data.preview, ...snapshot } : response.data.preview);
     setSelectedBonuses((response.data.preview?.bonuses || []).map((item) => item.bonus_id));
   }, [selectedId, month]);
 
@@ -201,7 +202,7 @@ export default function PayrollManagement({ organizationId, month, isDeveloper }
             <h4>Monthly additions, deductions &amp; salary docks</h4>
             <p>These entries apply only to {month}; they do not carry into another month.</p>
             {!isLocked && <form className="pm-adjustment-form" onSubmit={addAdjustment}>
-              <label>Type<select value={adjustment.adjustment_type} onChange={(event) => setAdjustment({ ...adjustment, adjustment_type: event.target.value, is_taxable: false })}><option value="addition">Addition</option><option value="deduction">Deduction</option><option value="dock">Salary dock</option></select></label>
+              <label>Type<select value={adjustment.adjustment_type} onChange={(event) => setAdjustment({ ...adjustment, adjustment_type: event.target.value, is_taxable: event.target.value === "addition" })}><option value="addition">Addition</option><option value="deduction">Deduction</option><option value="dock">Salary dock</option></select></label>
               <label>Category<input required value={adjustment.category} onChange={(event) => setAdjustment({ ...adjustment, category: event.target.value })} placeholder="e.g. Travel allowance" /></label>
               <label>Amount<input required type="number" min="0.01" step="0.01" value={adjustment.amount} onChange={(event) => setAdjustment({ ...adjustment, amount: event.target.value })} /></label>
               <label>Reason<input required value={adjustment.reason} onChange={(event) => setAdjustment({ ...adjustment, reason: event.target.value })} placeholder="Reason for adjustment" /></label>
