@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, RefreshCw, Save, X } from "lucide-react";
 import apiClient from "../api/client";
 import { useAuth } from "../context/authContext";
+import PayrollManagement from "./PayrollManagement";
 import "./Timesheets.css";
 
 const pad = (value) => String(value).padStart(2, "0");
@@ -75,7 +75,6 @@ const getErrorMessage = (error, fallback) =>
 
 export default function Timesheets() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const role = String(user?.role || "").toLowerCase();
   const canManageTimesheets = ["developer", "admin", "manager"].includes(role);
 
@@ -93,6 +92,7 @@ export default function Timesheets() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [editingRecord, setEditingRecord] = useState(null);
+  const [showPayrollReview, setShowPayrollReview] = useState(false);
 
   const [clockIn, setClockIn] = useState("");
   const [clockOut, setClockOut] = useState("");
@@ -416,16 +416,7 @@ export default function Timesheets() {
 
   const openPayrollReview = () => {
     if (!canManageTimesheets || !employeeId || !employee?.organization_id) return;
-
-    navigate("/admin2/budget-performance", {
-      state: {
-        payrollReview: {
-          employeeId,
-          organizationId: employee.organization_id,
-          month,
-        },
-      },
-    });
+    setShowPayrollReview(true);
   };
 
   const getRowHours = (row) => {
@@ -569,6 +560,48 @@ export default function Timesheets() {
             <ClipboardCheck size={16} />
             Review &amp; Approve Payroll
           </button>
+        </div>
+      )}
+
+      {showPayrollReview && canManageTimesheets && employee?.organization_id && (
+        <div
+          className="pt-payroll-modal-overlay"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowPayrollReview(false);
+          }}
+        >
+          <section
+            className="pt-payroll-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pt-payroll-modal-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <header>
+              <div>
+                <h2 id="pt-payroll-modal-title">Review &amp; Approve Payroll</h2>
+                <p>{employee.full_name} · {month}</p>
+              </div>
+              <button
+                type="button"
+                className="pt-payroll-modal-close"
+                onClick={() => setShowPayrollReview(false)}
+                aria-label="Close payroll review"
+              >
+                <X size={19} />
+              </button>
+            </header>
+            <div className="pt-payroll-modal-content">
+              <PayrollManagement
+                organizationId={employee.organization_id}
+                month={month}
+                isDeveloper={role === "developer"}
+                initialEmployeeId={employeeId}
+                embedded
+              />
+            </div>
+          </section>
         </div>
       )}
 
