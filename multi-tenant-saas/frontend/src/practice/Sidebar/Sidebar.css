@@ -420,26 +420,6 @@
     white-space: nowrap;
   }
 
-  .pl-sidebar.is-collapsed .pl-nav-item:hover::after,
-  .pl-sidebar.is-collapsed .pl-nav-item:focus-visible::after {
-    position: absolute;
-    top: 50%;
-    left: calc(100% + 10px);
-    z-index: 130;
-    padding: 7px 10px;
-    border: 1px solid #dce6f2;
-    border-radius: 7px;
-    background: #203a5d;
-    color: #fff;
-    content: attr(data-tooltip);
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1;
-    white-space: nowrap;
-    transform: translateY(-50%);
-    box-shadow: 0 6px 16px rgba(28, 52, 82, 0.16);
-  }
-
   .pl-sidebar.is-collapsed .pl-active-dot {
     position: absolute;
     top: 8px;
@@ -458,9 +438,10 @@
   }
 
   .pl-sidebar.is-collapsed .pl-sidebar-account-dropdown {
+    position: fixed;
     right: auto;
-    bottom: 0;
-    left: calc(100% + 8px);
+    bottom: 14px;
+    left: 84px;
     width: 190px;
   }
 }
