@@ -126,6 +126,9 @@ export default function BudgetPerformance() {
             <Metric label="Budget remaining" value={summary.budget_remaining} detail={summary.budget_utilization == null ? "No budget allocated" : `${summary.budget_utilization}% utilised`} />
             <Metric label="Actual income" value={summary.income} />
             <Metric label="Profit" value={summary.profit} detail="Income minus labour and other expenses" />
+            <Metric label="Employees paid" value={summary.employees_paid} />
+            <Metric label="Payroll awaiting approval" value={summary.payroll_awaiting_approval} />
+            <Metric label="Outstanding employee payment" value={summary.outstanding_employee_payment} />
           </div>
           <div className="bp-grid">
             <section className="bp-panel">
