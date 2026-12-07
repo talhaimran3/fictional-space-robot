@@ -37,8 +37,8 @@ CREATE INDEX IF NOT EXISTS monthly_payroll_bonus_lookup_idx
 
 CREATE TABLE IF NOT EXISTS employee_monthly_payrolls (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  employee_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE RESTRICT,
+  employee_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   month DATE NOT NULL CHECK (EXTRACT(DAY FROM month) = 1),
   tax_year TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'approved' CHECK (status IN ('approved')),
