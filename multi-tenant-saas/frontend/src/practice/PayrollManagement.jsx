@@ -37,6 +37,7 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [hourlyRate, setHourlyRate] = useState("");
 
   const loadConfig = useCallback(async () => {
     const response = await apiClient.get("/payroll-config");
@@ -72,12 +73,44 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
     loadPreview().catch((requestError) => setError(requestError.response?.data?.error || "Unable to load employee payroll."));
   }, [selectedId, month, organizationId, loadPreview]);
 
+  useEffect(() => {
+    if (preview?.hourly_rate !== undefined && preview?.hourly_rate !== null) {
+      setHourlyRate(String(preview.hourly_rate));
+    } else if (preview) {
+      setHourlyRate("");
+    }
+  }, [preview?.hourly_rate]);
+
   const activeBonuses = useMemo(() => (config.bonuses || []).filter((bonus) => bonus.is_active), [config.bonuses]);
   const isLocked = Boolean(savedPayroll);
   const monthHasEnded = month < todayMonth();
 
   const reloadCurrent = async () => {
     await Promise.all([loadPreview(), loadEmployees(), loadConfig()]);
+  };
+
+  const saveHourlyRate = async () => {
+    const parsedRate = Number(hourlyRate);
+    if (!selectedId || hourlyRate.trim() === "" || !Number.isFinite(parsedRate) || parsedRate < 0) {
+      setError("Enter a valid non-negative hourly wage.");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await apiClient.put(
+        `/attendance/monthly-rate/${encodeURIComponent(selectedId)}/${month}`,
+        { hourly_rate: parsedRate },
+      );
+      await reloadCurrent();
+      setNotice(`Hourly wage saved for ${month}. Payroll has been recalculated.`);
+    } catch (requestError) {
+      setError(requestError.response?.data?.error || "Unable to save this month's hourly wage.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const saveBonusSelection = async () => {
@@ -189,7 +222,29 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
           <div className="pm-employee-header"><div><h3>{preview.employee.full_name}</h3><p>{preview.employee.email} · {month} · Tax year {preview.tax_year}</p></div>{savedPayroll && <span className={savedPayroll.payment_status === "paid" ? "pm-pill paid" : "pm-pill unpaid"}>{savedPayroll.payment_status === "paid" ? "Paid in Full" : "Unpaid"}</span>}</div>
           {isLocked && <div className="pm-lock-note"><CheckCircle2 size={16} /> Approved on {new Date(savedPayroll.approved_at).toLocaleDateString()}. This payroll is locked; its saved snapshot is preserved.</div>}
           <div className="pm-payroll-grid">
-            <article className="pm-card"><h4>Attendance &amp; rate</h4>{line("Approved / reviewable shifts", preview.completed_shifts)}{line("Manual attendance records", preview.completed_manual_records)}{line("Hours worked", preview.hours_worked)}{line("Hourly rate", preview.hourly_rate)}</article>
+            <article className="pm-card"><h4>Attendance &amp; rate</h4>{line("Approved / reviewable shifts", preview.completed_shifts)}{line("Manual attendance records", preview.completed_manual_records)}{line("Hours worked", preview.hours_worked)}{line("Hourly rate", preview.hourly_rate)}
+              <div className="pm-hourly-rate-editor">
+                <label htmlFor="pm-hourly-wage">Hourly wage</label>
+                <div>
+                  <input
+                    id="pm-hourly-wage"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={hourlyRate}
+                    onChange={(event) => setHourlyRate(event.target.value)}
+                    placeholder="Enter hourly wage"
+                    disabled={busy || isLocked}
+                  />
+                  {!isLocked && (
+                    <button type="button" onClick={saveHourlyRate} disabled={busy}>
+                      {busy ? "Saving…" : "Save wage"}
+                    </button>
+                  )}
+                </div>
+                {isLocked && <small>Hourly wage is locked with this approved payroll.</small>}
+              </div>
+            </article>
             <article className="pm-card"><h4>Earnings &amp; deductions</h4>{line("Current month earned wages", preview.current_month_wages)}{line("Previous outstanding wages", preview.previous_outstanding_wages)}{line("Bonuses", preview.bonuses_total)}{line("Other additions", preview.additions_total)}{line("Gross earnings", preview.gross_earnings, true)}{line("Deductions / salary docks", preview.deductions_total)}{line("Taxable salary", preview.taxable_salary)}</article>
             <article className="pm-card"><h4>Income tax &amp; take-home</h4>{line("Taxable income year-to-date", preview.taxable_ytd)}{line("Projected annual taxable salary", preview.projected_annual_taxable)}{line("Estimated annual tax", preview.annual_tax_estimate)}{line("Tax already deducted YTD", preview.tax_paid_ytd)}{line("This month's income tax", preview.income_tax)}{line("Final take-home amount due", preview.final_take_home, true)}</article>
           </div>
