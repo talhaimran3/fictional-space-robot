@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
 import { BarChart3, Building2, CalendarDays, Plus, Trash2, Wallet } from "lucide-react";
 import apiClient from "../api/client";
 import { useAuth } from "../context/authContext";
@@ -15,14 +14,10 @@ function Metric({ label, value, detail }) {
 
 export default function BudgetPerformance() {
   const { user } = useAuth();
-  const location = useLocation();
-  const payrollReviewRequest = location.state?.payrollReview || null;
   const isDeveloper = user?.role === "developer";
   const [companies, setCompanies] = useState([]);
-  const [organizationId, setOrganizationId] = useState(
-    payrollReviewRequest?.organizationId || user?.organizationId || "",
-  );
-  const [month, setMonth] = useState(payrollReviewRequest?.month || currentMonth());
+  const [organizationId, setOrganizationId] = useState(user?.organizationId || "");
+  const [month, setMonth] = useState(currentMonth());
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -161,7 +156,7 @@ export default function BudgetPerformance() {
             </div>
           </section>
           <p className="bp-footnote">All figures are displayed as plain numbers. Profit is actual income minus labour cost and recorded company expenses; budget remaining is calculated separately.</p>
-          <PayrollManagement organizationId={organizationId} month={month} isDeveloper={isDeveloper} onMonthChange={setMonth} initialEmployeeId={payrollReviewRequest?.employeeId || ""} />
+          <PayrollManagement organizationId={organizationId} month={month} isDeveloper={isDeveloper} onMonthChange={setMonth} settingsOnly />
         </>
       )}
     </section>
