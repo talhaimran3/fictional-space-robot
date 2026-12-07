@@ -217,12 +217,22 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
         </button>)}
       </aside>}
 
+      {embedded && <nav className="pm-desk-nav" aria-label="Payroll review sections">
+        <span className="pm-desk-nav-label">REVIEW SECTIONS</span>
+        <a href="#pm-desk-overview"><ClipboardCheck size={15} /> Overview</a>
+        <a href="#pm-desk-attendance"><CheckCircle2 size={15} /> Attendance</a>
+        <a href="#pm-desk-wages"><CircleDollarSign size={15} /> Wages &amp; earnings</a>
+        <a href="#pm-desk-bonuses"><Plus size={15} /> Bonuses</a>
+        <a href="#pm-desk-adjustments"><Settings2 size={15} /> Adjustments</a>
+        <a href="#pm-desk-tax"><CircleDollarSign size={15} /> Tax</a>
+        <a href="#pm-desk-approval"><ClipboardCheck size={15} /> Approval</a>
+      </nav>}
       <div className="pm-review">
         {!preview ? <div className="bp-empty">Select an employee to review their payroll.</div> : <>
           <div className="pm-employee-header"><div><h3>{preview.employee.full_name}</h3><p>{preview.employee.email} · {month} · Tax year {preview.tax_year}</p></div>{savedPayroll && <span className={savedPayroll.payment_status === "paid" ? "pm-pill paid" : "pm-pill unpaid"}>{savedPayroll.payment_status === "paid" ? "Paid in Full" : "Unpaid"}</span>}</div>
           {isLocked && <div className="pm-lock-note"><CheckCircle2 size={16} /> Approved on {new Date(savedPayroll.approved_at).toLocaleDateString()}. This payroll is locked; its saved snapshot is preserved.</div>}
-          <div className="pm-payroll-grid">
-            <article className="pm-card"><h4>Attendance &amp; rate</h4>{line("Approved / reviewable shifts", preview.completed_shifts)}{line("Manual attendance records", preview.completed_manual_records)}{line("Hours worked", preview.hours_worked)}{line("Hourly rate", preview.hourly_rate)}
+          <div className="pm-payroll-grid" id="pm-desk-overview">
+            <article className="pm-card" id="pm-desk-attendance"><h4>Attendance &amp; rate</h4>{line("Approved / reviewable shifts", preview.completed_shifts)}{line("Manual attendance records", preview.completed_manual_records)}{line("Hours worked", preview.hours_worked)}{line("Hourly rate", preview.hourly_rate)}
               <div className="pm-hourly-rate-editor">
                 <label htmlFor="pm-hourly-wage">Hourly wage</label>
                 <div>
@@ -245,13 +255,13 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
                 {isLocked && <small>Hourly wage is locked with this approved payroll.</small>}
               </div>
             </article>
-            <article className="pm-card"><h4>Earnings &amp; deductions</h4>{line("Current month earned wages", preview.current_month_wages)}{line("Previous outstanding wages", preview.previous_outstanding_wages)}{line("Bonuses", preview.bonuses_total)}{line("Other additions", preview.additions_total)}{line("Gross earnings", preview.gross_earnings, true)}{line("Deductions / salary docks", preview.deductions_total)}{line("Taxable salary", preview.taxable_salary)}</article>
-            <article className="pm-card"><h4>Income tax &amp; take-home</h4>{line("Taxable income year-to-date", preview.taxable_ytd)}{line("Projected annual taxable salary", preview.projected_annual_taxable)}{line("Estimated annual tax", preview.annual_tax_estimate)}{line("Tax already deducted YTD", preview.tax_paid_ytd)}{line("This month's income tax", preview.income_tax)}{line("Final take-home amount due", preview.final_take_home, true)}</article>
+            <article className="pm-card" id="pm-desk-wages"><h4>Earnings &amp; deductions</h4>{line("Current month earned wages", preview.current_month_wages)}{line("Previous outstanding wages", preview.previous_outstanding_wages)}{line("Bonuses", preview.bonuses_total)}{line("Other additions", preview.additions_total)}{line("Gross earnings", preview.gross_earnings, true)}{line("Deductions / salary docks", preview.deductions_total)}{line("Taxable salary", preview.taxable_salary)}</article>
+            <article className="pm-card" id="pm-desk-tax"><h4>Income tax &amp; take-home</h4>{line("Taxable income year-to-date", preview.taxable_ytd)}{line("Projected annual taxable salary", preview.projected_annual_taxable)}{line("Estimated annual tax", preview.annual_tax_estimate)}{line("Tax already deducted YTD", preview.tax_paid_ytd)}{line("This month's income tax", preview.income_tax)}{line("Final take-home amount due", preview.final_take_home, true)}</article>
           </div>
 
           {preview.approval_blockers?.length > 0 && <div className="pm-blockers"><strong>Approval blocked</strong><ul>{preview.approval_blockers.map((item) => <li key={item}>{item}</li>)}</ul></div>}
 
-          <div className="pm-card pm-attendance-card">
+          <div className="pm-card pm-attendance-card" id="pm-desk-attendance-details">
             <h4>Attendance review</h4>
             <p>Check every scheduled shift and manual attendance record before approving payroll.</p>
             <div className="pm-attendance-scroll"><table className="pm-attendance-table"><thead><tr><th>Date / record</th><th>Clock in</th><th>Clock out</th><th>Hours</th><th>Status</th><th>Notes</th></tr></thead><tbody>
@@ -260,13 +270,13 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
             </tbody></table></div>
           </div>
 
-          <div className="pm-card pm-editor-card">
+          <div className="pm-card pm-editor-card" id="pm-desk-bonuses">
             <div className="pm-card-title"><div><h4>Bonuses</h4><p>Choose from the shared bonus catalogue. Amounts are filled automatically.</p></div></div>
             {activeBonuses.length ? <div className="pm-check-list">{activeBonuses.map((bonus) => <label key={bonus.id}><input type="checkbox" disabled={isLocked} checked={selectedBonuses.includes(bonus.id)} onChange={(event) => setSelectedBonuses((current) => event.target.checked ? [...current, bonus.id] : current.filter((id) => id !== bonus.id))} /><span><strong>{bonus.name}</strong><small>{bonus.category} · {fmt(bonus.amount)} · {bonus.is_taxable ? "Taxable" : "Non-taxable"}</small></span></label>)}</div> : <p className="bp-muted">No active shared bonuses configured.</p>}
             {!isLocked && <button type="button" className="pm-secondary-button" disabled={busy} onClick={saveBonusSelection}>Save selected bonuses</button>}
           </div>
 
-          <div className="pm-card pm-editor-card">
+          <div className="pm-card pm-editor-card" id="pm-desk-adjustments">
             <h4>Monthly additions, deductions &amp; salary docks</h4>
             <p>These entries apply only to {month}; they do not carry into another month.</p>
             {!isLocked && <form className="pm-adjustment-form" onSubmit={addAdjustment}>
@@ -281,12 +291,36 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
             <div className="pm-adjustment-list">{preview.adjustments.map((item) => <div key={item.id}><span><strong>{item.category}</strong><small>{item.adjustment_type} · {item.reason}{item.notes ? ` · ${item.notes}` : ""} · {item.is_taxable ? "Taxable" : "Non-taxable"}</small></span><strong>{fmt(item.amount)}</strong>{!isLocked && <button type="button" className="pm-icon-button danger" onClick={() => removeAdjustment(item.id)} aria-label="Delete adjustment"><Trash2 size={15} /></button>}</div>)}</div>
           </div>
 
-          <footer className="pm-approval-footer">
+          <footer className="pm-approval-footer" id="pm-desk-approval">
             {savedPayroll ? <><div><strong>Approved payroll: {fmt(savedPayroll.final_take_home)}</strong><small>{savedPayroll.payment_status === "paid" ? "Payment recorded in full." : `Outstanding balance: ${fmt(savedPayroll.outstanding_balance)}`}</small></div>{savedPayroll.payment_status === "unpaid" && <button type="button" disabled={busy} onClick={markPaid}>Mark Paid in Full</button>}</> :
               <><div><strong>Ready for approval?</strong><small>{monthHasEnded ? "Approval will approve completed attendance and lock this calculation." : "Approval becomes available after the month has ended."}</small></div><button type="button" disabled={busy || !monthHasEnded || !preview.can_approve} onClick={approvePayroll}>Approve Payroll</button></>}
           </footer>
         </>}
       </div>
+      {embedded && preview && <aside className="pm-desk-summary" aria-label="Payroll financial summary">
+        <div className="pm-desk-summary-heading">
+          <span>PAY SUMMARY</span>
+          <strong>{savedPayroll ? (savedPayroll.payment_status === "paid" ? "Paid in Full" : "Approved · Unpaid") : "Pending approval"}</strong>
+        </div>
+        <div className="pm-desk-summary-lines">
+          {line("Current month wages", preview.current_month_wages)}
+          {line("Previous outstanding", preview.previous_outstanding_wages)}
+          {line("Bonuses", preview.bonuses_total)}
+          {line("Other additions", preview.additions_total)}
+          {line("Gross earnings", preview.gross_earnings, true)}
+          {line("Deductions / docks", preview.deductions_total)}
+          {line("Income tax", preview.income_tax)}
+        </div>
+        <div className="pm-desk-total">
+          <span>FINAL TAKE-HOME</span>
+          <strong>{fmt(savedPayroll?.final_take_home ?? preview.final_take_home)}</strong>
+        </div>
+        {preview.approval_blockers?.length > 0 && <div className="pm-desk-summary-warning">
+          <strong>{preview.approval_blockers.length} approval issue{preview.approval_blockers.length === 1 ? "" : "s"}</strong>
+          <span>See the approval blockers in the review.</span>
+        </div>}
+        <div className="pm-desk-summary-note">Amounts update when payroll details are saved.</div>
+      </aside>}
     </div>}
 
     {!embedded && <section className="pm-config-grid">
