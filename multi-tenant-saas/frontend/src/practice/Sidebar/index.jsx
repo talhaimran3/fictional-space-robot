@@ -3,10 +3,16 @@ import { useLocation } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
 import SidebarHeader from "./SidebarHeader";
 import SidebarNav from "./SidebarNav";
+import SidebarProfile from "./SidebarProfile";
 import { MANAGEMENT_ITEMS, STAFF_ITEMS } from "./navigation";
 import "./Sidebar.css";
 
-export default function Sidebar({ isOpen = false, onClose }) {
+export default function Sidebar({
+  isOpen = false,
+  isCollapsed = false,
+  onClose,
+  onToggleCollapse,
+}) {
   const { user } = useAuth();
   const { pathname } = useLocation();
 
@@ -32,22 +38,33 @@ export default function Sidebar({ isOpen = false, onClose }) {
           type="button"
           onClick={onClose}
           aria-label="Close navigation"
+          tabIndex={-1}
         />
       )}
 
       <aside
         id="pl-sidebar"
-        className={"pl-sidebar" + (isOpen ? " is-open" : "")}
+        className={[
+          "pl-sidebar",
+          isOpen ? "is-open" : "",
+          isCollapsed ? "is-collapsed" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
         aria-label="Main navigation"
       >
-        <SidebarHeader onClose={onClose} />
+        <SidebarHeader
+          onClose={onClose}
+          isCollapsed={isCollapsed}
+          onToggleCollapse={onToggleCollapse}
+        />
         <SidebarNav
           items={items}
           activePath={activePath}
           onNavigate={onClose}
         />
         <div className="pl-sidebar-spacer" />
-        <p className="pl-copyright">© 2026 Plannr</p>
+        <SidebarProfile isCollapsed={isCollapsed} onNavigate={onClose} />
       </aside>
     </>
   );
