@@ -1,7 +1,7 @@
 import db from "../config/database.js";
 
 const validMonth = (value) => {
-  if (!/^\\d{4}-\\d{2}$/.test(String(value || ""))) return null;
+  if (!/^\d{4}-\d{2}$/.test(String(value || ""))) return null;
   const [year, month] = value.split("-").map(Number);
   if (month < 1 || month > 12) return null;
   return `${value}-01`;
