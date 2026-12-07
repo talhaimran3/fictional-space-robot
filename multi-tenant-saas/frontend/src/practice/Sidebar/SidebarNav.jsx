@@ -16,7 +16,6 @@ export default function SidebarNav({ items, activePath, onNavigate }) {
               to={path}
               end
               title={label}
-              data-tooltip={label}
               onClick={onNavigate}
               aria-current={isCurrent ? "page" : undefined}
               className={`pl-nav-item${isCurrent ? " is-active" : ""}`}
