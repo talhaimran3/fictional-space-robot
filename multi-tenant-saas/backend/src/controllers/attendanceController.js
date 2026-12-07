@@ -1,5 +1,10 @@
 import db from "../config/database.js";
 
+const payrollIsLocked = async (employeeId, date) => {
+  const result = await db.query("SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = date_trunc('month', $2::date)::date", [employeeId, date]);
+  return result.rows.length > 0;
+};
+
 const attendanceScope = (user) => [
   user?.role === "developer",
   user?.role || "",
@@ -378,6 +383,9 @@ export const saveShiftAttendance = async (req, res) => {
       return res.status(404).json({ error: "Shift not found." });
     }
     const shift = shiftResult.rows[0];
+    if (await payrollIsLocked(shift.employee_id, shift.start_time)) {
+      return res.status(409).json({ error: "This payroll month has been approved and attendance is locked." });
+    }
     if (!shift.employee_id) {
       return res.status(400).json({ error: "Assign an employee to this shift before recording attendance." });
     }
@@ -472,6 +480,11 @@ export const deleteShiftAttendance = async (req, res) => {
         WHERE a.shift_id = s.id
           AND a.shift_id = $1
           AND ($2::boolean = TRUE OR s.organization_id = $3::uuid)
+          AND NOT EXISTS (
+            SELECT 1 FROM employee_monthly_payrolls p
+            WHERE p.employee_id = s.employee_id
+              AND p.month = date_trunc('month', s.start_time)::date
+          )
         RETURNING a.id;
       `,
       [shiftId, isDeveloper, organizationId],
