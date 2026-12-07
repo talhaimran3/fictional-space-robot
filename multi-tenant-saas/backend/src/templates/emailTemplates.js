@@ -74,3 +74,14 @@ export const organizationEmail = ({ action, actor = {}, organization = {} }) => 
     ),
   };
 };
+
+export const passwordResetEmail = ({ name = "there", pin }) => ({
+  subject: "Your ShiftPulse password reset PIN",
+  html: layout(
+    "Reset your password",
+    `<p>Hello ${escapeHtml(name)},</p>
+     <p>Use this PIN to verify your password reset request:</p>
+     <p style="font-size:28px;font-weight:700;letter-spacing:8px;color:#3978ea">${escapeHtml(pin)}</p>
+     <p>This PIN expires in 10 minutes. If you did not request a password reset, you can ignore this email.</p>`,
+  ),
+});
