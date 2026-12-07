@@ -5,6 +5,7 @@ import "./PayrollManagement.css";
 
 const fmt = (value) => Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
 const todayMonth = () => new Date().toISOString().slice(0, 7);
+const previousMonth = (value) => { const [year, month] = value.split("-").map(Number); const date = new Date(Date.UTC(year, month - 2, 1)); return date.toISOString().slice(0, 7); };
 const taxYearForMonth = (month) => {
   const [year, number] = month.split("-").map(Number);
   return number >= 7 ? `${year}-${String(year + 1).slice(-2)}` : `${year - 1}-${String(year).slice(-2)}`;
@@ -19,7 +20,7 @@ function Modal({ title, onClose, children }) {
   </div>;
 }
 
-export default function PayrollManagement({ organizationId, month, isDeveloper }) {
+export default function PayrollManagement({ organizationId, month, isDeveloper, onMonthChange }) {
   const [employees, setEmployees] = useState([]);
   const [selectedId, setSelectedId] = useState("");
   const [preview, setPreview] = useState(null);
@@ -91,7 +92,7 @@ export default function PayrollManagement({ organizationId, month, isDeveloper }
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
       await apiClient.post(`/payroll/employee/${selectedId}/${month}/adjustments`, adjustment);
-      setAdjustment({ adjustment_type: "addition", category: "", amount: "", reason: "", notes: "", is_taxable: false });
+      setAdjustment({ adjustment_type: "addition", category: "", amount: "", reason: "", notes: "", is_taxable: true });
       await reloadCurrent(); setNotice("Payroll adjustment added.");
     } catch (requestError) { setError(requestError.response?.data?.error || "Unable to add adjustment."); }
     finally { setBusy(false); }
@@ -169,6 +170,7 @@ export default function PayrollManagement({ organizationId, month, isDeveloper }
 
   return <section className="pm-section">
     <header className="pm-section-heading"><div><span className="bp-eyebrow"><ClipboardCheck size={14} /> EMPLOYEE PAYROLL</span><h2>Monthly payroll review &amp; approval</h2><p>Review each employee separately, then approve and lock their monthly payroll.</p></div></header>
+    {month === todayMonth() && <div className="pm-month-prompt"><div><strong>Previous month payroll review</strong><span>Review attendance and approve each employee for {previousMonth(month)}.</span></div><button type="button" onClick={() => onMonthChange?.(previousMonth(month))}>Review {previousMonth(month)}</button></div>}
     {error && <div className="bp-alert bp-alert-error" role="alert">{error}</div>}
     {notice && <div className="bp-alert bp-alert-success" role="status">{notice}</div>}
 
