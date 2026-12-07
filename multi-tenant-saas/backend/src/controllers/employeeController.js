@@ -379,3 +379,29 @@ export const deleteEmployee = async (req, res) => {
     });
   }
 };
+
+
+/** Developer-only password recovery. Never returns or exposes stored credentials. */
+export const resetEmployeePassword = async (req, res) => {
+  const { password } = req.body || {};
+  const targetId = req.params.id;
+  if (typeof password !== "string" || password.length < 8 || password.length > 128) {
+    return res.status(400).json({ success: false, message: "The new password must be between 8 and 128 characters." });
+  }
+  if (targetId === req.user.id) {
+    return res.status(400).json({ success: false, message: "Use your own password recovery process to change your password." });
+  }
+  try {
+    const existing = await db.query("SELECT id, email FROM users WHERE id = $1 LIMIT 1", [targetId]);
+    if (!existing.rows.length) return res.status(404).json({ success: false, message: "User not found." });
+    const employee = existing.rows[0];
+    const hashedPassword = await bcrypt.hash(password, 10);
+    await db.query(`UPDATE users SET password = $1, password_hash = $1, updated_at = NOW() WHERE id = $2`, [hashedPassword, targetId]);
+    await db.query("DELETE FROM password_reset_tokens WHERE LOWER(email) = LOWER($1)", [employee.email]);
+    console.info("Developer password reset completed:", { actorId: req.user.id, targetUserId: employee.id });
+    return res.status(200).json({ success: true, message: "Password updated. The user can now sign in with the new password." });
+  } catch (error) {
+    console.error("Developer password reset failed:", error);
+    return res.status(500).json({ success: false, message: "Unable to reset this user's password." });
+  }
+};
