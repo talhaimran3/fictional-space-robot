@@ -22,9 +22,9 @@ function Modal({ title, onClose, children }) {
   </div>;
 }
 
-export default function PayrollManagement({ organizationId, month, isDeveloper, onMonthChange }) {
+export default function PayrollManagement({ organizationId, month, isDeveloper, onMonthChange, initialEmployeeId = "" }) {
   const [employees, setEmployees] = useState([]);
-  const [selectedId, setSelectedId] = useState("");
+  const [selectedId, setSelectedId] = useState(initialEmployeeId);
   const [preview, setPreview] = useState(null);
   const [savedPayroll, setSavedPayroll] = useState(null);
   const [config, setConfig] = useState({ bonuses: [], tax_slabs: [], tax_years: [] });
@@ -67,6 +67,13 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
   }, [loadConfig, loadEmployees]);
 
   useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    if (!initialEmployeeId) return;
+    document.getElementById("employee-payroll-review")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }, [initialEmployeeId]);
   useEffect(() => {
     if (!selectedId) return;
     loadPreview().catch((requestError) => setError(requestError.response?.data?.error || "Unable to load employee payroll."));
@@ -170,7 +177,7 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
 
   const line = (label, value, emphasize = false) => <div className={`pm-line ${emphasize ? "pm-line-strong" : ""}`}><span>{label}</span><strong>{fmt(value)}</strong></div>;
 
-  return <section className="pm-section">
+  return <section className="pm-section" id="employee-payroll-review">
     <header className="pm-section-heading"><div><span className="bp-eyebrow"><ClipboardCheck size={14} /> EMPLOYEE PAYROLL</span><h2>Monthly payroll review &amp; approval</h2><p>Review each employee separately, then approve and lock their monthly payroll.</p></div></header>
     {month === todayMonth() && <div className="pm-month-prompt"><div><strong>Previous month payroll review</strong><span>Review attendance and approve each employee for {previousMonth(month)}.</span></div><button type="button" onClick={() => onMonthChange?.(previousMonth(month))}>Review {previousMonth(month)}</button></div>}
     {error && <div className="bp-alert bp-alert-error" role="alert">{error}</div>}
