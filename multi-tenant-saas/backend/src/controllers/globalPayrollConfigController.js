@@ -59,7 +59,7 @@ export const saveGlobalTaxSlab = async (req, res) => {
   const upper = annual_upper_limit === "" || annual_upper_limit === null ? null : Number(annual_upper_limit);
   const base = Number(base_tax);
   const rate = Number(marginal_rate);
-  if (!/^\\d{4}-\\d{2}$/.test(String(tax_year || "")) || !Number.isFinite(lower) || lower < 0 ||
+  if (!/^\d{4}-\d{2}$/.test(String(tax_year || "")) || !Number.isFinite(lower) || lower < 0 ||
       (upper !== null && (!Number.isFinite(upper) || upper <= lower)) ||
       !Number.isFinite(base) || base < 0 || !Number.isFinite(rate) || rate < 0 || rate > 1) {
     return res.status(400).json({ error: "Enter a valid tax year, annual limits, base tax and marginal rate (0 to 1)." });
