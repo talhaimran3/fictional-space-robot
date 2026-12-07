@@ -12,6 +12,12 @@ const getCurrentMonth = () => {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
 };
 
+const getPreviousMonth = (value) => {
+  const [year, monthNumber] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, monthNumber - 2, 1));
+  return date.toISOString().slice(0, 7);
+};
+
 const getMonthDays = (month) => {
   const [year, monthNumber] = month.split("-").map(Number);
   const count = new Date(year, monthNumber, 0).getDate();
@@ -545,6 +551,18 @@ export default function Timesheets() {
           )}
         </div>
       </section>
+
+      {canManageTimesheets && month === getCurrentMonth() && (
+        <div className="pt-payroll-month-prompt">
+          <div>
+            <strong>Previous month payroll review</strong>
+            <span>Review this employee's timesheet and payroll for {getPreviousMonth(month)}.</span>
+          </div>
+          <button type="button" onClick={() => setMonth(getPreviousMonth(month))}>
+            Review {getPreviousMonth(month)}
+          </button>
+        </div>
+      )}
 
       {canManageTimesheets && (
         <div className="pt-payroll-review-bar">
