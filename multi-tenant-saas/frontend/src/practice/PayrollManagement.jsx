@@ -4,6 +4,8 @@ import apiClient from "../api/client";
 import "./PayrollManagement.css";
 
 const fmt = (value) => Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+const clock = (value) => value ? new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—";
+const dateLabel = (value) => value ? new Date(value).toLocaleDateString() : "—";
 const todayMonth = () => new Date().toISOString().slice(0, 7);
 const previousMonth = (value) => { const [year, month] = value.split("-").map(Number); const date = new Date(Date.UTC(year, month - 2, 1)); return date.toISOString().slice(0, 7); };
 const taxYearForMonth = (month) => {
@@ -194,6 +196,15 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
 
           {preview.approval_blockers?.length > 0 && <div className="pm-blockers"><strong>Approval blocked</strong><ul>{preview.approval_blockers.map((item) => <li key={item}>{item}</li>)}</ul></div>}
 
+          <div className="pm-card pm-attendance-card">
+            <h4>Attendance review</h4>
+            <p>Check every scheduled shift and manual attendance record before approving payroll.</p>
+            <div className="pm-attendance-scroll"><table className="pm-attendance-table"><thead><tr><th>Date / record</th><th>Clock in</th><th>Clock out</th><th>Hours</th><th>Status</th><th>Notes</th></tr></thead><tbody>
+              {(preview.attendance_records || []).map((record) => <tr key={record.id}><td><strong>{dateLabel(record.date)}</strong><small>{record.type} · {record.label}</small></td><td>{clock(record.clock_in_at)}</td><td>{clock(record.clock_out_at)}</td><td>{record.worked_hours == null ? "—" : fmt(record.worked_hours)}</td><td><span className={`pm-attendance-status ${record.status}`}>{record.status.replaceAll("_", " ")}</span></td><td>{record.notes || "—"}</td></tr>)}
+              {!(preview.attendance_records || []).length && <tr><td colSpan="6">No attendance records for this employee in this month.</td></tr>}
+            </tbody></table></div>
+          </div>
+
           <div className="pm-card pm-editor-card">
             <div className="pm-card-title"><div><h4>Bonuses</h4><p>Choose from the shared bonus catalogue. Amounts are filled automatically.</p></div></div>
             {activeBonuses.length ? <div className="pm-check-list">{activeBonuses.map((bonus) => <label key={bonus.id}><input type="checkbox" disabled={isLocked} checked={selectedBonuses.includes(bonus.id)} onChange={(event) => setSelectedBonuses((current) => event.target.checked ? [...current, bonus.id] : current.filter((id) => id !== bonus.id))} /><span><strong>{bonus.name}</strong><small>{bonus.category} · {fmt(bonus.amount)} · {bonus.is_taxable ? "Taxable" : "Non-taxable"}</small></span></label>)}</div> : <p className="bp-muted">No active shared bonuses configured.</p>}
@@ -208,10 +219,11 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
               <label>Category<input required value={adjustment.category} onChange={(event) => setAdjustment({ ...adjustment, category: event.target.value })} placeholder="e.g. Travel allowance" /></label>
               <label>Amount<input required type="number" min="0.01" step="0.01" value={adjustment.amount} onChange={(event) => setAdjustment({ ...adjustment, amount: event.target.value })} /></label>
               <label>Reason<input required value={adjustment.reason} onChange={(event) => setAdjustment({ ...adjustment, reason: event.target.value })} placeholder="Reason for adjustment" /></label>
+              <label>Notes<input value={adjustment.notes} onChange={(event) => setAdjustment({ ...adjustment, notes: event.target.value })} placeholder="Optional notes" /></label>
               {adjustment.adjustment_type === "addition" && <label className="pm-taxable-check"><input type="checkbox" checked={adjustment.is_taxable} onChange={(event) => setAdjustment({ ...adjustment, is_taxable: event.target.checked })} /> Taxable addition</label>}
               <button type="submit" disabled={busy}>Add entry</button>
             </form>}
-            <div className="pm-adjustment-list">{preview.adjustments.map((item) => <div key={item.id}><span><strong>{item.category}</strong><small>{item.adjustment_type} · {item.reason} · {item.is_taxable ? "Taxable" : "Non-taxable"}</small></span><strong>{fmt(item.amount)}</strong>{!isLocked && <button type="button" className="pm-icon-button danger" onClick={() => removeAdjustment(item.id)} aria-label="Delete adjustment"><Trash2 size={15} /></button>}</div>)}</div>
+            <div className="pm-adjustment-list">{preview.adjustments.map((item) => <div key={item.id}><span><strong>{item.category}</strong><small>{item.adjustment_type} · {item.reason}{item.notes ? ` · ${item.notes}` : ""} · {item.is_taxable ? "Taxable" : "Non-taxable"}</small></span><strong>{fmt(item.amount)}</strong>{!isLocked && <button type="button" className="pm-icon-button danger" onClick={() => removeAdjustment(item.id)} aria-label="Delete adjustment"><Trash2 size={15} /></button>}</div>)}</div>
           </div>
 
           <footer className="pm-approval-footer">
