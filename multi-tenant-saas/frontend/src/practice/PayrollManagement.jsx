@@ -533,7 +533,7 @@ export default function PayrollManagement({
       )}
 
       {!settingsOnly && (
-        <div className="pm-workspace">
+        <div className={`pm-workspace${embedded && preview ? " pm-desk-active" : ""}`}>
           {!embedded && (
             <aside className="pm-employee-list">
               <div className="pm-list-heading">
