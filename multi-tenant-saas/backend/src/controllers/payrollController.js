@@ -23,14 +23,14 @@ async function loadPayrollPreview(queryable, employeeId, monthInfo) {
   const [rateResult, shiftResult, manualResult, bonusResult, adjustmentResult, outstandingResult, ytdResult, slabsResult] = await Promise.all([
     queryable.query("SELECT hourly_rate FROM monthly_employee_rates WHERE employee_id = $1 AND month = $2::date", [employeeId, monthInfo.date]),
     queryable.query(
-      "SELECT s.id, s.start_time, s.end_time, a.clock_in_at, a.clock_out_at, a.worked_hours, a.status AS attendance_status, a.labor_cost " +
+      "SELECT s.id, s.start_time, s.end_time, a.clock_in_at, a.clock_out_at, a.break_minutes, a.worked_hours, a.status AS attendance_status, a.labor_cost " +
       "FROM shifts s LEFT JOIN attendance a ON a.shift_id = s.id AND a.organization_id = s.organization_id " +
       "WHERE s.employee_id = $1 AND s.organization_id = $2 AND s.start_time >= $3::date AND s.start_time < ($3::date + INTERVAL '1 month') " +
       "AND LOWER(COALESCE(s.status::text, '')) NOT IN ('cancelled', 'no-show', 'no_show') ORDER BY s.start_time",
       [employeeId, employee.organization_id, monthInfo.date],
     ),
     queryable.query(
-      "SELECT id, attendance_date, clock_in_at, clock_out_at, worked_hours, status, labor_cost, additional_notes " +
+      "SELECT id, attendance_date, clock_in_at, clock_out_at, break_minutes, worked_hours, status, labor_cost, additional_notes " +
       "FROM manual_attendance WHERE employee_id = $1 AND organization_id = $2 AND attendance_date >= $3::date AND attendance_date < ($3::date + INTERVAL '1 month') ORDER BY attendance_date",
       [employeeId, employee.organization_id, monthInfo.date],
     ),
@@ -69,7 +69,7 @@ async function loadPayrollPreview(queryable, employeeId, monthInfo) {
   const completedShifts = shifts.filter((row) => !["absent", "rejected"].includes(row.attendance_status) && row.clock_in_at && row.clock_out_at);
   const completedManual = manual.filter((row) => !["absent", "rejected"].includes(row.status) && row.clock_in_at && row.clock_out_at);
   const hoursFor = (row) => row.worked_hours != null ? Number(row.worked_hours) :
-    Math.max(0, (new Date(row.clock_out_at) - new Date(row.clock_in_at)) / 3600000);
+    Math.max(0, (new Date(row.clock_out_at) - new Date(row.clock_in_at) - Number(row.break_minutes || 0) * 60000) / 3600000);
   const shiftHours = completedShifts.reduce((sum, row) => sum + hoursFor(row), 0);
   const manualHours = completedManual.reduce((sum, row) => sum + hoursFor(row), 0);
   const hoursWorked = money(shiftHours + manualHours);
@@ -256,6 +256,7 @@ export const approveEmployeePayroll = async (req, res) => {
   if (month.key >= currentKey) return res.status(409).json({ error: "Payroll can only be approved after the selected month has ended." });
   try {
     const payroll = await db.transaction(async (client) => {
+      await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [req.params.employeeId]);
       const preview = await loadPayrollPreview(client, req.params.employeeId, month);
       if (preview.error) {
         const error = new Error(preview.error); error.status = 404; throw error;
@@ -314,12 +315,27 @@ export const approveEmployeePayroll = async (req, res) => {
 
 export const markEmployeePayrollPaid = async (req, res) => {
   try {
-    const result = await db.query(
-      "UPDATE employee_monthly_payrolls p SET payment_status = 'paid', outstanding_balance = 0, paid_by = $1, paid_at = NOW() FROM users u WHERE p.employee_id = u.id AND p.id = $2::uuid AND ($3::boolean OR u.organization_id = $4::uuid) AND p.payment_status = 'unpaid' RETURNING p.id, p.payment_status, p.final_take_home, p.paid_at",
-      [req.user.id, req.params.payrollId, req.user.role === "developer", req.user.organizationId || null],
-    );
-    if (!result.rows.length) return res.status(404).json({ error: "Unpaid payroll not found in your company." });
-    return res.json({ success: true, payroll: result.rows[0] });
+    const payroll = await db.transaction(async (client) => {
+      const target = await client.query(
+        "SELECT p.id, p.employee_id, p.month, u.organization_id FROM employee_monthly_payrolls p " +
+        "JOIN users u ON u.id = p.employee_id WHERE p.id = $1::uuid AND ($2::boolean OR u.organization_id = $3::uuid) AND p.payment_status = 'unpaid' FOR UPDATE",
+        [req.params.payrollId, req.user.role === "developer", req.user.organizationId || null],
+      );
+      if (!target.rows.length) return null;
+      const row = target.rows[0];
+      await client.query(
+        "UPDATE employee_monthly_payrolls SET payment_status = 'paid', outstanding_balance = 0, paid_by = $1, paid_at = NOW() " +
+        "WHERE employee_id = $2 AND month <= $3::date AND payment_status = 'unpaid'",
+        [req.user.id, row.employee_id, row.month],
+      );
+      const saved = await client.query(
+        "SELECT id, payment_status, final_take_home, outstanding_balance, paid_at FROM employee_monthly_payrolls WHERE id = $1",
+        [row.id],
+      );
+      return saved.rows[0];
+    });
+    if (!payroll) return res.status(404).json({ error: "Unpaid payroll not found in your company." });
+    return res.json({ success: true, payroll });
   } catch (error) {
     console.error("Payroll payment update failed:", error);
     return res.status(500).json({ error: "Unable to record full payment." });
