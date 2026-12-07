@@ -34,6 +34,13 @@ export const saveGlobalBonus = async (req, res) => {
           [name, category, Number(amount), isTaxable, req.user.id],
         );
     if (!result.rows.length) return res.status(404).json({ error: "Bonus not found." });
+    if (id) {
+      await db.query(
+        "UPDATE monthly_payroll_bonus_selections b SET bonus_name_snapshot = $1, amount_snapshot = $2, is_taxable_snapshot = $3 " +
+        "WHERE b.bonus_id = $4::uuid AND NOT EXISTS (SELECT 1 FROM employee_monthly_payrolls p WHERE p.employee_id = b.employee_id AND p.month = b.month)",
+        [name, Number(amount), isTaxable, id],
+      );
+    }
     return res.status(id ? 200 : 201).json({ success: true, data: result.rows[0] });
   } catch (error) {
     if (error.code === "23505") return res.status(409).json({ error: "A bonus with this name already exists." });
@@ -46,6 +53,7 @@ export const deleteGlobalBonus = async (req, res) => {
   try {
     const result = await db.query("UPDATE global_bonus_catalog SET is_active = FALSE, updated_by = $2, updated_at = NOW() WHERE id = $1::uuid AND is_active = TRUE RETURNING id", [req.params.bonusId, req.user.id]);
     if (!result.rows.length) return res.status(404).json({ error: "Bonus not found." });
+    await db.query("DELETE FROM monthly_payroll_bonus_selections b WHERE b.bonus_id = $1::uuid AND NOT EXISTS (SELECT 1 FROM employee_monthly_payrolls p WHERE p.employee_id = b.employee_id AND p.month = b.month)", [req.params.bonusId]);
     return res.json({ success: true });
   } catch (error) {
     console.error("Global bonus delete failed:", error);
