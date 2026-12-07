@@ -62,12 +62,14 @@ async function loadPayrollPreview(queryable, employeeId, monthInfo) {
   const hourlyRate = Number(rateResult.rows[0]?.hourly_rate ?? employee.hourly_rate ?? 0);
   const shifts = shiftResult.rows;
   const manual = manualResult.rows;
-  const incompleteShifts = shifts.filter((row) => !row.clock_in_at || !row.clock_out_at);
-  const incompleteManual = manual.filter((row) => row.clock_in_at && !row.clock_out_at);
-  const completedShifts = shifts.filter((row) => row.clock_in_at && row.clock_out_at);
-  const completedManual = manual.filter((row) => row.clock_in_at && row.clock_out_at);
-  const shiftHours = completedShifts.reduce((sum, row) => sum + Number(row.worked_hours || 0), 0);
-  const manualHours = completedManual.reduce((sum, row) => sum + Number(row.worked_hours || 0), 0);
+  const incompleteShifts = shifts.filter((row) => row.attendance_status !== "absent" && (!row.clock_in_at || !row.clock_out_at));
+  const incompleteManual = manual.filter((row) => row.status !== "absent" && row.clock_in_at && !row.clock_out_at);
+  const completedShifts = shifts.filter((row) => row.attendance_status !== "absent" && row.clock_in_at && row.clock_out_at);
+  const completedManual = manual.filter((row) => row.status !== "absent" && row.clock_in_at && row.clock_out_at);
+  const hoursFor = (row) => row.worked_hours != null ? Number(row.worked_hours) :
+    Math.max(0, (new Date(row.clock_out_at) - new Date(row.clock_in_at)) / 3600000);
+  const shiftHours = completedShifts.reduce((sum, row) => sum + hoursFor(row), 0);
+  const manualHours = completedManual.reduce((sum, row) => sum + hoursFor(row), 0);
   const hoursWorked = money(shiftHours + manualHours);
   const currentMonthWages = money(hoursWorked * hourlyRate);
 
@@ -184,6 +186,8 @@ export const savePayrollAdjustment = async (req, res) => {
     if (!employee.rows.length) return res.status(404).json({ error: "Employee not found." });
     const organizationId = employee.rows[0].organization_id;
     if (!canAccess(req.user, organizationId)) return res.status(403).json({ error: "You cannot edit this employee's payroll." });
+    const approved = await db.query("SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = $2::date", [req.params.employeeId, month.date]);
+    if (approved.rows.length) return res.status(409).json({ error: "Approved payroll is locked; adjustments cannot be changed." });
     const saved = await db.query(
       "INSERT INTO monthly_payroll_adjustments (organization_id, employee_id, month, adjustment_type, category, amount, reason, notes, is_taxable, created_by) " +
       "VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8, $9, $10) RETURNING *",
