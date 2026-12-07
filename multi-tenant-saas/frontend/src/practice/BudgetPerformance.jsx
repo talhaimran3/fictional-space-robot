@@ -3,6 +3,7 @@ import { BarChart3, Building2, CalendarDays, Plus, Trash2, Wallet } from "lucide
 import apiClient from "../api/client";
 import { useAuth } from "../context/authContext";
 import "./BudgetPerformance.css";
+import PayrollManagement from "./PayrollManagement";
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 const number = (value) => Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -152,6 +153,7 @@ export default function BudgetPerformance() {
             </div>
           </section>
           <p className="bp-footnote">All figures are displayed as plain numbers. Profit is actual income minus labour cost and recorded company expenses; budget remaining is calculated separately.</p>
+          <PayrollManagement organizationId={organizationId} month={month} isDeveloper={isDeveloper} />
         </>
       )}
     </section>
