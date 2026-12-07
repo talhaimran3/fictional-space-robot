@@ -1120,3 +1120,80 @@ button {
     width: 100%;
   }
 }
+
+
+/* Payroll review stays on the Timesheets page in a focused modal. */
+.pt-payroll-modal-overlay {
+  position: fixed;
+  z-index: 1400;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(3px);
+}
+.pt-payroll-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 100%);
+  max-height: calc(100vh - 36px);
+  overflow: hidden;
+  border: 1px solid #dce7f5;
+  border-radius: 16px;
+  background: #f8fbff;
+  box-shadow: 0 24px 80px rgba(15, 23, 42, 0.28);
+}
+.pt-payroll-modal > header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px 21px;
+  border-bottom: 1px solid #e3ebf5;
+  background: #fff;
+}
+.pt-payroll-modal > header h2 {
+  margin: 0 0 4px;
+  color: #26364e;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.pt-payroll-modal > header p {
+  margin: 0;
+  color: #8293a9;
+  font-size: 11px;
+}
+.pt-payroll-modal-close {
+  display: grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #e2eaf3;
+  border-radius: 9px;
+  background: #fff;
+  color: #64748b;
+}
+.pt-payroll-modal-content {
+  min-height: 0;
+  overflow: auto;
+  padding: 18px;
+}
+@media (max-width: 600px) {
+  .pt-payroll-modal-overlay {
+    align-items: stretch;
+    padding: 0;
+  }
+  .pt-payroll-modal {
+    width: 100%;
+    max-height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+  .pt-payroll-modal-content {
+    padding: 12px;
+  }
+}
