@@ -22,7 +22,7 @@ function Modal({ title, onClose, children }) {
   </div>;
 }
 
-export default function PayrollManagement({ organizationId, month, isDeveloper, onMonthChange, initialEmployeeId = "" }) {
+export default function PayrollManagement({ organizationId, month, isDeveloper, onMonthChange, initialEmployeeId = "", embedded = false, settingsOnly = false }) {
   const [employees, setEmployees] = useState([]);
   const [selectedId, setSelectedId] = useState(initialEmployeeId);
   const [preview, setPreview] = useState(null);
@@ -44,12 +44,12 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
   }, []);
 
   const loadEmployees = useCallback(async () => {
-    if (!organizationId || !month) return;
+    if (settingsOnly || !organizationId || !month) return;
     const response = await apiClient.get("/payroll/employees", { params: { month, organization_id: organizationId } });
     const rows = response.data?.employees || [];
     setEmployees(rows);
     if (!rows.some((row) => row.id === selectedId)) setSelectedId(rows[0]?.id || "");
-  }, [organizationId, month, selectedId]);
+  }, [organizationId, month, selectedId, settingsOnly]);
 
   const loadPreview = useCallback(async () => {
     if (!selectedId || !month) { setPreview(null); setSavedPayroll(null); return; }
@@ -62,18 +62,11 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
 
   const refresh = useCallback(async () => {
     setError("");
-    try { await Promise.all([loadConfig(), loadEmployees()]); }
+    try { await Promise.all([loadConfig(), settingsOnly ? Promise.resolve() : loadEmployees()]); }
     catch (requestError) { setError(requestError.response?.data?.error || "Unable to load payroll data."); }
-  }, [loadConfig, loadEmployees]);
+  }, [loadConfig, loadEmployees, settingsOnly]);
 
   useEffect(() => { refresh(); }, [refresh]);
-  useEffect(() => {
-    if (!initialEmployeeId) return;
-    document.getElementById("employee-payroll-review")?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  }, [initialEmployeeId]);
   useEffect(() => {
     if (!selectedId) return;
     loadPreview().catch((requestError) => setError(requestError.response?.data?.error || "Unable to load employee payroll."));
@@ -177,19 +170,19 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
 
   const line = (label, value, emphasize = false) => <div className={`pm-line ${emphasize ? "pm-line-strong" : ""}`}><span>{label}</span><strong>{fmt(value)}</strong></div>;
 
-  return <section className="pm-section" id="employee-payroll-review">
-    <header className="pm-section-heading"><div><span className="bp-eyebrow"><ClipboardCheck size={14} /> EMPLOYEE PAYROLL</span><h2>Monthly payroll review &amp; approval</h2><p>Review each employee separately, then approve and lock their monthly payroll.</p></div></header>
-    {month === todayMonth() && <div className="pm-month-prompt"><div><strong>Previous month payroll review</strong><span>Review attendance and approve each employee for {previousMonth(month)}.</span></div><button type="button" onClick={() => onMonthChange?.(previousMonth(month))}>Review {previousMonth(month)}</button></div>}
+  return <section className={`pm-section${embedded ? " pm-embedded" : ""}`} id="employee-payroll-review">
+    {!embedded && <header className="pm-section-heading"><div><span className="bp-eyebrow"><ClipboardCheck size={14} /> {settingsOnly ? "PAYROLL SETTINGS" : "EMPLOYEE PAYROLL"}</span><h2>{settingsOnly ? "Shared payroll settings" : "Monthly payroll review & approval"}</h2><p>{settingsOnly ? "Manage the shared bonus catalogue and tax rules. Employee payroll approval is handled from Timesheets." : "Review each employee separately, then approve and lock their monthly payroll."}</p></div></header>}
+    {!embedded && !settingsOnly && month === todayMonth() && <div className="pm-month-prompt"><div><strong>Previous month payroll review</strong><span>Review attendance and approve each employee for {previousMonth(month)}.</span></div><button type="button" onClick={() => onMonthChange?.(previousMonth(month))}>Review {previousMonth(month)}</button></div>}
     {error && <div className="bp-alert bp-alert-error" role="alert">{error}</div>}
     {notice && <div className="bp-alert bp-alert-success" role="status">{notice}</div>}
 
-    <div className="pm-workspace">
-      <aside className="pm-employee-list">
+    {!settingsOnly && <div className="pm-workspace">
+      {!embedded && <aside className="pm-employee-list">
         <div className="pm-list-heading"><strong>Employees</strong><span>{employees.length}</span></div>
         {!employees.length ? <p className="bp-muted">No staff employees found in this company.</p> : employees.map((employee) => <button type="button" key={employee.id} className={selectedId === employee.id ? "pm-employee active" : "pm-employee"} onClick={() => setSelectedId(employee.id)}>
           <span className="pm-avatar">{(employee.full_name || "?").slice(0, 1).toUpperCase()}</span><span className="pm-employee-copy"><strong>{employee.full_name}</strong><small>{employee.payment_status ? employee.payment_status === "paid" ? "Paid in Full" : "Unpaid" : "Awaiting approval"}</small></span><span className={employee.payment_status === "paid" ? "pm-status paid" : employee.payroll_id ? "pm-status unpaid" : "pm-status pending"} />
         </button>)}
-      </aside>
+      </aside>}
 
       <div className="pm-review">
         {!preview ? <div className="bp-empty">Select an employee to review their payroll.</div> : <>
@@ -239,9 +232,9 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
           </footer>
         </>}
       </div>
-    </div>
+    </div>}
 
-    <section className="pm-config-grid">
+    {!embedded && <section className="pm-config-grid">
       <article className="pm-card">
         <div className="pm-card-title"><div><h3><Settings2 size={17} /> Shared Bonus Management</h3><p>Same catalogue and amounts are available to all companies.</p></div>{isDeveloper && <button type="button" className="pm-secondary-button" onClick={() => openBonus()}><Plus size={15} /> Add bonus</button>}</div>
         <div className="pm-config-list">{activeBonuses.length ? activeBonuses.map((bonus) => <div key={bonus.id}><span><strong>{bonus.name}</strong><small>{bonus.category} · {bonus.is_taxable ? "Taxable" : "Non-taxable"}</small></span><strong>{fmt(bonus.amount)}</strong>{isDeveloper && <><button type="button" className="pm-icon-button" onClick={() => openBonus(bonus)} aria-label="Edit bonus"><Pencil size={15} /></button><button type="button" className="pm-icon-button danger" onClick={() => archiveBonus(bonus)} aria-label="Archive bonus"><Trash2 size={15} /></button></>}</div>) : <p className="bp-muted">No bonuses configured.</p>}</div>
@@ -253,7 +246,7 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
           {!(config.tax_slabs || []).some((slab) => slab.tax_year === taxYearForMonth(month)) && <p className="bp-muted">No tax slabs loaded for {taxYearForMonth(month)}. Run the payroll migration.</p>}
         </div>
       </article>
-    </section>
+    </section>}
 
     {bonusModal && <Modal title={bonusForm.id ? "Edit shared bonus" : "Add shared bonus"} onClose={() => setBonusModal(false)}><form className="pm-modal-form" onSubmit={saveBonus}>
       <label>Bonus name<input required value={bonusForm.name} onChange={(event) => setBonusForm({ ...bonusForm, name: event.target.value })} /></label>
