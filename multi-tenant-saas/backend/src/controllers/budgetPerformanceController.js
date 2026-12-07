@@ -72,7 +72,7 @@ export const getBudgetPerformanceSummary = async (req, res) => {
         "FROM users u " +
         "LEFT JOIN employee_monthly_payrolls current_payroll ON current_payroll.employee_id = u.id AND current_payroll.month = $2::date " +
         "LEFT JOIN LATERAL (SELECT p.payment_status, p.outstanding_balance FROM employee_monthly_payrolls p WHERE p.employee_id = u.id AND p.month <= $2::date ORDER BY p.month DESC LIMIT 1) latest_payroll ON TRUE " +
-        "WHERE u.organization_id = $1::uuid AND u.role = 'staff'",
+        "WHERE u.organization_id = $1::uuid AND u.role IN ('staff', 'manager', 'admin')",
         [organizationId, month],
       ),
     ]);
