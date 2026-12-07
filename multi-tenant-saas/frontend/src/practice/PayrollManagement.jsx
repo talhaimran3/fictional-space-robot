@@ -74,12 +74,12 @@ export default function PayrollManagement({ organizationId, month, isDeveloper, 
   }, [selectedId, month, organizationId, loadPreview]);
 
   useEffect(() => {
-    if (preview?.hourly_rate !== undefined && preview?.hourly_rate !== null) {
-      setHourlyRate(String(preview.hourly_rate));
-    } else if (preview) {
+    if (!preview) {
       setHourlyRate("");
+      return;
     }
-  }, [preview?.hourly_rate]);
+    setHourlyRate(String(preview.hourly_rate ?? ""));
+  }, [preview]);
 
   const activeBonuses = useMemo(() => (config.bonuses || []).filter((bonus) => bonus.is_active), [config.bonuses]);
   const isLocked = Boolean(savedPayroll);
