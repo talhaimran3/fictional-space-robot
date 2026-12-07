@@ -32,3 +32,56 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+.pm-hourly-rate-editor {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #eef2f7;
+}
+.pm-hourly-rate-editor > label {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+}
+.pm-hourly-rate-editor > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.pm-hourly-rate-editor input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 35px;
+  padding: 0 9px;
+  border: 1px solid #dce5f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #26364c;
+  font: inherit;
+  font-size: 11px;
+}
+.pm-hourly-rate-editor button {
+  flex: 0 0 auto;
+  min-height: 35px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 8px;
+  background: #2874ef;
+  color: #fff;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.pm-hourly-rate-editor button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.pm-hourly-rate-editor > small {
+  color: #8291a5;
+  font-size: 9px;
+}
