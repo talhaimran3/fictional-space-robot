@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
+  Download,
   ChevronLeft,
   ChevronRight,
   Plus,
@@ -13,6 +14,8 @@ import { useOrganizations } from "../hooks/useOrganizations";
 import { useShifts } from "../hooks/useShifts";
 import ShiftCalendar from "./ShiftCalendar";
 import ShiftModal from "./ShiftModal";
+import { getEmployeeAllocatedHours, getRotaPeriodShifts } from "./shiftHours";
+import { downloadRotaPdf } from "./rotaPdf";
 import "./PlannrShifts.css";
 
 const startOfWeek = (date) => {
@@ -61,6 +64,8 @@ export default function PlannrShifts() {
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [modal, setModal] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportError, setExportError] = useState("");
   const isDeveloper = user?.role === "developer";
   const canManage = ["developer", "admin", "manager"].includes(user?.role);
 
@@ -98,6 +103,15 @@ export default function PlannrShifts() {
     () => selectedOrganization?.members || [],
     [selectedOrganization],
   );
+  const periodShifts = useMemo(
+    () => getRotaPeriodShifts(shifts, view, currentDate),
+    [shifts, view, currentDate],
+  );
+  const employeeHours = useMemo(
+    () => getEmployeeAllocatedHours(periodShifts),
+    [periodShifts],
+  );
+  const allocationPeriodLabel = view === "month" ? "this month" : "this week";
 
   const navigateDate = (direction) => {
     setCurrentDate((current) => {
@@ -191,6 +205,24 @@ export default function PlannrShifts() {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const exportRota = async () => {
+    setExportError("");
+    setExportingPdf(true);
+    try {
+      await downloadRotaPdf({
+        organizationName: selectedOrganization?.name || "Organization",
+        employees,
+        shifts,
+        currentDate,
+        view,
+      });
+    } catch (error) {
+      setExportError(error?.message || "Could not export this rota as a PDF.");
+    } finally {
+      setExportingPdf(false);
     }
   };
 
@@ -302,6 +334,15 @@ export default function PlannrShifts() {
           </div>
           <button
             type="button"
+            className="pln-shifts__button pln-shifts__button--quiet pln-shifts__export-button"
+            onClick={exportRota}
+            disabled={!selectedOrganization || shiftsLoading || exportingPdf}
+          >
+            <Download size={16} />
+            {exportingPdf ? "Preparing PDF…" : "Export PDF"}
+          </button>
+          <button
+            type="button"
             className="pln-shifts__icon-button pln-shifts__refresh"
             onClick={refetch}
             disabled={!organizationId || shiftsLoading}
@@ -323,9 +364,9 @@ export default function PlannrShifts() {
         </div>
       </div>
 
-      {shiftError && (
+      {(shiftError || exportError) && (
         <div className="pln-shifts__error" role="alert">
-          {shiftError}
+          {shiftError || exportError}
         </div>
       )}
       {!organizationsLoading &&
@@ -364,6 +405,8 @@ export default function PlannrShifts() {
         <ShiftModal
           organizationName={selectedOrganization?.name}
           employees={employees}
+          employeeHours={employeeHours}
+          allocationPeriodLabel={allocationPeriodLabel}
           shift={modal.shift}
           initialValues={modal.initialValues}
           saving={saving}
