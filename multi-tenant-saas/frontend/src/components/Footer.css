@@ -1,72 +1,168 @@
 .sp-footer {
-  font-family: Inter, system-ui, sans-serif;
-  border-top: 1px solid rgba(198, 215, 234, 0.55);
-  background: rgba(255, 255, 255, 0.65);
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid rgba(198, 215, 234, 0.62);
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(219, 234, 254, 0.58), transparent 48%),
+    linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
   color: #536781;
+  font-family: Inter, system-ui, sans-serif;
 }
 
 .sp-footer-inner {
-  max-width: 1080px;
+  width: min(100% - 48px, 1120px);
   margin: 0 auto;
-  padding: 40px 24px 24px;
+  padding: 52px 0 38px;
   display: grid;
-  grid-template-columns: 1.2fr 2fr;
-  gap: 28px;
+  grid-template-columns: minmax(220px, 1.15fr) minmax(0, 1.85fr);
+  gap: clamp(36px, 7vw, 100px);
 }
 
-.sp-footer-brand strong {
-  display: block;
-  color: #24344d;
+.sp-footer-brand {
+  max-width: 310px;
+}
+
+.sp-footer-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: #1d3150;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  text-decoration: none;
+  transition: color 180ms ease, transform 180ms ease;
+}
+
+.sp-footer-logo:hover {
+  color: #2868d7;
+  transform: translateY(-1px);
+}
+
+.sp-footer-logo-mark {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #4389f5, #2459c8);
+  box-shadow: 0 6px 14px rgba(44, 105, 211, 0.22);
+  color: #fff;
   font-size: 16px;
-  margin-bottom: 8px;
+  font-weight: 800;
 }
 
 .sp-footer-brand p {
-  margin: 0;
+  margin: 15px 0 0;
+  color: #667991;
   font-size: 13px;
-  line-height: 1.5;
-  max-width: 260px;
+  line-height: 1.75;
 }
 
 .sp-footer-cols {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: 28px;
+  padding-top: 3px;
 }
 
-.sp-footer-cols h4 {
-  margin: 0 0 10px;
-  color: #24344d;
-  font-size: 13px;
+.sp-footer-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
 }
 
-.sp-footer-cols a {
-  display: block;
-  margin-bottom: 8px;
-  color: #536781;
+.sp-footer-group h2 {
+  margin: 0 0 5px;
+  color: #243751;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.sp-footer-group a {
+  position: relative;
+  color: #637790;
   font-size: 13px;
+  line-height: 1.5;
   text-decoration: none;
+  transition: color 180ms ease, transform 180ms ease;
 }
 
-.sp-footer-cols a:hover {
-  color: #3978ea;
+.sp-footer-group a:hover {
+  color: #2868d7;
+  transform: translateX(3px);
+}
+
+.sp-footer a:focus-visible {
+  outline: 3px solid rgba(59, 130, 246, 0.42);
+  outline-offset: 4px;
+  border-radius: 4px;
 }
 
 .sp-footer-bottom {
-  max-width: 1080px;
+  width: min(100% - 48px, 1120px);
   margin: 0 auto;
-  padding: 16px 24px 28px;
-  border-top: 1px solid rgba(198, 215, 234, 0.4);
-  font-size: 12px;
-  color: #7a8ba3;
+  padding: 19px 0 23px;
+  border-top: 1px solid rgba(198, 215, 234, 0.58);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: #8494a9;
+  font-size: 11px;
+  line-height: 1.6;
 }
 
-@media (max-width: 720px) {
+.sp-footer-note {
+  color: #71849d;
+}
+
+@media (max-width: 760px) {
   .sp-footer-inner {
     grid-template-columns: 1fr;
+    gap: 34px;
+    padding: 42px 0 30px;
+  }
+
+  .sp-footer-brand {
+    max-width: 380px;
   }
 
   .sp-footer-cols {
-    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .sp-footer-inner,
+  .sp-footer-bottom {
+    width: min(100% - 36px, 1120px);
+  }
+
+  .sp-footer-inner {
+    padding: 36px 0 27px;
+    gap: 30px;
+  }
+
+  .sp-footer-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 28px;
+  }
+
+  .sp-footer-bottom {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+    padding: 16px 0 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-footer-logo,
+  .sp-footer-group a {
+    transition: none;
   }
 }
