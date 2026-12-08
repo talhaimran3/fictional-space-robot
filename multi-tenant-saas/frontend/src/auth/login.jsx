@@ -32,7 +32,7 @@ export default function Login() {
   };
 
   return (
-    <div className="sp-auth">
+    <div className="sp-auth sp-auth--login">
       <div className="sp-auth-shell">
         {/* Brand panel */}
         <aside className="sp-auth-brand" aria-hidden="false">
