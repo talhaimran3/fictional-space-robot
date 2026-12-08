@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
-  Download,
+  Printer,
   ChevronLeft,
   ChevronRight,
   Plus,
@@ -15,7 +15,7 @@ import { useShifts } from "../hooks/useShifts";
 import ShiftCalendar from "./ShiftCalendar";
 import ShiftModal from "./ShiftModal";
 import { getEmployeeAllocatedHours, getRotaPeriodShifts } from "./shiftHours";
-import { downloadRotaPdf } from "./rotaPdf";
+import { printRotaPreview } from "./rotaPdf";
 import "./PlannrShifts.css";
 
 const startOfWeek = (date) => {
@@ -64,7 +64,7 @@ export default function PlannrShifts() {
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [modal, setModal] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [exportingPdf, setExportingPdf] = useState(false);
+  const [openingPrintPreview, setOpeningPrintPreview] = useState(false);
   const [exportError, setExportError] = useState("");
   const isDeveloper = user?.role === "developer";
   const canManage = ["developer", "admin", "manager"].includes(user?.role);
@@ -213,9 +213,9 @@ export default function PlannrShifts() {
 
   const exportRota = async () => {
     setExportError("");
-    setExportingPdf(true);
+    setOpeningPrintPreview(true);
     try {
-      await downloadRotaPdf({
+      await printRotaPreview({
         organizationName: selectedOrganization?.name || "Organization",
         employees,
         shifts,
@@ -223,9 +223,9 @@ export default function PlannrShifts() {
         view,
       });
     } catch (error) {
-      setExportError(error?.message || "Could not export this rota as a PDF.");
+      setExportError(error?.message || "Could not open the rota print preview.");
     } finally {
-      setExportingPdf(false);
+      setOpeningPrintPreview(false);
     }
   };
 
@@ -339,10 +339,10 @@ export default function PlannrShifts() {
             type="button"
             className="pln-shifts__button pln-shifts__button--quiet pln-shifts__export-button"
             onClick={exportRota}
-            disabled={!selectedOrganization || shiftsLoading || exportingPdf}
+            disabled={!selectedOrganization || shiftsLoading || openingPrintPreview}
           >
-            <Download size={16} />
-            {exportingPdf ? "Preparing PDF…" : "Export PDF"}
+            <Printer size={16} />
+            {openingPrintPreview ? "Preparing preview…" : "Print / Export"}
           </button>
           <button
             type="button"
