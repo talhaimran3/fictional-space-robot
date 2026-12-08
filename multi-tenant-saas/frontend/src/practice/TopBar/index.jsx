@@ -1,4 +1,4 @@
-import { BarChart3 } from "lucide-react";
+import { BarChart3,House } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
 import MobileMenuButton from "./MobileMenuButton";
@@ -27,6 +27,16 @@ export default function TopBar({
           >
             <BarChart3 size={18} aria-hidden="true" />
             <span>Budget &amp; Performance</span>
+            
+          </Link>
+            <Link
+            className="pl-budget-link"
+            to="/"
+            aria-label="Open Budget and Performance"
+          >
+            <House size={18} aria-hidden="true" />
+            <span>Home</span>
+            
           </Link>
         </div>
       )}
