@@ -49,11 +49,9 @@ export default function PublicNavbar() {
           <div className="nav-auth-btns">
             {token ? (
               <>
-                <Link to="/admin" className="btn-secondary">
-                  Admin Portal
-                </Link>
+           
                    <Link to="/admin2" className="btn-secondary">
-                 Practice Admin Portal
+                 Admin Portal
                 </Link>
                 <button type="button" onClick={handleLogout} className="btn-secondary">
                   Log Out
