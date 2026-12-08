@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { X, Trash2 } from "lucide-react";
+import { formatAllocatedHours } from "./shiftHours";
 
 const toDateTimeLocal = (value) => {
   if (!value) return "";
@@ -20,6 +21,8 @@ const emptyForm = (initial = {}) => ({
 export default function ShiftModal({
   organizationName,
   employees = [],
+  employeeHours = {},
+  allocationPeriodLabel = "this week",
   shift = null,
   initialValues = {},
   saving = false,
@@ -106,10 +109,13 @@ export default function ShiftModal({
               <option value="">Unassigned</option>
               {employees.map((employee) => (
                 <option key={employee.id} value={employee.id}>
-                  {employee.full_name || employee.name || employee.email}
+                  {employee.full_name || employee.name || employee.email} — {formatAllocatedHours(employeeHours[String(employee.id)] || 0)} allocated
                 </option>
               ))}
             </select>
+            <small className="pln-shifts__allocation-hint">
+              Hours already assigned in {allocationPeriodLabel}.
+            </small>
           </label>
 
           <div className="pln-shifts__form-row">
