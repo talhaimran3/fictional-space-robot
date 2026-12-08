@@ -1,4 +1,9 @@
 import React from "react";
+import {
+  formatAllocatedHours,
+  getEmployeeAllocatedHours,
+  getShiftDurationHours,
+} from "./shiftHours";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -86,6 +91,15 @@ export default function ShiftCalendar({
     const key = dayKey(shift.start_time);
     return key >= firstDateKey && key < endDateKey;
   });
+  const employeeHours = getEmployeeAllocatedHours(periodShifts);
+  const dailyHours = {};
+  periodShifts.forEach((shift) => {
+    const key = dayKey(shift.start_time);
+    dailyHours[key] = (dailyHours[key] || 0) + getShiftDurationHours(shift);
+  });
+  const unassignedHours = periodShifts
+    .filter((shift) => !shift.employee_id)
+    .reduce((total, shift) => total + getShiftDurationHours(shift), 0);
 
   const rows = [...employees];
   const knownIds = new Set(rows.map((employee) => String(employee.id)));
@@ -122,11 +136,14 @@ export default function ShiftCalendar({
           className={`pln-shifts__week-grid ${isMonth ? "pln-shifts__week-grid--month" : ""}`}
           style={{ gridTemplateColumns: columns }}
         >
-          <div className="pln-shifts__week-staff-head">Staff member</div>
+          <div className="pln-shifts__week-staff-head">Staff member <small>Allocated in this {isMonth ? "month" : "week"}</small></div>
           {dates.map((date) => (
             <div className="pln-shifts__week-day-head" key={dayKey(date)}>
               <span>{new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(date)}</span>
               <strong>{date.getDate()}</strong>
+              <small className="pln-shifts__day-hours">
+                {formatAllocatedHours(dailyHours[dayKey(date)] || 0)} allocated
+              </small>
             </div>
           ))}
 
@@ -142,6 +159,13 @@ export default function ShiftCalendar({
                   {employee.role ||
                     (employee.id === "__unassigned__" ? "Needs an assignee" : "Team member")}
                 </span>
+                <small className="pln-shifts__employee-hours">
+                  {formatAllocatedHours(
+                    employee.id === "__unassigned__"
+                      ? unassignedHours
+                      : employeeHours[String(employee.id)] || 0
+                  )} allocated
+                </small>
               </div>
 
               {dates.map((date) => {
