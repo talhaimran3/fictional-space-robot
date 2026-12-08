@@ -76,7 +76,7 @@ export default function Register() {
   };
 
   return (
-    <div className="sp-auth">
+    <div className="sp-auth sp-auth--register">
       <div className="sp-auth-shell">
         {/* Brand panel */}
         <aside className="sp-auth-brand">
