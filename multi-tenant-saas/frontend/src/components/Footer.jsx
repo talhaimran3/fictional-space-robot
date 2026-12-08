@@ -6,30 +6,34 @@ export default function Footer() {
     <footer className="sp-footer">
       <div className="sp-footer-inner">
         <div className="sp-footer-brand">
-          <strong>ShiftPulse</strong>
-          <p>Scheduling and timesheets for multi-location teams.</p>
+          <Link className="sp-footer-logo" to="/" aria-label="ShiftPulse home">
+            <span className="sp-footer-logo-mark" aria-hidden="true">S</span>
+            <span>ShiftPulse</span>
+          </Link>
+          <p>Scheduling and timesheets, made simpler for teams that keep work moving.</p>
         </div>
 
-        <div className="sp-footer-cols">
-          <div>
-            <h4>Product</h4>
+        <nav className="sp-footer-cols" aria-label="Footer navigation">
+          <div className="sp-footer-group">
+            <h2>Product</h2>
             <Link to="/features">Features</Link>
             <Link to="/pricing">Pricing</Link>
           </div>
-          <div>
-            <h4>Company</h4>
+          <div className="sp-footer-group">
+            <h2>Explore</h2>
             <Link to="/">Home</Link>
+          </div>
+          <div className="sp-footer-group">
+            <h2>Account</h2>
             <Link to="/login">Log in</Link>
-          </div>
-          <div>
-            <h4>Links</h4>
             <Link to="/register">Start free</Link>
-            <Link to="/admin">Admin</Link>
           </div>
-        </div>
+        </nav>
       </div>
+
       <div className="sp-footer-bottom">
-        <span>© {new Date().getFullYear()} ShiftPulse</span>
+        <span>© {new Date().getFullYear()} ShiftPulse. All rights reserved.</span>
+        <span className="sp-footer-note">Built for better workdays.</span>
       </div>
     </footer>
   );
