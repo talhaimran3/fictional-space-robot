@@ -123,8 +123,8 @@ const drawPage = ({
 
   const metricY = 177;
   const metricHeight = 76;
-  const metricWidth = 390;
-  const metricGap = 16;
+  const metricWidth = 560;
+  const metricGap = 25;
   const metrics = [
     { label: "TOTAL ALLOCATED HOURS", value: formatAllocatedHours(totalHours) },
     { label: "STAFF INCLUDED", value: String(allStaffCount) },
@@ -238,7 +238,8 @@ const drawPage = ({
           cellShifts.length > 3 ? 2 : 3,
         );
         visibleShifts.forEach((shift, shiftIndex) => {
-          const line = `${formatTime(shift.start_time)}–${formatTime(shift.end_time)} · ${formatAllocatedHours(getShiftDurationHours(shift))}`;
+          const shiftName = shift.name && shift.name !== "Scheduled Shift" ? ` · ${shift.name}` : "";
+          const line = `${formatTime(shift.start_time)}–${formatTime(shift.end_time)} · ${formatAllocatedHours(getShiftDurationHours(shift))}${shiftName}`;
           drawText(ctx, line, x + 12, y + 23 + shiftIndex * 18, {
             font: "600 12px Arial, sans-serif",
             color: "#365b89",
