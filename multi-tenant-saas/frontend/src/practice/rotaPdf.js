@@ -110,16 +110,28 @@ const drawPage = ({
     color: "#2b4567",
     align: "right",
   });
-  drawText(ctx, `${view === "month" ? "MONTHLY" : "WEEKLY"} ROTA`, PAGE_WIDTH - MARGIN, 118, {
-    font: "600 15px Arial, sans-serif",
-    color: "#7387a2",
-    align: "right",
-  });
-  drawText(ctx, `Exported ${new Date().toLocaleString()}`, PAGE_WIDTH - MARGIN, 148, {
-    font: "14px Arial, sans-serif",
-    color: "#8a9bb0",
-    align: "right",
-  });
+  drawText(
+    ctx,
+    `${view === "month" ? "MONTHLY" : "WEEKLY"} ROTA`,
+    PAGE_WIDTH - MARGIN,
+    118,
+    {
+      font: "600 15px Arial, sans-serif",
+      color: "#7387a2",
+      align: "right",
+    },
+  );
+  drawText(
+    ctx,
+    `Exported ${new Date().toLocaleString()}`,
+    PAGE_WIDTH - MARGIN,
+    148,
+    {
+      font: "14px Arial, sans-serif",
+      color: "#8a9bb0",
+      align: "right",
+    },
+  );
 
   const metricY = 177;
   const metricHeight = 76;
@@ -179,11 +191,17 @@ const drawPage = ({
       color: "#2f4b6e",
       maxWidth: dayWidth - 22,
     });
-    drawText(ctx, `${formatAllocatedHours(dailyHours[dayKey(date)] || 0)} allocated`, x + 12, tableY + 64, {
-      font: "600 13px Arial, sans-serif",
-      color: "#3975c8",
-      maxWidth: dayWidth - 22,
-    });
+    drawText(
+      ctx,
+      `${formatAllocatedHours(dailyHours[dayKey(date)] || 0)} allocated`,
+      x + 12,
+      tableY + 64,
+      {
+        font: "600 13px Arial, sans-serif",
+        color: "#3975c8",
+        maxWidth: dayWidth - 22,
+      },
+    );
   });
 
   const totalX = tableX + staffWidth + dates.length * dayWidth;
@@ -216,11 +234,17 @@ const drawPage = ({
       color: "#304762",
       maxWidth: staffWidth - 28,
     });
-    drawText(ctx, row.role || (row.isUnassigned ? "Needs an assignee" : "Team member"), tableX + 16, y + 48, {
-      font: "12px Arial, sans-serif",
-      color: "#8797aa",
-      maxWidth: staffWidth - 28,
-    });
+    drawText(
+      ctx,
+      row.role || (row.isUnassigned ? "Needs an assignee" : "Team member"),
+      tableX + 16,
+      y + 48,
+      {
+        font: "12px Arial, sans-serif",
+        color: "#8797aa",
+        maxWidth: staffWidth - 28,
+      },
+    );
 
     dates.forEach((date, dateIndex) => {
       const x = tableX + staffWidth + dateIndex * dayWidth;
@@ -238,7 +262,10 @@ const drawPage = ({
           cellShifts.length > 3 ? 2 : 3,
         );
         visibleShifts.forEach((shift, shiftIndex) => {
-          const shiftName = shift.name && shift.name !== "Scheduled Shift" ? ` · ${shift.name}` : "";
+          const shiftName =
+            shift.name && shift.name !== "Scheduled Shift"
+              ? ` · ${shift.name}`
+              : "";
           const line = `${formatTime(shift.start_time)}–${formatTime(shift.end_time)} · ${formatAllocatedHours(getShiftDurationHours(shift))}${shiftName}`;
           drawText(ctx, line, x + 12, y + 23 + shiftIndex * 18, {
             font: "600 12px Arial, sans-serif",
@@ -248,11 +275,17 @@ const drawPage = ({
         });
 
         if (cellShifts.length > 3) {
-          drawText(ctx, `+ ${cellShifts.length - 2} more shifts`, x + 12, y + 59, {
-            font: "11px Arial, sans-serif",
-            color: "#8294aa",
-            maxWidth: dayWidth - 20,
-          });
+          drawText(
+            ctx,
+            `+ ${cellShifts.length - 2} more shifts`,
+            x + 12,
+            y + 59,
+            {
+              font: "11px Arial, sans-serif",
+              color: "#8294aa",
+              maxWidth: dayWidth - 20,
+            },
+          );
         }
       }
     });
@@ -286,24 +319,44 @@ const drawPage = ({
 
   ctx.fillStyle = "#f4f7fb";
   ctx.fillRect(MARGIN, PAGE_HEIGHT - 92, PAGE_WIDTH - MARGIN * 2, 1);
-  drawText(ctx, "Shift hours are credited to the date on which the shift starts. Overnight shifts remain on their start date.", MARGIN, PAGE_HEIGHT - 57, {
-    font: "13px Arial, sans-serif",
-    color: "#7d8ea4",
-    maxWidth: PAGE_WIDTH - MARGIN * 2 - 230,
-  });
-  drawText(ctx, `Page ${pageNumber} of ${pageCount}`, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 57, {
-    font: "600 13px Arial, sans-serif",
-    color: "#7387a2",
-    align: "right",
-  });
+  drawText(
+    ctx,
+    "Shift hours are credited to the date on which the shift starts. Overnight shifts remain on their start date.",
+    MARGIN,
+    PAGE_HEIGHT - 57,
+    {
+      font: "13px Arial, sans-serif",
+      color: "#7d8ea4",
+      maxWidth: PAGE_WIDTH - MARGIN * 2 - 230,
+    },
+  );
+  drawText(
+    ctx,
+    `Page ${pageNumber} of ${pageCount}`,
+    PAGE_WIDTH - MARGIN,
+    PAGE_HEIGHT - 57,
+    {
+      font: "600 13px Arial, sans-serif",
+      color: "#7387a2",
+      align: "right",
+    },
+  );
 
   return canvas;
 };
 
 const escapeHtml = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[character]);
+  String(value ?? "").replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[character],
+  );
 
 export const printRotaPreview = async ({
   organizationName,
@@ -319,7 +372,9 @@ export const printRotaPreview = async ({
   // Open during the click event so popup blockers allow the preview window.
   const printWindow = window.open("", "_blank");
   if (!printWindow) {
-    throw new Error("Your browser blocked the print preview. Allow pop-ups for this site and try again.");
+    throw new Error(
+      "Your browser blocked the print preview. Allow pop-ups for this site and try again.",
+    );
   }
 
   try {
@@ -327,23 +382,39 @@ export const printRotaPreview = async ({
     const periodShifts = getRotaPeriodShifts(shifts, view, currentDate);
     const { start, end } = getRotaPeriodBounds(view, currentDate);
     const dates = [];
-    for (const date = new Date(start); date < end; date.setDate(date.getDate() + 1)) dates.push(new Date(date));
+    for (
+      const date = new Date(start);
+      date < end;
+      date.setDate(date.getDate() + 1)
+    )
+      dates.push(new Date(date));
 
     const rows = employees.map((employee) => ({
       id: String(employee.id),
-      name: employee.full_name || employee.name || employee.email || "Staff member",
+      name:
+        employee.full_name || employee.name || employee.email || "Staff member",
       role: employee.role || "",
       isUnassigned: false,
     }));
     const knownIds = new Set(rows.map((row) => row.id));
     periodShifts.forEach((shift) => {
       if (shift.employee_id && !knownIds.has(String(shift.employee_id))) {
-        rows.push({ id: String(shift.employee_id), name: shift.employee_name || "Staff member", role: shift.employee_role || "", isUnassigned: false });
+        rows.push({
+          id: String(shift.employee_id),
+          name: shift.employee_name || "Staff member",
+          role: shift.employee_role || "",
+          isUnassigned: false,
+        });
         knownIds.add(String(shift.employee_id));
       }
     });
     if (periodShifts.some((shift) => !shift.employee_id)) {
-      rows.push({ id: "__unassigned__", name: "Unassigned shifts", role: "Needs an assignee", isUnassigned: true });
+      rows.push({
+        id: "__unassigned__",
+        name: "Unassigned shifts",
+        role: "Needs an assignee",
+        isUnassigned: true,
+      });
     }
 
     const employeeHours = getEmployeeAllocatedHours(periodShifts);
@@ -352,38 +423,63 @@ export const printRotaPreview = async ({
     periodShifts.forEach((shift) => {
       const date = dayKey(shift.start_time);
       dailyHours[date] = (dailyHours[date] || 0) + getShiftDurationHours(shift);
-      const employeeId = shift.employee_id ? String(shift.employee_id) : "__unassigned__";
+      const employeeId = shift.employee_id
+        ? String(shift.employee_id)
+        : "__unassigned__";
       const key = `${employeeId}|${date}`;
       const current = shiftMap.get(key) || [];
       current.push(shift);
       shiftMap.set(key, current);
     });
-    shiftMap.forEach((items) => items.sort((a, b) => new Date(a.start_time) - new Date(b.start_time)));
+    shiftMap.forEach((items) =>
+      items.sort((a, b) => new Date(a.start_time) - new Date(b.start_time)),
+    );
 
-    const totalHours = periodShifts.reduce((sum, shift) => sum + getShiftDurationHours(shift), 0);
+    const totalHours = periodShifts.reduce(
+      (sum, shift) => sum + getShiftDurationHours(shift),
+      0,
+    );
     const periodLabel = formatPeriod(view, currentDate);
     const dayGroups = [];
-    for (let index = 0; index < dates.length; index += 7) dayGroups.push(dates.slice(index, index + 7));
+    for (let index = 0; index < dates.length; index += 7)
+      dayGroups.push(dates.slice(index, index + 7));
     const rowGroups = [];
-    for (let index = 0; index < rows.length; index += ROWS_PER_PAGE) rowGroups.push(rows.slice(index, index + ROWS_PER_PAGE));
+    for (let index = 0; index < rows.length; index += ROWS_PER_PAGE)
+      rowGroups.push(rows.slice(index, index + ROWS_PER_PAGE));
     if (rowGroups.length === 0) rowGroups.push([]);
 
     const pageSpecs = [];
-    dayGroups.forEach((dayGroup) => rowGroups.forEach((rowGroup) => pageSpecs.push({ dates: dayGroup, rows: rowGroup })));
+    dayGroups.forEach((dayGroup) =>
+      rowGroups.forEach((rowGroup) =>
+        pageSpecs.push({ dates: dayGroup, rows: rowGroup }),
+      ),
+    );
     const pageImages = pageSpecs.map((page, index) => {
       const canvas = drawPage({
-        organizationName, periodLabel, view, pageNumber: index + 1, pageCount: pageSpecs.length,
-        dates: page.dates, rows: page.rows, periodShifts,
+        organizationName,
+        periodLabel,
+        view,
+        pageNumber: index + 1,
+        pageCount: pageSpecs.length,
+        dates: page.dates,
+        rows: page.rows,
+        periodShifts,
         allStaffCount: rows.filter((row) => !row.isUnassigned).length,
-        totalHours, employeeHours, dailyHours, shiftMap,
+        totalHours,
+        employeeHours,
+        dailyHours,
+        shiftMap,
       });
       return canvas.toDataURL("image/jpeg", 0.94);
     });
 
     const title = `${organizationName || "Organization"} — ${view === "month" ? "Monthly" : "Weekly"} rota — ${periodLabel}`;
-    const pagesMarkup = pageImages.map((src, index) =>
-      `<section class="print-page"><img src="${src}" alt="Rota page ${index + 1}" /></section>`
-    ).join("");
+    const pagesMarkup = pageImages
+      .map(
+        (src, index) =>
+          `<section class="print-page"><img src="${src}" alt="Rota page ${index + 1}" /></section>`,
+      )
+      .join("");
 
     printWindow.document.open();
     printWindow.document.write(`<!doctype html>

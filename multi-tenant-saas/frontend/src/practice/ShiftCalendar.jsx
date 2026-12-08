@@ -140,7 +140,7 @@ export default function ShiftCalendar({
               <span>{new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(date)}</span>
               <strong>{date.getDate()}</strong>
               <small className="pln-shifts__day-hours">
-                {formatAllocatedHours(dailyHours[dayKey(date)] || 0)} allocated
+                {formatAllocatedHours(dailyHours[dayKey(date)] || 0)} 
               </small>
             </div>
           ))}
@@ -162,7 +162,7 @@ export default function ShiftCalendar({
                     employee.id === "__unassigned__"
                       ? unassignedHours
                       : employeeHours[String(employee.id)] || 0
-                  )} allocated
+                  )} 
                 </small>
               </div>
 
