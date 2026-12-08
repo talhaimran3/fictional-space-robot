@@ -198,28 +198,25 @@ export default function PlannrShifts() {
 
   return (
     <section className="pln-shifts">
-              {/* <div className="pln-shifts__heading-meta">
-
-         <span
-            className={`pln-shifts__access ${isDeveloper ? "is-developer" : ""}`}
-          >
-            {canManage ? (isDeveloper ? "Developer access" : "Organization management") : "Read-only"}
-          </span>
-          <span className="pln-shifts__count">
-            {shifts.length} {shifts.length === 1 ? "shift" : "shifts"}
-          </span>        </div> */}
-
       <header className="pln-shifts__heading">
-        <div>
-          <p className="pln-shifts__eyebrow">Schedule management</p>
+        <div className="pln-shifts__heading-copy">
+          <p className="pln-shifts__eyebrow">Workforce management</p>
           <h1>Shifts</h1>
           <p className="pln-shifts__description">
             {selectedOrganization
-              ? `Schedule for ${selectedOrganization.name}`
+              ? `Manage team coverage and schedules for ${selectedOrganization.name}.`
               : "Choose an organization to view its schedule."}
           </p>
         </div>
-       
+        <div className="pln-shifts__heading-meta">
+          <span className={`pln-shifts__access ${isDeveloper ? "is-developer" : ""}`}>
+            <span className="pln-shifts__status-dot" />
+            {canManage ? (isDeveloper ? "Developer access" : "Schedule manager") : "Read-only access"}
+          </span>
+          <span className="pln-shifts__count">
+            <strong>{shifts.length}</strong> {shifts.length === 1 ? "shift" : "shifts"} in this organization
+          </span>
+        </div>
       </header>
 
       <div className="pln-shifts__toolbar">
@@ -258,6 +255,13 @@ export default function PlannrShifts() {
             aria-label={view === "week" ? "Previous week" : "Previous month"}
           >
             <ChevronLeft size={18} />
+          </button>
+          <button
+            type="button"
+            className="pln-shifts__today-button"
+            onClick={() => setCurrentDate(new Date())}
+          >
+            Today
           </button>
           <div className="pln-shifts__date-label">
             <CalendarDays size={17} />
