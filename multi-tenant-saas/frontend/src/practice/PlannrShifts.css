@@ -1124,3 +1124,92 @@
   .pln-shifts { animation: none; }
   .pln-shifts__modal-backdrop, .pln-shifts__modal { animation: none; }
 }
+
+
+/* Allocated-hours totals in the rota grid and staff picker */
+.pln-shifts__week-staff-head {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 5px;
+}
+.pln-shifts__week-staff-head small {
+  color: #8a9bb0;
+  font-size: 9px;
+  font-weight: 550;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.pln-shifts__week-day-head {
+  min-height: 82px;
+  gap: 3px;
+}
+.pln-shifts__day-hours {
+  color: #3975c8;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.pln-shifts__week-employee {
+  gap: 4px;
+}
+.pln-shifts__employee-hours {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  margin-top: 1px;
+  padding: 3px 7px;
+  border: 1px solid #dce9fa;
+  border-radius: 999px;
+  background: #f1f7ff;
+  color: #3972bd;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.pln-shifts__week-grid--month .pln-shifts__week-day-head {
+  min-height: 82px;
+}
+.pln-shifts__allocation-hint {
+  color: #8a9bb0;
+  font-size: 10px;
+  font-weight: 450;
+  line-height: 1.4;
+}
+.pln-shifts__export-button {
+  border-color: #d5e3f5;
+  background: #f7faff;
+  color: #356cb9;
+}
+.pln-shifts__export-button:hover:not(:disabled) {
+  border-color: #b7cfee;
+  background: #edf5ff;
+  color: #245ca8;
+}
+.pln-shifts__export-button:disabled {
+  opacity: .6;
+}
+@media (max-width: 720px) {
+  .pln-shifts__week-day-head {
+    min-height: 82px;
+  }
+  .pln-shifts__week-grid--month .pln-shifts__week-day-head {
+    min-height: 82px;
+  }
+  .pln-shifts__toolbar-actions .pln-shifts__export-button {
+    flex: 1 1 130px;
+  }
+}
+@media (max-width: 420px) {
+  .pln-shifts__toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .pln-shifts__toolbar-actions .pln-shifts__export-button {
+    flex: 1 1 120px;
+  }
+  .pln-shifts__toolbar-actions .pln-shifts__refresh {
+    margin-left: auto;
+  }
+}
