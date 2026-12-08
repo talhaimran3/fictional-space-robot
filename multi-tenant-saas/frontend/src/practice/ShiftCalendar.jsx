@@ -5,8 +5,6 @@ import {
   getShiftDurationHours,
 } from "./shiftHours";
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
 const startOfWeek = (date) => {
   const result = new Date(date);
   result.setHours(0, 0, 0, 0);
