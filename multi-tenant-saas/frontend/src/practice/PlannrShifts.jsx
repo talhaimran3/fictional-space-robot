@@ -116,7 +116,10 @@ export default function PlannrShifts() {
   const navigateDate = (direction) => {
     setCurrentDate((current) => {
       const next = new Date(current);
-      if (view === "month") next.setMonth(next.getMonth() + direction);
+      if (view === "month") {
+        next.setDate(1);
+        next.setMonth(next.getMonth() + direction);
+      }
       else next.setDate(next.getDate() + direction * 7);
       return next;
     });
