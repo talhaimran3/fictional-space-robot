@@ -71,7 +71,6 @@ const drawPage = ({
   organizationName,
   periodLabel,
   view,
-  currentDate,
   pageNumber,
   pageCount,
   dates,
@@ -234,7 +233,11 @@ const drawPage = ({
           color: "#b0bdcc",
         });
       } else {
-        cellShifts.slice(0, 3).forEach((shift, shiftIndex) => {
+        const visibleShifts = cellShifts.slice(
+          0,
+          cellShifts.length > 3 ? 2 : 3,
+        );
+        visibleShifts.forEach((shift, shiftIndex) => {
           const line = `${formatTime(shift.start_time)}–${formatTime(shift.end_time)} · ${formatAllocatedHours(getShiftDurationHours(shift))}`;
           drawText(ctx, line, x + 12, y + 23 + shiftIndex * 18, {
             font: "600 12px Arial, sans-serif",
@@ -244,7 +247,7 @@ const drawPage = ({
         });
 
         if (cellShifts.length > 3) {
-          drawText(ctx, `+ ${cellShifts.length - 3} more shifts`, x + 12, y + 59, {
+          drawText(ctx, `+ ${cellShifts.length - 2} more shifts`, x + 12, y + 59, {
             font: "11px Arial, sans-serif",
             color: "#8294aa",
             maxWidth: dayWidth - 20,
@@ -492,13 +495,12 @@ export const downloadRotaPdf = async ({
       organizationName,
       periodLabel,
       view,
-      currentDate,
       pageNumber: index + 1,
       pageCount: pageSpecs.length,
       dates: page.dates,
       rows: page.rows,
       periodShifts,
-      allStaffCount: employees.length,
+      allStaffCount: rows.filter((row) => !row.isUnassigned).length,
       totalHours,
       employeeHours,
       dailyHours,
