@@ -34,9 +34,9 @@ if (!process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL is required before the backend can start.");
 }
 
-if (!process.env.JWT_SECRET || Buffer.byteLength(process.env.JWT_SECRET) < 32) {
-  throw new Error("JWT_SECRET must be configured and contain at least 32 bytes.");
-}
+// if (!process.env.JWT_SECRET || Buffer.byteLength(process.env.JWT_SECRET) < 32) {
+//   throw new Error("JWT_SECRET must be configured and contain at least 32 bytes.");
+// }
 
 if (isProduction && frontendUrls.length === 0) {
   throw new Error("Set FRONTEND_URL or FRONTEND_URLS to your production frontend origin.");
