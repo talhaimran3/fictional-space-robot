@@ -157,6 +157,61 @@ async function loadPayrollPreview(queryable, employeeId, monthInfo) {
   };
 }
 
+
+const buildPayrollSnapshot = (preview) => ({
+  employee: preview.employee,
+  month: preview.month,
+  tax_year: preview.tax_year,
+  hours_worked: preview.hours_worked,
+  completed_shifts: preview.completed_shifts,
+  completed_manual_records: preview.completed_manual_records,
+  attendance_records: preview.attendance_records,
+  hourly_rate: preview.hourly_rate,
+  current_month_wages: preview.current_month_wages,
+  bonuses: preview.bonuses,
+  bonuses_total: preview.bonuses_total,
+  taxable_bonuses: preview.taxable_bonuses,
+  adjustments: preview.adjustments,
+  additions_total: preview.additions_total,
+  taxable_additions: preview.taxable_additions,
+  deductions_total: preview.deductions_total,
+  gross_earnings: preview.gross_earnings,
+  taxable_salary: preview.taxable_salary,
+  taxable_ytd: preview.taxable_ytd,
+  projected_annual_taxable: preview.projected_annual_taxable,
+  annual_tax_estimate: preview.annual_tax_estimate,
+  tax_paid_ytd: preview.tax_paid_ytd,
+  income_tax: preview.income_tax,
+  final_take_home: preview.final_take_home,
+});
+
+async function syncApprovedPayrollSnapshot(queryable, employeeId, monthInfo) {
+  const existing = await queryable.query(
+    "SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = $2::date FOR UPDATE",
+    [employeeId, monthInfo.date],
+  );
+  if (!existing.rows.length) return null;
+
+  const preview = await loadPayrollPreview(queryable, employeeId, monthInfo);
+  if (preview.error) throw new Error(preview.error);
+  const snapshot = buildPayrollSnapshot(preview);
+  await queryable.query(
+    "UPDATE employee_monthly_payrolls SET tax_year = $3, hours_worked = $4, hourly_rate_snapshot = $5, " +
+    "current_month_wages = $6, bonuses_total = $7, additions_total = $8, deductions_total = $9, " +
+    "gross_earnings = $10, taxable_salary = $11, annual_tax_estimate = $12, tax_deducted_ytd = $13, " +
+    "income_tax = $14, final_take_home = $15, snapshot = $16::jsonb " +
+    "WHERE employee_id = $1 AND month = $2::date",
+    [
+      employeeId, monthInfo.date, preview.tax_year, preview.hours_worked,
+      preview.hourly_rate, preview.current_month_wages, preview.bonuses_total,
+      preview.additions_total, preview.deductions_total, preview.gross_earnings,
+      preview.taxable_salary, preview.annual_tax_estimate, preview.tax_paid_ytd,
+      preview.income_tax, preview.final_take_home, JSON.stringify(snapshot),
+    ],
+  );
+  return preview;
+}
+
 export const getPayrollEmployees = async (req, res) => {
   const month = monthStart(req.query.month);
   const organizationId = req.user.role === "developer" ? req.query.organization_id : req.user.organizationId;
@@ -207,27 +262,40 @@ export const savePayrollAdjustment = async (req, res) => {
     if (!employee.rows.length) return res.status(404).json({ error: "Employee not found." });
     const organizationId = employee.rows[0].organization_id;
     if (!canAccess(req.user, organizationId)) return res.status(403).json({ error: "You cannot edit this employee's payroll." });
-    const approved = await db.query("SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = $2::date", [req.params.employeeId, month.date]);
-    if (approved.rows.length) return res.status(409).json({ error: "Approved payroll is locked; adjustments cannot be changed." });
-    const saved = await db.query(
-      "INSERT INTO monthly_payroll_adjustments (organization_id, employee_id, month, adjustment_type, category, amount, reason, notes, is_taxable, created_by) " +
-      "VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8, $9, $10) RETURNING *",
-      [organizationId, req.params.employeeId, month.date, adjustment_type, category.trim(), Number(amount), reason.trim(), notes, adjustment_type === "addition" && (is_taxable === undefined ? true : is_taxable === true), req.user.id],
-    );
-    return res.status(201).json({ success: true, data: saved.rows[0] });
+    const saved = await db.transaction(async (client) => {
+      await client.query(
+        "SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = $2::date FOR UPDATE",
+        [req.params.employeeId, month.date],
+      );
+      const inserted = await client.query(
+        "INSERT INTO monthly_payroll_adjustments (organization_id, employee_id, month, adjustment_type, category, amount, reason, notes, is_taxable, created_by) " +
+        "VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8, $9, $10) RETURNING *",
+        [organizationId, req.params.employeeId, month.date, adjustment_type, category.trim(), Number(amount), reason.trim(), notes, adjustment_type === "addition" && (is_taxable === undefined ? true : is_taxable === true), req.user.id],
+      );
+      await syncApprovedPayrollSnapshot(client, req.params.employeeId, month);
+      return inserted.rows[0];
+    });
+    return res.status(201).json({ success: true, data: saved });
   } catch (error) {
     console.error("Payroll adjustment save failed:", error);
-    return res.status(500).json({ error: "Unable to save this payroll adjustment." });
+    return res.status(error.status || 500).json({ error: error.message || "Unable to save this payroll adjustment." });
   }
 };
 
 export const deletePayrollAdjustment = async (req, res) => {
   try {
-    const result = await db.query(
-      "DELETE FROM monthly_payroll_adjustments a USING users u WHERE a.id = $1::uuid AND a.employee_id = u.id AND ($2::boolean OR u.organization_id = $3::uuid) AND NOT EXISTS (SELECT 1 FROM employee_monthly_payrolls p WHERE p.employee_id = a.employee_id AND p.month = a.month) RETURNING a.id",
-      [req.params.adjustmentId, req.user.role === "developer", req.user.organizationId || null],
-    );
-    if (!result.rows.length) return res.status(404).json({ error: "Adjustment not found, outside your company, or payroll is already approved." });
+    const deleted = await db.transaction(async (client) => {
+      const result = await client.query(
+        "DELETE FROM monthly_payroll_adjustments a USING users u WHERE a.id = $1::uuid AND a.employee_id = u.id AND ($2::boolean OR u.organization_id = $3::uuid) RETURNING a.employee_id, a.month",
+        [req.params.adjustmentId, req.user.role === "developer", req.user.organizationId || null],
+      );
+      if (!result.rows.length) return null;
+      const row = result.rows[0];
+      const month = monthStart(String(row.month).slice(0, 7));
+      if (month) await syncApprovedPayrollSnapshot(client, row.employee_id, month);
+      return row;
+    });
+    if (!deleted) return res.status(404).json({ error: "Adjustment not found or outside your company." });
     return res.json({ success: true });
   } catch (error) {
     console.error("Payroll adjustment delete failed:", error);
@@ -244,28 +312,32 @@ export const updatePayrollAdjustment = async (req, res) => {
     return res.status(400).json({ error: "Select an adjustment type and enter a category, positive amount and reason." });
   }
   try {
-    const existing = await db.query(
-      "SELECT a.id, a.employee_id, a.month, u.organization_id FROM monthly_payroll_adjustments a " +
-      "JOIN users u ON u.id = a.employee_id WHERE a.id = $1::uuid",
-      [req.params.adjustmentId],
-    );
-    if (!existing.rows.length) return res.status(404).json({ error: "Adjustment not found." });
-    const row = existing.rows[0];
-    if (!canAccess(req.user, row.organization_id)) return res.status(403).json({ error: "You cannot edit this employee's payroll." });
-    const approved = await db.query(
-      "SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = $2::date",
-      [row.employee_id, row.month],
-    );
-    if (approved.rows.length) return res.status(409).json({ error: "Approved payroll is locked; adjustments cannot be changed." });
-    const saved = await db.query(
-      "UPDATE monthly_payroll_adjustments SET adjustment_type = $1, category = $2, amount = $3, reason = $4, notes = $5, is_taxable = $6, updated_at = NOW() " +
-      "WHERE id = $7::uuid RETURNING *",
-      [adjustment_type, category.trim(), Number(amount), reason.trim(), notes, adjustment_type === "addition" && (is_taxable === undefined ? true : is_taxable === true), req.params.adjustmentId],
-    );
-    return res.json({ success: true, data: saved.rows[0] });
+    const saved = await db.transaction(async (client) => {
+      const existing = await client.query(
+        "SELECT a.id, a.employee_id, a.month, u.organization_id FROM monthly_payroll_adjustments a " +
+        "JOIN users u ON u.id = a.employee_id WHERE a.id = $1::uuid FOR UPDATE OF a",
+        [req.params.adjustmentId],
+      );
+      if (!existing.rows.length) {
+        const error = new Error("Adjustment not found."); error.status = 404; throw error;
+      }
+      const row = existing.rows[0];
+      if (!canAccess(req.user, row.organization_id)) {
+        const error = new Error("You cannot edit this employee's payroll."); error.status = 403; throw error;
+      }
+      const updated = await client.query(
+        "UPDATE monthly_payroll_adjustments SET adjustment_type = $1, category = $2, amount = $3, reason = $4, notes = $5, is_taxable = $6, updated_at = NOW() " +
+        "WHERE id = $7::uuid RETURNING *",
+        [adjustment_type, category.trim(), Number(amount), reason.trim(), notes, adjustment_type === "addition" && (is_taxable === undefined ? true : is_taxable === true), req.params.adjustmentId],
+      );
+      const month = monthStart(String(row.month).slice(0, 7));
+      if (month) await syncApprovedPayrollSnapshot(client, row.employee_id, month);
+      return updated.rows[0];
+    });
+    return res.json({ success: true, data: saved });
   } catch (error) {
     console.error("Payroll adjustment update failed:", error);
-    return res.status(500).json({ error: "Unable to update this payroll adjustment." });
+    return res.status(error.status || 500).json({ error: error.message || "Unable to update this payroll adjustment." });
   }
 };
 
@@ -287,15 +359,10 @@ export const savePayrollBonuses = async (req, res) => {
     if (!canAccess(req.user, organizationId)) return res.status(403).json({ error: "You cannot edit this employee's payroll." });
 
     const selectedCount = await db.transaction(async (client) => {
-      const approved = await client.query(
+      await client.query(
         "SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = $2::date FOR UPDATE",
         [req.params.employeeId, month.date],
       );
-      if (approved.rows.length) {
-        const error = new Error("Approved payroll is locked.");
-        error.status = 409;
-        throw error;
-      }
       const existing = await client.query(
         "SELECT bonus_id FROM monthly_payroll_bonus_selections WHERE employee_id = $1 AND month = $2::date FOR UPDATE",
         [req.params.employeeId, month.date],
@@ -328,6 +395,7 @@ export const savePayrollBonuses = async (req, res) => {
           [organizationId, req.params.employeeId, month.date, bonus.id, bonus.name, bonus.amount, bonus.is_taxable, req.user.id],
         );
       }
+      await syncApprovedPayrollSnapshot(client, req.params.employeeId, month);
       return bonusIds.length;
     });
     return res.json({ success: true, selected: selectedCount });
@@ -346,26 +414,35 @@ export const updatePayrollBonusSelection = async (req, res) => {
     return res.status(400).json({ error: "Enter a valid non-negative bonus amount." });
   }
   try {
-    const employee = await db.query(
-      "SELECT id, organization_id FROM users WHERE id = $1 AND role IN ('staff', 'manager', 'admin')",
-      [req.params.employeeId],
-    );
-    if (!employee.rows.length) return res.status(404).json({ error: "Employee not found." });
-    if (!canAccess(req.user, employee.rows[0].organization_id)) return res.status(403).json({ error: "You cannot edit this employee's payroll." });
-    const approved = await db.query(
-      "SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = $2::date",
-      [req.params.employeeId, month.date],
-    );
-    if (approved.rows.length) return res.status(409).json({ error: "Approved payroll is locked." });
-    const updated = await db.query(
-      "UPDATE monthly_payroll_bonus_selections SET amount_snapshot = $1 WHERE id = $2::uuid AND employee_id = $3 AND month = $4::date RETURNING id, bonus_id, amount_snapshot",
-      [amount, req.params.selectionId, req.params.employeeId, month.date],
-    );
-    if (!updated.rows.length) return res.status(404).json({ error: "Selected bonus not found for this employee and month." });
-    return res.json({ success: true, data: updated.rows[0] });
+    const updated = await db.transaction(async (client) => {
+      const employee = await client.query(
+        "SELECT id, organization_id FROM users WHERE id = $1 AND role IN ('staff', 'manager', 'admin')",
+        [req.params.employeeId],
+      );
+      if (!employee.rows.length) {
+        const error = new Error("Employee not found."); error.status = 404; throw error;
+      }
+      if (!canAccess(req.user, employee.rows[0].organization_id)) {
+        const error = new Error("You cannot edit this employee's payroll."); error.status = 403; throw error;
+      }
+      await client.query(
+        "SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = $2::date FOR UPDATE",
+        [req.params.employeeId, month.date],
+      );
+      const result = await client.query(
+        "UPDATE monthly_payroll_bonus_selections SET amount_snapshot = $1 WHERE id = $2::uuid AND employee_id = $3 AND month = $4::date RETURNING id, bonus_id, amount_snapshot",
+        [amount, req.params.selectionId, req.params.employeeId, month.date],
+      );
+      if (!result.rows.length) {
+        const error = new Error("Selected bonus not found for this employee and month."); error.status = 404; throw error;
+      }
+      await syncApprovedPayrollSnapshot(client, req.params.employeeId, month);
+      return result.rows[0];
+    });
+    return res.json({ success: true, data: updated });
   } catch (error) {
     console.error("Payroll bonus amount update failed:", error);
-    return res.status(500).json({ error: "Unable to update this employee's bonus." });
+    return res.status(error.status || 500).json({ error: error.message || "Unable to update this employee's bonus." });
   }
 };
 
@@ -373,26 +450,75 @@ export const deletePayrollBonusSelection = async (req, res) => {
   const month = monthStart(req.params.month);
   if (!month) return res.status(400).json({ error: "Month must use YYYY-MM format." });
   try {
-    const employee = await db.query(
-      "SELECT id, organization_id FROM users WHERE id = $1 AND role IN ('staff', 'manager', 'admin')",
-      [req.params.employeeId],
-    );
-    if (!employee.rows.length) return res.status(404).json({ error: "Employee not found." });
-    if (!canAccess(req.user, employee.rows[0].organization_id)) return res.status(403).json({ error: "You cannot edit this employee's payroll." });
-    const approved = await db.query(
-      "SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = $2::date",
-      [req.params.employeeId, month.date],
-    );
-    if (approved.rows.length) return res.status(409).json({ error: "Approved payroll is locked." });
-    const deleted = await db.query(
-      "DELETE FROM monthly_payroll_bonus_selections WHERE id = $1::uuid AND employee_id = $2 AND month = $3::date RETURNING id",
-      [req.params.selectionId, req.params.employeeId, month.date],
-    );
-    if (!deleted.rows.length) return res.status(404).json({ error: "Selected bonus not found for this employee and month." });
+    await db.transaction(async (client) => {
+      const employee = await client.query(
+        "SELECT id, organization_id FROM users WHERE id = $1 AND role IN ('staff', 'manager', 'admin')",
+        [req.params.employeeId],
+      );
+      if (!employee.rows.length) {
+        const error = new Error("Employee not found."); error.status = 404; throw error;
+      }
+      if (!canAccess(req.user, employee.rows[0].organization_id)) {
+        const error = new Error("You cannot edit this employee's payroll."); error.status = 403; throw error;
+      }
+      await client.query(
+        "SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = $2::date FOR UPDATE",
+        [req.params.employeeId, month.date],
+      );
+      const result = await client.query(
+        "DELETE FROM monthly_payroll_bonus_selections WHERE id = $1::uuid AND employee_id = $2 AND month = $3::date RETURNING id",
+        [req.params.selectionId, req.params.employeeId, month.date],
+      );
+      if (!result.rows.length) {
+        const error = new Error("Selected bonus not found for this employee and month."); error.status = 404; throw error;
+      }
+      await syncApprovedPayrollSnapshot(client, req.params.employeeId, month);
+    });
     return res.json({ success: true });
   } catch (error) {
     console.error("Payroll bonus removal failed:", error);
-    return res.status(500).json({ error: "Unable to remove this employee's bonus." });
+    return res.status(error.status || 500).json({ error: error.message || "Unable to remove this employee's bonus." });
+  }
+};
+
+export const savePayrollHourlyRate = async (req, res) => {
+  const month = monthStart(req.params.month);
+  const rate = req.body?.hourly_rate;
+  if (!month) return res.status(400).json({ error: "Month must use YYYY-MM format." });
+  if (rate === null || rate === "" || rate === undefined || !Number.isFinite(Number(rate)) || Number(rate) < 0) {
+    return res.status(400).json({ error: "Enter a valid non-negative hourly wage." });
+  }
+  try {
+    const saved = await db.transaction(async (client) => {
+      const employee = await client.query(
+        "SELECT id, organization_id FROM users WHERE id = $1 AND role IN ('staff', 'manager', 'admin')",
+        [req.params.employeeId],
+      );
+      if (!employee.rows.length) {
+        const error = new Error("Employee not found."); error.status = 404; throw error;
+      }
+      const organizationId = employee.rows[0].organization_id;
+      if (!canAccess(req.user, organizationId)) {
+        const error = new Error("You cannot edit this employee's payroll."); error.status = 403; throw error;
+      }
+      await client.query(
+        "SELECT id FROM employee_monthly_payrolls WHERE employee_id = $1 AND month = $2::date FOR UPDATE",
+        [req.params.employeeId, month.date],
+      );
+      const result = await client.query(
+        "INSERT INTO monthly_employee_rates (organization_id, employee_id, month, hourly_rate, updated_by) " +
+        "VALUES ($1, $2, $3::date, $4, $5) " +
+        "ON CONFLICT (employee_id, month) DO UPDATE SET hourly_rate = EXCLUDED.hourly_rate, " +
+        "updated_by = EXCLUDED.updated_by, updated_at = NOW() RETURNING hourly_rate",
+        [organizationId, req.params.employeeId, month.date, Number(rate), req.user.id],
+      );
+      await syncApprovedPayrollSnapshot(client, req.params.employeeId, month);
+      return Number(result.rows[0].hourly_rate);
+    });
+    return res.json({ success: true, hourly_rate: saved });
+  } catch (error) {
+    console.error("Payroll hourly rate save failed:", error);
+    return res.status(error.status || 500).json({ error: error.message || "Unable to save this month's hourly wage." });
   }
 };
 
@@ -427,28 +553,7 @@ export const approveEmployeePayroll = async (req, res) => {
         "UPDATE manual_attendance SET status = 'approved', updated_at = NOW() WHERE employee_id = $1 AND organization_id = $2 AND attendance_date >= $3::date AND attendance_date < ($3::date + INTERVAL '1 month') AND clock_in_at IS NOT NULL AND clock_out_at IS NOT NULL AND status NOT IN ('approved', 'absent', 'rejected')",
         [req.params.employeeId, preview.employee.organization_id, month.date],
       );
-      const snapshot = {
-        employee: preview.employee,
-        month: preview.month,
-        tax_year: preview.tax_year,
-        hours_worked: preview.hours_worked,
-        completed_shifts: preview.completed_shifts,
-        completed_manual_records: preview.completed_manual_records,
-        attendance_records: preview.attendance_records,
-        hourly_rate: preview.hourly_rate,
-        current_month_wages: preview.current_month_wages,
-        bonuses: preview.bonuses,
-        adjustments: preview.adjustments,
-        gross_earnings: preview.gross_earnings,
-        taxable_salary: preview.taxable_salary,
-        taxable_ytd: preview.taxable_ytd,
-        projected_annual_taxable: preview.projected_annual_taxable,
-        annual_tax_estimate: preview.annual_tax_estimate,
-        tax_paid_ytd: preview.tax_paid_ytd,
-        income_tax: preview.income_tax,
-        deductions_total: preview.deductions_total,
-        final_take_home: preview.final_take_home,
-      };
+      const snapshot = buildPayrollSnapshot(preview);
       const saved = await client.query(
         "INSERT INTO employee_monthly_payrolls (organization_id, employee_id, month, tax_year, hours_worked, hourly_rate_snapshot, current_month_wages, bonuses_total, additions_total, deductions_total, gross_earnings, taxable_salary, annual_tax_estimate, tax_deducted_ytd, income_tax, final_take_home, snapshot, approved_by) " +
         "VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17::jsonb, $18) RETURNING *",

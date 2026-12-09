@@ -72,6 +72,7 @@ export default function PayrollManagement({
   const [selectedId, setSelectedId] = useState(initialEmployeeId);
   const [preview, setPreview] = useState(null);
   const [savedPayroll, setSavedPayroll] = useState(null);
+  const [isEditingApproved, setIsEditingApproved] = useState(false);
   const [config, setConfig] = useState({
     bonuses: [],
     tax_slabs: [],
@@ -182,6 +183,7 @@ export default function PayrollManagement({
   }, [preview]);
 
   useEffect(() => {
+    setIsEditingApproved(false);
     setEditingAdjustmentId("");
     setSelectedBonusEdit(null);
     setAdjustment({
@@ -198,7 +200,8 @@ export default function PayrollManagement({
     () => (config.bonuses || []).filter((bonus) => bonus.is_active),
     [config.bonuses],
   );
-  const isLocked = Boolean(savedPayroll);
+  const isApproved = Boolean(savedPayroll);
+  const isLocked = isApproved && !isEditingApproved;
   const monthHasEnded = month < todayMonth();
 
   const reloadCurrent = async () => {
@@ -222,7 +225,7 @@ export default function PayrollManagement({
     setNotice("");
     try {
       await apiClient.put(
-        `/attendance/monthly-rate/${encodeURIComponent(selectedId)}/${month}`,
+        `/payroll/employee/${encodeURIComponent(selectedId)}/${month}/rate`,
         { hourly_rate: parsedRate },
       );
       await reloadCurrent();
@@ -587,11 +590,12 @@ export default function PayrollManagement({
                     </p>
                   </div>
                 </div>
-                {isLocked && (
+                {savedPayroll && (
                   <div className="pm-lock-note">
-                    <CheckCircle2 size={16} /> Approved on{" "}
-                    {new Date(savedPayroll.approved_at).toLocaleDateString()}.
-                    This month's payroll is locked; its saved snapshot is preserved.
+                    <CheckCircle2 size={16} />
+                    {isEditingApproved
+                      ? "Approved payroll edit mode is on. Every saved change recalculates and updates this approved record."
+                      : `Approved on ${savedPayroll.approved_at ? new Date(savedPayroll.approved_at).toLocaleDateString() : "this month"}. Select “Edit approved payroll” below to make changes.`}
                   </div>
                 )}
                 <div className="pm-payroll-grid">
@@ -852,7 +856,33 @@ export default function PayrollManagement({
 
                 <footer className="pm-approval-footer" id="pm-desk-approval">
                   {savedPayroll ? (
-                    <div><strong>Payroll approved</strong><small>Approved on {savedPayroll.approved_at ? new Date(savedPayroll.approved_at).toLocaleDateString() : "this month"}. This month calculation is locked.</small></div>
+                    <>
+                      <div>
+                        <strong>Payroll approved</strong>
+                        <small>
+                          Approved on {savedPayroll.approved_at ? new Date(savedPayroll.approved_at).toLocaleDateString() : "this month"}.
+                          {isEditingApproved
+                            ? " Changes are saved to this approved payroll and its totals are recalculated."
+                            : " The approved calculation is read-only until editing is enabled."}
+                        </small>
+                      </div>
+                      <button
+                        type="button"
+                        className={isEditingApproved ? "pm-secondary-button" : ""}
+                        disabled={busy}
+                        onClick={() => {
+                          if (isEditingApproved) {
+                            resetAdjustment();
+                            setSelectedBonusEdit(null);
+                            setIsEditingApproved(false);
+                          } else {
+                            setIsEditingApproved(true);
+                          }
+                        }}
+                      >
+                        {isEditingApproved ? "Finish editing" : "Edit approved payroll"}
+                      </button>
+                    </>
                   ) : (
                     <>
                       <div><strong>Ready for approval?</strong><small>{monthHasEnded ? "Approving will approve completed attendance and lock this month calculation." : "Approval becomes available after the month has ended."}</small></div>

@@ -7,6 +7,7 @@ import {
   getEmployeePayrollPreview,
   getPayrollEmployees,
   savePayrollAdjustment,
+  savePayrollHourlyRate,
   updatePayrollAdjustment,
   updatePayrollBonusSelection,
   deletePayrollBonusSelection,
@@ -17,6 +18,7 @@ const router = express.Router();
 router.use(authenticateToken, requireRoles("developer", "admin", "manager"));
 router.get("/employees", getPayrollEmployees);
 router.get("/employee/:employeeId/:month", getEmployeePayrollPreview);
+router.put("/employee/:employeeId/:month/rate", savePayrollHourlyRate);
 router.post("/employee/:employeeId/:month/adjustments", savePayrollAdjustment);
 router.delete("/adjustments/:adjustmentId", deletePayrollAdjustment);
 router.put("/adjustments/:adjustmentId", updatePayrollAdjustment);
