@@ -36,9 +36,9 @@ export const saveGlobalBonus = async (req, res) => {
     if (!result.rows.length) return res.status(404).json({ error: "Bonus not found." });
     if (id) {
       await db.query(
-        "UPDATE monthly_payroll_bonus_selections b SET bonus_name_snapshot = $1, amount_snapshot = $2, is_taxable_snapshot = $3 " +
-        "WHERE b.bonus_id = $4::uuid AND NOT EXISTS (SELECT 1 FROM employee_monthly_payrolls p WHERE p.employee_id = b.employee_id AND p.month = b.month)",
-        [name, Number(amount), isTaxable, id],
+        "UPDATE monthly_payroll_bonus_selections b SET bonus_name_snapshot = $1, is_taxable_snapshot = $2 " +
+        "WHERE b.bonus_id = $3::uuid AND NOT EXISTS (SELECT 1 FROM employee_monthly_payrolls p WHERE p.employee_id = b.employee_id AND p.month = b.month)",
+        [name, isTaxable, id],
       );
     }
     return res.status(id ? 200 : 201).json({ success: true, data: result.rows[0] });
