@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import db from "../config/database.js";
 import { profileEmail } from "../templates/emailTemplates.js";
