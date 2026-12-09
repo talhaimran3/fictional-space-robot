@@ -16,9 +16,9 @@ export default function SidebarHeader({
         title={isCollapsed ? "Plannr home" : undefined}
       >
         <span className="pl-brand-mark" aria-hidden="true">
-          p<span />
+         s<span />
         </span>
-        <strong>plannr</strong>
+        <strong>ShiftPulse</strong>
       </Link>
 
       <button
