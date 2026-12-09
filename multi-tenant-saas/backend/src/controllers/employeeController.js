@@ -1,7 +1,10 @@
 import bcrypt from "bcryptjs";
 import db from "../config/database.js";
 import { profileEmail } from "../templates/emailTemplates.js";
-import { notifyEmployeeAndOrganizationManagers, sendEmailSafely } from "../services/emailNotificationService.js";
+import {
+  notifyEmployeeAndOrganizationManagers,
+  sendEmailSafely,
+} from "../services/emailNotificationService.js";
 import {
   deleteLocalProfileImage,
   getLocalProfileImageUrl,
@@ -69,7 +72,10 @@ export const getAllEmployees = async (req, res) => {
       ORDER BY u.created_at DESC;
     `;
     const { rows } = await db.query(queryText, [isDeveloper, organizationId]);
-    return res.status(200).json({ success: true, employees: await Promise.all(rows.map((row) => safeEmployee(row, req))) });
+    return res.status(200).json({
+      success: true,
+      employees: await Promise.all(rows.map((row) => safeEmployee(row, req))),
+    });
   } catch (error) {
     console.error("Error fetching users:", error);
     return res.status(500).json({
@@ -88,21 +94,33 @@ export const getMyProfile = async (req, res) => {
       [req.user.id],
     );
     if (!result.rows.length) {
-      return res.status(404).json({ success: false, message: "User not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found." });
     }
-    return res.json({ success: true, employee: await safeEmployee(result.rows[0], req) });
+    return res.json({
+      success: true,
+      employee: await safeEmployee(result.rows[0], req),
+    });
   } catch (error) {
     console.error("Failed to load profile:", error);
-    return res.status(500).json({ success: false, message: "Unable to load your profile." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Unable to load your profile." });
   }
 };
 
 export const updateMyProfile = async (req, res) => {
   const { full_name, email, phone } = req.body || {};
   if (full_name === undefined && email === undefined && phone === undefined) {
-    return res.status(400).json({ error: "Provide a name, email, or phone number to update." });
+    return res
+      .status(400)
+      .json({ error: "Provide a name, email, or phone number to update." });
   }
-  if (full_name !== undefined && (typeof full_name !== "string" || !full_name.trim())) {
+  if (
+    full_name !== undefined &&
+    (typeof full_name !== "string" || !full_name.trim())
+  ) {
     return res.status(400).json({ error: "Name cannot be empty." });
   }
   if (email !== undefined && (typeof email !== "string" || !email.trim())) {
@@ -126,18 +144,23 @@ export const updateMyProfile = async (req, res) => {
         full_name === undefined ? null : full_name.trim(),
         email === undefined ? null : email.trim().toLowerCase(),
         phone !== undefined,
-        phone === undefined ? null : (phone.trim() || null),
+        phone === undefined ? null : phone.trim() || null,
         req.user.id,
       ],
     );
     if (!result.rows.length) {
       return res.status(404).json({ error: "User not found." });
     }
-    return res.json({ success: true, employee: await safeEmployee(result.rows[0], req) });
+    return res.json({
+      success: true,
+      employee: await safeEmployee(result.rows[0], req),
+    });
   } catch (error) {
     console.error("Failed to update profile:", error);
     if (error.code === "23505") {
-      return res.status(409).json({ error: "That email address is already in use." });
+      return res
+        .status(409)
+        .json({ error: "That email address is already in use." });
     }
     return res.status(500).json({ error: "Unable to update your profile." });
   }
@@ -148,11 +171,19 @@ export const uploadProfilePicture = async (req, res) => {
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
   const body = req.body;
 
-  if (!allowedTypes.includes(contentType) || !Buffer.isBuffer(body) || body.length === 0) {
-    return res.status(400).json({ error: "Upload a JPEG, PNG, or WebP image." });
+  if (
+    !allowedTypes.includes(contentType) ||
+    !Buffer.isBuffer(body) ||
+    body.length === 0
+  ) {
+    return res
+      .status(400)
+      .json({ error: "Upload a JPEG, PNG, or WebP image." });
   }
   if (body.length > 5 * 1024 * 1024) {
-    return res.status(413).json({ error: "Profile pictures must be 5 MB or smaller." });
+    return res
+      .status(413)
+      .json({ error: "Profile pictures must be 5 MB or smaller." });
   }
 
   let uploadedPublicId = null;
@@ -166,7 +197,11 @@ export const uploadProfilePicture = async (req, res) => {
     }
 
     const oldKey = current.rows[0].profile_image_key;
-    const uploaded = await uploadCloudinaryProfileImage(body, contentType, req.user.id);
+    const uploaded = await uploadCloudinaryProfileImage(
+      body,
+      contentType,
+      req.user.id,
+    );
     uploadedPublicId = uploaded.public_id;
     const cloudinaryKey = `cloudinary:${uploaded.public_id}`;
 
@@ -188,21 +223,32 @@ export const uploadProfilePicture = async (req, res) => {
       try {
         await deleteProfileImage(oldKey);
       } catch (deleteError) {
-        console.warn("Old profile picture could not be removed:", deleteError.message);
+        console.warn(
+          "Old profile picture could not be removed:",
+          deleteError.message,
+        );
       }
     }
 
-    return res.json({ success: true, employee: await safeEmployee(result.rows[0], req) });
+    return res.json({
+      success: true,
+      employee: await safeEmployee(result.rows[0], req),
+    });
   } catch (error) {
     if (uploadedPublicId) {
       try {
         await deleteCloudinaryProfileImage(uploadedPublicId);
       } catch (cleanupError) {
-        console.warn("New Cloudinary profile picture cleanup failed:", cleanupError.message);
+        console.warn(
+          "New Cloudinary profile picture cleanup failed:",
+          cleanupError.message,
+        );
       }
     }
     console.error("Profile picture upload failed:", error);
-    return res.status(500).json({ error: "Unable to upload your profile picture." });
+    return res
+      .status(500)
+      .json({ error: "Unable to upload your profile picture." });
   }
 };
 
@@ -224,7 +270,9 @@ export const addEmployee = async (req, res) => {
     });
   }
   if (!["staff", "manager", "admin", "developer"].includes(role)) {
-    return res.status(400).json({ success: false, message: "Invalid user role." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid user role." });
   }
 
   try {
@@ -233,7 +281,10 @@ export const addEmployee = async (req, res) => {
       [organization_id],
     );
     if (!orgCheck.rows.length) {
-      return res.status(404).json({ success: false, message: "Organization not found or inactive." });
+      return res.status(404).json({
+        success: false,
+        message: "Organization not found or inactive.",
+      });
     }
 
     const existing = await db.query(
@@ -241,11 +292,21 @@ export const addEmployee = async (req, res) => {
       [email.trim()],
     );
     if (existing.rows.length) {
-      return res.status(409).json({ success: false, message: "A user with this email already exists." });
+      return res.status(409).json({
+        success: false,
+        message: "A user with this email already exists.",
+      });
     }
 
-    if (hourly_rate !== null && hourly_rate !== "" && (!Number.isFinite(Number(hourly_rate)) || Number(hourly_rate) < 0)) {
-      return res.status(400).json({ success: false, message: "Hourly rate must be a non-negative number." });
+    if (
+      hourly_rate !== null &&
+      hourly_rate !== "" &&
+      (!Number.isFinite(Number(hourly_rate)) || Number(hourly_rate) < 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Hourly rate must be a non-negative number.",
+      });
     }
     const hashed = await bcrypt.hash(password, 10);
     const result = await db.query(
@@ -267,7 +328,11 @@ export const addEmployee = async (req, res) => {
     await notifyEmployeeAndOrganizationManagers({
       employee: result.rows[0],
       organizationId: organization_id,
-      email: profileEmail({ action: "created", employee: result.rows[0], organizationName: orgCheck.rows[0]?.name }),
+      email: profileEmail({
+        action: "created",
+        employee: result.rows[0],
+        organizationName: orgCheck.rows[0]?.name,
+      }),
       event: "employee.created",
     });
 
@@ -275,10 +340,15 @@ export const addEmployee = async (req, res) => {
   } catch (error) {
     console.error("Error adding user:", error);
     if (error.code === "22P02") {
-      return res.status(400).json({ success: false, message: "Invalid organization or role." });
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid organization or role." });
     }
     if (error.code === "23505") {
-      return res.status(409).json({ success: false, message: "A user with this email already exists." });
+      return res.status(409).json({
+        success: false,
+        message: "A user with this email already exists.",
+      });
     }
     return res.status(500).json({
       success: false,
@@ -289,10 +359,18 @@ export const addEmployee = async (req, res) => {
 
 export const updateEmployee = async (req, res) => {
   const { id } = req.params;
-  const { organization_id, full_name, role, email, phone, hourly_rate } = req.body || {};
-  if (hourly_rate !== undefined && hourly_rate !== null && hourly_rate !== "" &&
-      (!Number.isFinite(Number(hourly_rate)) || Number(hourly_rate) < 0)) {
-    return res.status(400).json({ success: false, message: "Hourly rate must be a non-negative number." });
+  const { organization_id, full_name, role, email, phone, hourly_rate } =
+    req.body || {};
+  if (
+    hourly_rate !== undefined &&
+    hourly_rate !== null &&
+    hourly_rate !== "" &&
+    (!Number.isFinite(Number(hourly_rate)) || Number(hourly_rate) < 0)
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Hourly rate must be a non-negative number.",
+    });
   }
 
   try {
@@ -315,14 +393,16 @@ export const updateEmployee = async (req, res) => {
       role || null,
       email?.trim() ? email.trim().toLowerCase() : null,
       phone !== undefined,
-      phone === undefined ? null : (phone?.trim() || null),
+      phone === undefined ? null : phone?.trim() || null,
       hourly_rate !== undefined,
       hourly_rate === "" || hourly_rate === null ? null : Number(hourly_rate),
       id,
     ]);
 
     if (!rows.length) {
-      return res.status(404).json({ success: false, message: "User not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found." });
     }
 
     await notifyEmployeeAndOrganizationManagers({
@@ -336,7 +416,10 @@ export const updateEmployee = async (req, res) => {
   } catch (error) {
     console.error("Error updating user:", error);
     if (error.code === "23505") {
-      return res.status(409).json({ success: false, message: "A user with this email already exists." });
+      return res.status(409).json({
+        success: false,
+        message: "A user with this email already exists.",
+      });
     }
     return res.status(500).json({
       success: false,
@@ -353,7 +436,9 @@ export const deleteEmployee = async (req, res) => {
       [req.params.id],
     );
     if (!existing.rows.length) {
-      return res.status(404).json({ success: false, message: "User not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found." });
     }
 
     const employee = existing.rows[0];
@@ -362,7 +447,9 @@ export const deleteEmployee = async (req, res) => {
       [req.params.id],
     );
     if (!rows.length) {
-      return res.status(404).json({ success: false, message: "User not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found." });
     }
 
     if (employee.organization_id) {
@@ -373,16 +460,23 @@ export const deleteEmployee = async (req, res) => {
         event: "employee.deleted",
       });
     } else {
-      await sendEmailSafely({ to: employee.email, ...profileEmail({ action: "deleted", employee }), event: "employee.deleted" });
+      await sendEmailSafely({
+        to: employee.email,
+        ...profileEmail({ action: "deleted", employee }),
+        event: "employee.deleted",
+      });
     }
 
-    return res.status(200).json({ success: true, message: "User deleted successfully." });
+    return res
+      .status(200)
+      .json({ success: true, message: "User deleted successfully." });
   } catch (error) {
     console.error("Error deleting user:", error);
     if (error.code === "23503") {
       return res.status(409).json({
         success: false,
-        message: "This user is still referenced by historical records. Deactivate the account instead of deleting it.",
+        message:
+          "This user is still referenced by historical records. Deactivate the account instead of deleting it.",
       });
     }
     return res.status(500).json({
@@ -392,34 +486,68 @@ export const deleteEmployee = async (req, res) => {
   }
 };
 
-
 /** Developer-only password recovery. Never returns or exposes stored credentials. */
 export const resetEmployeePassword = async (req, res) => {
   const { password } = req.body || {};
   const targetId = req.params.id;
-  if (typeof password !== "string" || password.length < 8 || password.length > 128) {
-    return res.status(400).json({ success: false, message: "The new password must be between 8 and 128 characters." });
+  if (
+    typeof password !== "string" ||
+    password.length < 8 ||
+    password.length > 128
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "The new password must be between 8 and 128 characters.",
+    });
   }
   if (targetId === req.user.id) {
-    return res.status(400).json({ success: false, message: "Use your own password recovery process to change your password." });
+    return res.status(400).json({
+      success: false,
+      message:
+        "Use your own password recovery process to change your password.",
+    });
   }
   try {
-    const existing = await db.query("SELECT id, email FROM users WHERE id = $1 LIMIT 1", [targetId]);
-    if (!existing.rows.length) return res.status(404).json({ success: false, message: "User not found." });
+    const existing = await db.query(
+      "SELECT id, email FROM users WHERE id = $1 LIMIT 1",
+      [targetId],
+    );
+    if (!existing.rows.length)
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found." });
     const employee = existing.rows[0];
     const hashedPassword = await bcrypt.hash(password, 10);
-    await db.query(`UPDATE users SET password = $1, password_hash = $1, updated_at = NOW() WHERE id = $2`, [hashedPassword, targetId]);
+    await db.query(
+      `UPDATE users SET password = $1, password_hash = $2, updated_at = NOW() WHERE id = $3`,
+      [hashedPassword, hashedPassword, targetId],
+    );
     try {
-      await db.query("DELETE FROM password_reset_tokens WHERE LOWER(email) = LOWER($1)", [employee.email]);
+      await db.query(
+        "DELETE FROM password_reset_tokens WHERE LOWER(email) = LOWER($1)",
+        [employee.email],
+      );
     } catch (tokenError) {
       // The password update remains successful if the optional recovery table has not been migrated yet.
       if (tokenError.code !== "42P01") throw tokenError;
-      console.warn("Password reset token cleanup skipped: password_reset_tokens table is not installed.");
+      console.warn(
+        "Password reset token cleanup skipped: password_reset_tokens table is not installed.",
+      );
     }
-    console.info("Developer password reset completed:", { actorId: req.user.id, targetUserId: employee.id });
-    return res.status(200).json({ success: true, message: "Password updated. The user can now sign in with the new password." });
+    console.info("Developer password reset completed:", {
+      actorId: req.user.id,
+      targetUserId: employee.id,
+    });
+    return res.status(200).json({
+      success: true,
+      message:
+        "Password updated. The user can now sign in with the new password.",
+    });
   } catch (error) {
     console.error("Developer password reset failed:", error);
-    return res.status(500).json({ success: false, message: "Unable to reset this user's password." });
+    return res.status(500).json({
+      success: false,
+      message: "Unable to reset this user's password.",
+    });
   }
 };
