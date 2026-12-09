@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 import db from "../config/database.js";
 
-const JWT_SECRET = process.env.JWT_SECRET || "your_jwt_secret_key";
+const JWT_SECRET = process.env.JWT_SECRET;
 
 export const authenticateToken = async (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -9,6 +9,11 @@ export const authenticateToken = async (req, res, next) => {
 
   if (!token) {
     return res.status(401).json({ error: "Access denied. No token provided." });
+  }
+
+  if (!JWT_SECRET || Buffer.byteLength(JWT_SECRET) < 32) {
+    console.error("JWT_SECRET is missing or too short.");
+    return res.status(503).json({ error: "Authentication is temporarily unavailable." });
   }
 
   try {
