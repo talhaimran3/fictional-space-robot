@@ -6,16 +6,33 @@ import { notifyEmployeeAndOrganizationManagers, sendEmailSafely } from "../servi
 import {
   deleteLocalProfileImage,
   getLocalProfileImageUrl,
-  saveLocalProfileImage,
 } from "../utils/localProfileStorage.js";
+import {
+  deleteCloudinaryProfileImage,
+  getCloudinaryProfileImageUrl,
+  uploadCloudinaryProfileImage,
+} from "../utils/cloudinaryProfileStorage.js";
 
 const profileImageUrl = async (key, req) => {
   if (!key) return null;
   try {
+    if (key.startsWith("cloudinary:")) {
+      return getCloudinaryProfileImageUrl(key.slice("cloudinary:".length));
+    }
+    // Keep serving images uploaded before Cloudinary was enabled.
     return await getLocalProfileImageUrl(key, req);
   } catch {
     return null;
   }
+};
+
+const deleteProfileImage = async (key) => {
+  if (!key) return;
+  if (key.startsWith("cloudinary:")) {
+    await deleteCloudinaryProfileImage(key.slice("cloudinary:".length));
+    return;
+  }
+  await deleteLocalProfileImage(key);
 };
 
 const safeEmployee = async (row, req) => ({
@@ -129,22 +146,17 @@ export const updateMyProfile = async (req, res) => {
 
 export const uploadProfilePicture = async (req, res) => {
   const contentType = String(req.headers["content-type"] || "").toLowerCase();
-  const extensions = {
-    "image/jpeg": "jpg",
-    "image/png": "png",
-    "image/webp": "webp",
-  };
-  const extension = extensions[contentType];
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
   const body = req.body;
 
-  if (!extension || !Buffer.isBuffer(body) || body.length === 0) {
+  if (!allowedTypes.includes(contentType) || !Buffer.isBuffer(body) || body.length === 0) {
     return res.status(400).json({ error: "Upload a JPEG, PNG, or WebP image." });
   }
   if (body.length > 5 * 1024 * 1024) {
     return res.status(413).json({ error: "Profile pictures must be 5 MB or smaller." });
   }
 
-  let savedKey = null;
+  let uploadedPublicId = null;
   try {
     const current = await db.query(
       "SELECT profile_image_key FROM users WHERE id = $1",
@@ -155,8 +167,9 @@ export const uploadProfilePicture = async (req, res) => {
     }
 
     const oldKey = current.rows[0].profile_image_key;
-    const key = crypto.randomUUID() + "." + extension;
-    savedKey = await saveLocalProfileImage(key, body);
+    const uploaded = await uploadCloudinaryProfileImage(body, contentType, req.user.id);
+    uploadedPublicId = uploaded.public_id;
+    const cloudinaryKey = `cloudinary:${uploaded.public_id}`;
 
     const result = await db.query(
       `UPDATE users
@@ -164,17 +177,17 @@ export const uploadProfilePicture = async (req, res) => {
        WHERE id = $2
        RETURNING id, email, full_name, role, organization_id, phone,
                  profile_image_key, status, created_at, updated_at`,
-      [savedKey, req.user.id],
+      [cloudinaryKey, req.user.id],
     );
 
     if (!result.rows.length) {
-      await deleteLocalProfileImage(savedKey);
+      await deleteCloudinaryProfileImage(uploadedPublicId);
       return res.status(404).json({ error: "User not found." });
     }
 
     if (oldKey) {
       try {
-        await deleteLocalProfileImage(oldKey);
+        await deleteProfileImage(oldKey);
       } catch (deleteError) {
         console.warn("Old profile picture could not be removed:", deleteError.message);
       }
@@ -182,11 +195,11 @@ export const uploadProfilePicture = async (req, res) => {
 
     return res.json({ success: true, employee: await safeEmployee(result.rows[0], req) });
   } catch (error) {
-    if (savedKey) {
+    if (uploadedPublicId) {
       try {
-        await deleteLocalProfileImage(savedKey);
+        await deleteCloudinaryProfileImage(uploadedPublicId);
       } catch (cleanupError) {
-        console.warn("New profile picture cleanup failed:", cleanupError.message);
+        console.warn("New Cloudinary profile picture cleanup failed:", cleanupError.message);
       }
     }
     console.error("Profile picture upload failed:", error);
