@@ -72,12 +72,12 @@ export const getBudgetPerformanceSummary = async (req, res) => {
         [organizationId, month],
       ),
       db.query(
-        "SELECT COUNT(*) FILTER (WHERE current_payroll.id IS NOT NULL AND current_payroll.payment_status = 'paid')::int AS employees_paid, " +
-        "COUNT(*) FILTER (WHERE current_payroll.id IS NULL AND (EXISTS (SELECT 1 FROM shifts s WHERE s.employee_id = u.id AND s.organization_id = u.organization_id AND s.start_time >= $2::date AND s.start_time < ($2::date + INTERVAL '1 month')) OR EXISTS (SELECT 1 FROM manual_attendance ma WHERE ma.employee_id = u.id AND ma.organization_id = u.organization_id AND ma.attendance_date >= $2::date AND ma.attendance_date < ($2::date + INTERVAL '1 month'))))::int AS payroll_awaiting_approval, " +
-        "COALESCE(SUM(CASE WHEN latest_payroll.payment_status = 'unpaid' THEN latest_payroll.outstanding_balance ELSE 0 END), 0) AS outstanding_employee_payment " +
+        "SELECT COUNT(*) FILTER (WHERE current_payroll.id IS NULL AND (" +
+        "EXISTS (SELECT 1 FROM shifts s WHERE s.employee_id = u.id AND s.organization_id = u.organization_id AND s.start_time >= $2::date AND s.start_time < ($2::date + INTERVAL '1 month')) " +
+        "OR EXISTS (SELECT 1 FROM manual_attendance ma WHERE ma.employee_id = u.id AND ma.organization_id = u.organization_id AND ma.attendance_date >= $2::date AND ma.attendance_date < ($2::date + INTERVAL '1 month'))" +
+        "))::int AS payroll_awaiting_approval " +
         "FROM users u " +
         "LEFT JOIN employee_monthly_payrolls current_payroll ON current_payroll.employee_id = u.id AND current_payroll.month = $2::date " +
-        "LEFT JOIN LATERAL (SELECT p.payment_status, p.outstanding_balance FROM employee_monthly_payrolls p WHERE p.employee_id = u.id AND p.month <= $2::date ORDER BY p.month DESC LIMIT 1) latest_payroll ON TRUE " +
         "WHERE u.organization_id = $1::uuid AND u.role IN ('staff', 'manager', 'admin')",
         [organizationId, month],
       ),
@@ -108,9 +108,7 @@ export const getBudgetPerformanceSummary = async (req, res) => {
         approved_shifts: Number(labor.rows[0]?.approved_shifts || 0),
         employees_with_shifts: Number(workforce.rows[0]?.employees_with_shifts || 0),
         completed_clock_records: Number(workforce.rows[0]?.completed_clock_records || 0),
-        employees_paid: Number(payroll.rows[0]?.employees_paid || 0),
         payroll_awaiting_approval: Number(payroll.rows[0]?.payroll_awaiting_approval || 0),
-        outstanding_employee_payment: Number(payroll.rows[0]?.outstanding_employee_payment || 0),
       },
       expenses: expenses.rows,
     });

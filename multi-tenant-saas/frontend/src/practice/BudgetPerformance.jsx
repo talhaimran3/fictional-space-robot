@@ -254,14 +254,9 @@ export default function BudgetPerformance() {
               value={summary.profit}
               detail="Income minus labour and other expenses"
             />
-            <Metric label="Employees paid" value={summary.employees_paid} />
             <Metric
               label="Payroll awaiting approval"
               value={summary.payroll_awaiting_approval}
-            />
-            <Metric
-              label="Outstanding employee payment"
-              value={summary.outstanding_employee_payment}
             />
           </div>
           <div className="bp-grid">

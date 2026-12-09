@@ -14,15 +14,6 @@ import "./PayrollManagement.css";
 
 const fmt = (value) =>
   Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const clock = (value) =>
-  value
-    ? new Date(value).toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "—";
-const dateLabel = (value) =>
-  value ? new Date(value).toLocaleDateString() : "—";
 const todayMonth = () => new Date().toISOString().slice(0, 7);
 const previousMonth = (value) => {
   const [year, month] = value.split("-").map(Number);
@@ -87,6 +78,8 @@ export default function PayrollManagement({
     tax_years: [],
   });
   const [selectedBonuses, setSelectedBonuses] = useState([]);
+  const [editingAdjustmentId, setEditingAdjustmentId] = useState("");
+  const [selectedBonusEdit, setSelectedBonusEdit] = useState(null);
   const [adjustment, setAdjustment] = useState({
     adjustment_type: "addition",
     category: "",
@@ -141,7 +134,7 @@ export default function PayrollManagement({
     const response = await apiClient.get(
       `/payroll/employee/${encodeURIComponent(selectedId)}/${month}`,
     );
-    setSavedPayroll(response.data.payroll);
+    setSavedPayroll(response.data.payroll || null);
     const snapshot = response.data.payroll?.snapshot;
     setPreview(
       snapshot
@@ -149,7 +142,7 @@ export default function PayrollManagement({
         : response.data.preview,
     );
     setSelectedBonuses(
-      (response.data.preview?.bonuses || []).map((item) => item.bonus_id),
+      (response.data.preview?.bonuses || []).map((item) => String(item.bonus_id)),
     );
   }, [selectedId, month]);
 
@@ -187,6 +180,19 @@ export default function PayrollManagement({
     }
     setHourlyRate(String(preview.hourly_rate ?? ""));
   }, [preview]);
+
+  useEffect(() => {
+    setEditingAdjustmentId("");
+    setSelectedBonusEdit(null);
+    setAdjustment({
+      adjustment_type: "addition",
+      category: "",
+      amount: "",
+      reason: "",
+      notes: "",
+      is_taxable: true,
+    });
+  }, [selectedId, month]);
 
   const activeBonuses = useMemo(
     () => (config.bonuses || []).filter((bonus) => bonus.is_active),
@@ -250,96 +256,83 @@ export default function PayrollManagement({
     }
   };
 
-  const addAdjustment = async (event) => {
+  const resetAdjustment = () => {
+    setAdjustment({ adjustment_type: "addition", category: "", amount: "", reason: "", notes: "", is_taxable: true });
+    setEditingAdjustmentId("");
+  };
+
+  const saveAdjustment = async (event) => {
     event.preventDefault();
-    setBusy(true);
-    setError("");
-    setNotice("");
+    const wasEditing = Boolean(editingAdjustmentId);
+    setBusy(true); setError(""); setNotice("");
     try {
-      await apiClient.post(
-        `/payroll/employee/${selectedId}/${month}/adjustments`,
-        adjustment,
-      );
-      setAdjustment({
-        adjustment_type: "addition",
-        category: "",
-        amount: "",
-        reason: "",
-        notes: "",
-        is_taxable: true,
-      });
+      if (wasEditing) await apiClient.put(`/payroll/adjustments/${encodeURIComponent(editingAdjustmentId)}`, adjustment);
+      else await apiClient.post(`/payroll/employee/${encodeURIComponent(selectedId)}/${month}/adjustments`, adjustment);
+      resetAdjustment();
       await reloadCurrent();
-      setNotice("Payroll adjustment added.");
+      setNotice(wasEditing ? "Payroll adjustment updated." : "Payroll adjustment added.");
     } catch (requestError) {
-      setError(
-        requestError.response?.data?.error || "Unable to add adjustment.",
-      );
-    } finally {
-      setBusy(false);
-    }
+      setError(requestError.response?.data?.error || "Unable to save adjustment.");
+    } finally { setBusy(false); }
+  };
+
+  const editAdjustment = (item) => {
+    setAdjustment({ adjustment_type: item.adjustment_type, category: item.category, amount: String(item.amount), reason: item.reason, notes: item.notes || "", is_taxable: Boolean(item.is_taxable) });
+    setEditingAdjustmentId(item.id);
   };
 
   const removeAdjustment = async (id) => {
-    if (!window.confirm("Delete this adjustment?")) return;
-    setBusy(true);
-    setError("");
+    if (!window.confirm("Remove this monthly adjustment?")) return;
+    setBusy(true); setError(""); setNotice("");
     try {
-      await apiClient.delete(`/payroll/adjustments/${id}`);
+      await apiClient.delete(`/payroll/adjustments/${encodeURIComponent(id)}`);
+      if (editingAdjustmentId === id) resetAdjustment();
       await reloadCurrent();
-      setNotice("Adjustment deleted.");
+      setNotice("Adjustment removed from this month.");
     } catch (requestError) {
-      setError(
-        requestError.response?.data?.error || "Unable to delete adjustment.",
-      );
-    } finally {
-      setBusy(false);
-    }
+      setError(requestError.response?.data?.error || "Unable to remove adjustment.");
+    } finally { setBusy(false); }
+  };
+
+  const openEmployeeBonusEdit = (item) => setSelectedBonusEdit({ id: item.id, name: item.name, amount: String(item.amount) });
+
+  const saveEmployeeBonusAmount = async (event) => {
+    event.preventDefault();
+    const amount = Number(selectedBonusEdit?.amount);
+    if (!selectedBonusEdit || !Number.isFinite(amount) || amount < 0) { setError("Enter a valid non-negative bonus amount."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await apiClient.put(`/payroll/employee/${encodeURIComponent(selectedId)}/${month}/bonuses/${encodeURIComponent(selectedBonusEdit.id)}`, { amount });
+      setSelectedBonusEdit(null);
+      await reloadCurrent();
+      setNotice("Bonus amount updated for this employee and month.");
+    } catch (requestError) {
+      setError(requestError.response?.data?.error || "Unable to update this bonus.");
+    } finally { setBusy(false); }
+  };
+
+  const removeEmployeeBonus = async (selectionId) => {
+    if (!window.confirm("Remove this bonus from this employee monthly payroll?")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await apiClient.delete(`/payroll/employee/${encodeURIComponent(selectedId)}/${month}/bonuses/${encodeURIComponent(selectionId)}`);
+      await reloadCurrent();
+      setNotice("Bonus removed from this month payroll.");
+    } catch (requestError) {
+      setError(requestError.response?.data?.error || "Unable to remove this bonus.");
+    } finally { setBusy(false); }
   };
 
   const approvePayroll = async () => {
-    if (
-      !window.confirm(
-        "Approve and lock this employee's payroll for the selected month? Attendance will also be approved. This cannot be edited afterwards.",
-      )
-    )
-      return;
-    setBusy(true);
-    setError("");
-    setNotice("");
+    if (!window.confirm("Approve this employee payroll for the selected month? Completed attendance records will also be approved and this month calculation will be locked.")) return;
+    setBusy(true); setError(""); setNotice("");
     try {
       await apiClient.post(`/payroll/employee/${selectedId}/${month}/approve`);
       await reloadCurrent();
-      setNotice("Payroll approved and locked. Payment is now marked Unpaid.");
+      setNotice("Payroll approved and locked.");
     } catch (requestError) {
-      setError(
-        requestError.response?.data?.error || "Unable to approve payroll.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const markPaid = async () => {
-    if (
-      !savedPayroll?.id ||
-      !window.confirm(
-        "Confirm the full approved amount has been paid to this employee? Partial payments are not supported.",
-      )
-    )
-      return;
-    setBusy(true);
-    setError("");
-    try {
-      await apiClient.post(`/payroll/${savedPayroll.id}/mark-paid`);
-      await reloadCurrent();
-      setNotice("Payroll marked Paid in Full.");
-    } catch (requestError) {
-      setError(
-        requestError.response?.data?.error || "Unable to record payment.",
-      );
-    } finally {
-      setBusy(false);
-    }
+      setError(requestError.response?.data?.error || "Unable to approve payroll.");
+    } finally { setBusy(false); }
   };
 
   const openBonus = (bonus = null) => {
@@ -561,23 +554,7 @@ export default function PayrollManagement({
                     </span>
                     <span className="pm-employee-copy">
                       <strong>{employee.full_name}</strong>
-                      <small>
-                        {employee.payment_status
-                          ? employee.payment_status === "paid"
-                            ? "Paid in Full"
-                            : "Unpaid"
-                          : "Awaiting approval"}
-                      </small>
                     </span>
-                    <span
-                      className={
-                        employee.payment_status === "paid"
-                          ? "pm-status paid"
-                          : employee.payroll_id
-                            ? "pm-status unpaid"
-                            : "pm-status pending"
-                      }
-                    />
                   </button>
                 ))
               )}
@@ -587,7 +564,6 @@ export default function PayrollManagement({
           {embedded && preview && (
             <nav className="pm-desk-nav" aria-label="Payroll review sections">
               <span className="pm-desk-nav-label">REVIEW SECTIONS</span>
-              <a href="#pm-desk-attendance-details">Attendance</a>
               <a href="#pm-desk-wages">Hourly wage</a>
               <a href="#pm-desk-bonuses">Bonuses</a>
               <a href="#pm-desk-adjustments">Adjustments</a>
@@ -610,30 +586,17 @@ export default function PayrollManagement({
                       {preview.tax_year}
                     </p>
                   </div>
-                  {savedPayroll && (
-                    <span
-                      className={
-                        savedPayroll.payment_status === "paid"
-                          ? "pm-pill paid"
-                          : "pm-pill unpaid"
-                      }
-                    >
-                      {savedPayroll.payment_status === "paid"
-                        ? "Paid in Full"
-                        : "Unpaid"}
-                    </span>
-                  )}
                 </div>
                 {isLocked && (
                   <div className="pm-lock-note">
                     <CheckCircle2 size={16} /> Approved on{" "}
                     {new Date(savedPayroll.approved_at).toLocaleDateString()}.
-                    This payroll is locked; its saved snapshot is preserved.
+                    This month's payroll is locked; its saved snapshot is preserved.
                   </div>
                 )}
                 <div className="pm-payroll-grid">
                   <article className="pm-card" id="pm-desk-wages">
-                    <h4>Attendance &amp; rate</h4>
+                    <h4>Hours &amp; hourly rate</h4>
                     {line(
                       "Approved / reviewable shifts",
                       preview.completed_shifts,
@@ -682,10 +645,6 @@ export default function PayrollManagement({
                       "Current month earned wages",
                       preview.current_month_wages,
                     )}
-                    {line(
-                      "Previous outstanding wages",
-                      preview.previous_outstanding_wages,
-                    )}
                     {line("Bonuses", preview.bonuses_total)}
                     {line("Other additions", preview.additions_total)}
                     {line("Gross earnings", preview.gross_earnings, true)}
@@ -724,122 +683,43 @@ export default function PayrollManagement({
                   </div>
                 )}
 
-                <div
-                  className="pm-card pm-attendance-card"
-                  id="pm-desk-attendance-details"
-                >
-                  <h4>Attendance review</h4>
-                  <p>
-                    Check every scheduled shift and manual attendance record
-                    before approving payroll.
-                  </p>
-                  <div className="pm-attendance-scroll">
-                    <table className="pm-attendance-table">
-                      <thead>
-                        <tr>
-                          <th>Date / record</th>
-                          <th>Clock in</th>
-                          <th>Clock out</th>
-                          <th>Hours</th>
-                          <th>Status</th>
-                          <th>Notes</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(preview.attendance_records || []).map((record) => (
-                          <tr key={record.id}>
-                            <td>
-                              <strong>{dateLabel(record.date)}</strong>
-                              <small>
-                                {record.type} · {record.label}
-                              </small>
-                            </td>
-                            <td>{clock(record.clock_in_at)}</td>
-                            <td>{clock(record.clock_out_at)}</td>
-                            <td>
-                              {record.worked_hours == null
-                                ? "—"
-                                : fmt(record.worked_hours)}
-                            </td>
-                            <td>
-                              <span
-                                className={`pm-attendance-status ${record.status}`}
-                              >
-                                {record.status.replaceAll("_", " ")}
-                              </span>
-                            </td>
-                            <td>{record.notes || "—"}</td>
-                          </tr>
-                        ))}
-                        {!(preview.attendance_records || []).length && (
-                          <tr>
-                            <td colSpan="6">
-                              No attendance records for this employee in this
-                              month.
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <div
-                  className="pm-card pm-editor-card"
-                  id="pm-desk-bonuses"
-                >
-                  <div className="pm-card-title">
-                    <div>
-                      <h4>Bonuses</h4>
-                      <p>
-                        Choose from the shared bonus catalogue. Amounts are
-                        filled automatically.
-                      </p>
-                    </div>
-                  </div>
+                <div className="pm-card pm-editor-card" id="pm-desk-bonuses">
+                  <div className="pm-card-title"><div>
+                    <h4>Bonuses for this month</h4>
+                    <p>Select from the shared catalogue, then save the selection. The amount can be adjusted for this employee and month only.</p>
+                  </div></div>
                   {activeBonuses.length ? (
                     <div className="pm-check-list">
-                      {activeBonuses.map((bonus) => (
-                        <label key={bonus.id}>
-                          <input
-                            type="checkbox"
-                            disabled={isLocked}
-                            checked={selectedBonuses.includes(bonus.id)}
-                            onChange={(event) =>
-                              setSelectedBonuses((current) =>
-                                event.target.checked
-                                  ? [...current, bonus.id]
-                                  : current.filter((id) => id !== bonus.id),
-                              )
-                            }
-                          />
-                          <span>
-                            <strong>{bonus.name}</strong>
-                            <small>
-                              {bonus.category} · {fmt(bonus.amount)} ·{" "}
-                              {bonus.is_taxable ? "Taxable" : "Non-taxable"}
-                            </small>
-                          </span>
-                        </label>
+                      {activeBonuses.map((bonus) => {
+                        const bonusId = String(bonus.id);
+                        return (
+                          <label key={bonusId}>
+                            <input type="checkbox" disabled={isLocked || busy} checked={selectedBonuses.includes(bonusId)}
+                              onChange={(event) => setSelectedBonuses((current) => event.target.checked ? (current.includes(bonusId) ? current : [...current, bonusId]) : current.filter((id) => id !== bonusId))}
+                            />
+                            <span><strong>{bonus.name}</strong><small>{bonus.category} · {fmt(bonus.amount)} · {bonus.is_taxable ? "Taxable" : "Non-taxable"}</small></span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  ) : <p className="bp-muted">No active shared bonuses configured.</p>}
+                  {!isLocked && <button type="button" className="pm-secondary-button" disabled={busy} onClick={saveBonusSelection}>Save selected bonuses</button>}
+                  {(preview.bonuses || []).length > 0 && (
+                    <div className="pm-adjustment-list pm-selected-bonuses">
+                      <strong className="pm-selected-bonus-heading">Applied to this month payroll</strong>
+                      {preview.bonuses.map((item) => (
+                        <div key={item.id}>
+                          <span><strong>{item.name}</strong><small>{item.is_taxable ? "Taxable" : "Non-taxable"} · {month}</small></span>
+                          <strong>{fmt(item.amount)}</strong>
+                          {!isLocked && <>
+                            <button type="button" className="pm-icon-button" onClick={() => openEmployeeBonusEdit(item)} aria-label="Edit bonus amount" disabled={busy}><Pencil size={14} /></button>
+                            <button type="button" className="pm-icon-button danger" onClick={() => removeEmployeeBonus(item.id)} aria-label="Remove bonus" disabled={busy}><Trash2 size={14} /></button>
+                          </>}
+                        </div>
                       ))}
                     </div>
-                  ) : (
-                    <p className="bp-muted">
-                      No active shared bonuses configured.
-                    </p>
-                  )}
-                  {!isLocked && (
-                    <button
-                      type="button"
-                      className="pm-secondary-button"
-                      disabled={busy}
-                      onClick={saveBonusSelection}
-                    >
-                      Save selected bonuses
-                    </button>
                   )}
                 </div>
-
                 <div
                   className="pm-card pm-editor-card"
                   id="pm-desk-adjustments"
@@ -852,7 +732,7 @@ export default function PayrollManagement({
                   {!isLocked && (
                     <form
                       className="pm-adjustment-form"
-                      onSubmit={addAdjustment}
+                      onSubmit={saveAdjustment}
                     >
                       <label>
                         Type
@@ -944,8 +824,9 @@ export default function PayrollManagement({
                         </label>
                       )}
                       <button type="submit" disabled={busy}>
-                        Add entry
+                        {busy ? "Saving…" : editingAdjustmentId ? "Save changes" : "Add entry"}
                       </button>
+                      {editingAdjustmentId && <button type="button" className="pm-secondary-button" onClick={resetAdjustment} disabled={busy}>Cancel edit</button>}
                     </form>
                   )}
                   <div className="pm-adjustment-list">
@@ -960,16 +841,10 @@ export default function PayrollManagement({
                           </small>
                         </span>
                         <strong>{fmt(item.amount)}</strong>
-                        {!isLocked && (
-                          <button
-                            type="button"
-                            className="pm-icon-button danger"
-                            onClick={() => removeAdjustment(item.id)}
-                            aria-label="Delete adjustment"
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        )}
+                        {!isLocked && <>
+                          <button type="button" className="pm-icon-button" onClick={() => editAdjustment(item)} aria-label="Edit adjustment" disabled={busy}><Pencil size={14} /></button>
+                          <button type="button" className="pm-icon-button danger" onClick={() => removeAdjustment(item.id)} aria-label="Remove adjustment" disabled={busy}><Trash2 size={14} /></button>
+                        </>}
                       </div>
                     ))}
                   </div>
@@ -977,46 +852,11 @@ export default function PayrollManagement({
 
                 <footer className="pm-approval-footer" id="pm-desk-approval">
                   {savedPayroll ? (
-                    <>
-                      <div>
-                        <strong>
-                          Approved payroll: {fmt(savedPayroll.final_take_home)}
-                        </strong>
-                        <small>
-                          {savedPayroll.payment_status === "paid"
-                            ? "Payment recorded in full."
-                            : `Outstanding balance: ${fmt(savedPayroll.outstanding_balance)}`}
-                        </small>
-                      </div>
-                      {savedPayroll.payment_status === "unpaid" && (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={markPaid}
-                        >
-                          Mark Paid in Full
-                        </button>
-                      )}
-                    </>
+                    <div><strong>Payroll approved</strong><small>Approved on {savedPayroll.approved_at ? new Date(savedPayroll.approved_at).toLocaleDateString() : "this month"}. This month calculation is locked.</small></div>
                   ) : (
                     <>
-                      <div>
-                        <strong>Ready for approval?</strong>
-                        <small>
-                          {monthHasEnded
-                            ? "Approval will approve completed attendance and lock this calculation."
-                            : "Approval becomes available after the month has ended."}
-                        </small>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={
-                          busy || !monthHasEnded || !preview.can_approve
-                        }
-                        onClick={approvePayroll}
-                      >
-                        Approve Payroll
-                      </button>
+                      <div><strong>Ready for approval?</strong><small>{monthHasEnded ? "Approving will approve completed attendance and lock this month calculation." : "Approval becomes available after the month has ended."}</small></div>
+                      <button type="button" disabled={busy || !monthHasEnded || !preview.can_approve} onClick={approvePayroll}>{busy ? "Approving…" : "Approve"}</button>
                     </>
                   )}
                 </footer>
@@ -1027,17 +867,9 @@ export default function PayrollManagement({
             <aside className="pm-desk-summary" aria-label="Live payroll summary">
               <div className="pm-desk-summary-heading">
                 <span>PAYROLL SUMMARY</span>
-                <strong>
-                  {savedPayroll
-                    ? savedPayroll.payment_status === "paid"
-                      ? "Paid in full"
-                      : "Approved · unpaid"
-                    : "Pending approval"}
-                </strong>
               </div>
               <div className="pm-desk-summary-lines">
                 {line("Current month wages", preview.current_month_wages)}
-                {line("Outstanding wages", preview.previous_outstanding_wages)}
                 {line("Bonuses", preview.bonuses_total)}
                 {line("Other additions", preview.additions_total)}
                 {line("Gross earnings", preview.gross_earnings, true)}
@@ -1057,11 +889,7 @@ export default function PayrollManagement({
                   <span>Resolve the items listed in the review before approval.</span>
                 </div>
               )}
-              <p className="pm-desk-summary-note">
-                {savedPayroll
-                  ? "Outstanding balance: " + fmt(savedPayroll.outstanding_balance)
-                  : "This summary updates when payroll inputs are saved."}
-              </p>
+              <p className="pm-desk-summary-note">This summary reflects the selected month payroll entries.</p>
             </aside>
           )}
         </div>
@@ -1260,6 +1088,16 @@ export default function PayrollManagement({
         </Modal>
       )}
 
+      {selectedBonusEdit && (
+        <Modal title={`Edit ${selectedBonusEdit.name} for ${month}`} onClose={() => setSelectedBonusEdit(null)}>
+          <form className="pm-modal-form" onSubmit={saveEmployeeBonusAmount}>
+            <label>Bonus amount for this employee and month
+              <input required type="number" min="0" step="0.01" value={selectedBonusEdit.amount} onChange={(event) => setSelectedBonusEdit({ ...selectedBonusEdit, amount: event.target.value })} />
+            </label>
+            <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save amount"}</button>
+          </form>
+        </Modal>
+      )}
       {taxModal && (
         <Modal
           title="Tax slab configuration"

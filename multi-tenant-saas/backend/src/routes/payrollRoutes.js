@@ -6,8 +6,10 @@ import {
   deletePayrollAdjustment,
   getEmployeePayrollPreview,
   getPayrollEmployees,
-  markEmployeePayrollPaid,
   savePayrollAdjustment,
+  updatePayrollAdjustment,
+  updatePayrollBonusSelection,
+  deletePayrollBonusSelection,
   savePayrollBonuses,
 } from "../controllers/payrollController.js";
 
@@ -17,7 +19,9 @@ router.get("/employees", getPayrollEmployees);
 router.get("/employee/:employeeId/:month", getEmployeePayrollPreview);
 router.post("/employee/:employeeId/:month/adjustments", savePayrollAdjustment);
 router.delete("/adjustments/:adjustmentId", deletePayrollAdjustment);
+router.put("/adjustments/:adjustmentId", updatePayrollAdjustment);
 router.put("/employee/:employeeId/:month/bonuses", savePayrollBonuses);
+router.put("/employee/:employeeId/:month/bonuses/:selectionId", updatePayrollBonusSelection);
+router.delete("/employee/:employeeId/:month/bonuses/:selectionId", deletePayrollBonusSelection);
 router.post("/employee/:employeeId/:month/approve", approveEmployeePayroll);
-router.post("/:payrollId/mark-paid", markEmployeePayrollPaid);
 export default router;
