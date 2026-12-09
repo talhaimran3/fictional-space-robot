@@ -24,11 +24,15 @@ const getTransporter = () => {
   });
 };
 
-// Keep the default transporter export for any existing direct transporter imports.
-const transporter = getTransporter();
+// Create the transporter only when an email is sent. This keeps the API
+// available when optional email credentials have not yet been configured.
+const transporter = {
+  sendMail: (...args) => getTransporter().sendMail(...args),
+  verify: (...args) => getTransporter().verify(...args),
+};
+
 export default transporter;
 
-// Preserve the named sendEmail interface used by the application's email workflows.
 export const sendEmail = async ({ to, subject, html, text }) => {
   if (!to || (Array.isArray(to) && to.length === 0)) {
     throw new Error("At least one email recipient is required.");
@@ -39,7 +43,7 @@ export const sendEmail = async ({ to, subject, html, text }) => {
   }
 
   try {
-    const result = await transporter.sendMail({
+    const result = await getTransporter().sendMail({
       from: process.env.EMAIL_FROM || process.env.GMAIL_USER,
       to,
       subject,
