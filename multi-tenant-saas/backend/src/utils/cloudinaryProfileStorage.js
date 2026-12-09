@@ -33,7 +33,6 @@ export const uploadCloudinaryProfileImage = async (buffer, contentType, userId) 
   form.append("file", new Blob([buffer], { type: contentType }), "profile-image");
   form.append("timestamp", String(timestamp));
   form.append("public_id", publicId);
-  form.append("folder", "shiftpulse/profiles");
   form.append("api_key", apiKey);
   return cloudinaryRequest("upload", form);
 };
