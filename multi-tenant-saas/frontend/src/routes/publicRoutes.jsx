@@ -1,6 +1,7 @@
 // src/routes/publicRoutes.jsx
-import { Route, Outlet } from "react-router-dom";
+import { Route, Outlet, useLocation } from "react-router-dom";
 import LandingPage from "../components/LandingPage";
+import MobileWelcome from "../components/MobileWelcome";
 import PricingPage from "../components/PricingPage";
 import FeaturesPage from "../components/FeaturesPage";
 import Login from "../auth/login";
@@ -9,19 +10,36 @@ import ForgotPassword from "../auth/ForgotPassword";
 import PublicNavbar from "../components/PublicNavbar";
 import Footer from "../components/Footer";
 
+export const PublicLayout = () => {
+  const location = useLocation();
+  const isHome = location.pathname === "/";
 
-export const PublicLayout = () => <><PublicNavbar/><Outlet/><Footer/></>;
+  return (
+    <div className={isHome ? "public-layout public-layout--home" : "public-layout"}>
+      <PublicNavbar />
+      <Outlet />
+      <Footer />
+    </div>
+  );
+};
 
 export const publicRoutes = (
   <>
-    <Route element={<PublicLayout/>}>
-      <Route path="/" element={<LandingPage/>}/>
-      <Route path="/pricing" element={<PricingPage/>}/>
-      <Route path="/features" element={<FeaturesPage/>}/>
-      <Route path="/login" element={<Login/>}/>
-      <Route path="/register" element={<Register/>}/>
-      <Route path="/forgot-password" element={<ForgotPassword/>}/>
+    <Route element={<PublicLayout />}>
+      <Route
+        path="/"
+        element={
+          <>
+            <LandingPage />
+            <MobileWelcome />
+          </>
+        }
+      />
+      <Route path="/pricing" element={<PricingPage />} />
+      <Route path="/features" element={<FeaturesPage />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
     </Route>
-
   </>
 );
