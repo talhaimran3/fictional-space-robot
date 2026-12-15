@@ -8,7 +8,7 @@
 
 git add .
 git  commit -m "did few edits"
-git push origin main3
+git push origin mobile-app
 
 unset GITHUB_TOKEN
 unset GH_TOKEN
