@@ -13,9 +13,15 @@ import Footer from "../components/Footer";
 export const PublicLayout = () => {
   const location = useLocation();
   const isHome = location.pathname === "/";
+  const isAuth = location.pathname === "/login" || location.pathname === "/register";
+  const layoutClass = isHome
+    ? "public-layout public-layout--home"
+    : isAuth
+      ? "public-layout public-layout--auth"
+      : "public-layout";
 
   return (
-    <div className={isHome ? "public-layout public-layout--home" : "public-layout"}>
+    <div className={layoutClass}>
       <PublicNavbar />
       <Outlet />
       <Footer />
