@@ -4,7 +4,7 @@ import { ArrowRight, CalendarDays, Check, Moon, Sun, Users } from "lucide-react"
 import "./MobileWelcome.css";
 
 export default function MobileWelcome() {
-  const [theme, setTheme] = React.useState("light");
+  const [theme, setTheme] = React.useState(() => localStorage.getItem("shiftpulse-theme") || "light");
   const isDark = theme === "dark";
 
   return (
@@ -19,7 +19,11 @@ export default function MobileWelcome() {
           <button
             type="button"
             className="sp-mobile-theme-toggle"
-            onClick={() => setTheme(isDark ? "light" : "dark")}
+            onClick={() => {
+              const nextTheme = isDark ? "light" : "dark";
+              localStorage.setItem("shiftpulse-theme", nextTheme);
+              setTheme(nextTheme);
+            }}
             aria-label={isDark ? "Switch to light preview" : "Switch to dark preview"}
             title={isDark ? "Switch to light preview" : "Switch to dark preview"}
           >
