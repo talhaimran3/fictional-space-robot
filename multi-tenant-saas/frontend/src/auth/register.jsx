@@ -9,14 +9,12 @@ import {
   ArrowRight,
   AlertCircle,
   CheckCircle2,
-  Moon,
-  Sun,
 } from "lucide-react";
 import apiClient from "../api/client.js";
 import "./AuthStyles.css";
 
 export default function Register() {
-  const [theme, setTheme] = useState("light");
+  const [theme] = useState(() => localStorage.getItem("shiftpulse-theme") || "light");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -87,15 +85,6 @@ export default function Register() {
             <span className="sp-auth-logo-mark">S</span>
             <span>ShiftPulse</span>
           </Link>
-          <button
-            type="button"
-            className="sp-auth-theme-toggle"
-            onClick={() => setTheme((current) => current === "light" ? "dark" : "light")}
-            aria-label={theme === "light" ? "Switch to dark preview" : "Switch to light preview"}
-          >
-            {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
-            <span>{theme === "light" ? "Dark preview" : "Light preview"}</span>
-          </button>
           <div className="sp-auth-brand-copy">
             <h1>Create your workspace</h1>
             <p>
