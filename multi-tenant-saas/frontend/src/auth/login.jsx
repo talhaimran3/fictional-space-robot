@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Moon, Sun } from "lucide-react";
 import { useAuth } from "../context/authContext";
 import "./AuthStyles.css";
 
 export default function Login() {
+  const [theme, setTheme] = useState("light");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -32,7 +33,7 @@ export default function Login() {
   };
 
   return (
-    <div className="sp-auth sp-auth--login">
+    <div className="sp-auth sp-auth--login" data-theme={theme}>
       <div className="sp-auth-shell">
         {/* Brand panel */}
         <aside className="sp-auth-brand" aria-hidden="false">
@@ -40,6 +41,15 @@ export default function Login() {
             <span className="sp-auth-logo-mark">S</span>
             <span>ShiftPulse</span>
           </Link>
+          <button
+            type="button"
+            className="sp-auth-theme-toggle"
+            onClick={() => setTheme((current) => current === "light" ? "dark" : "light")}
+            aria-label={theme === "light" ? "Switch to dark preview" : "Switch to light preview"}
+          >
+            {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
+            <span>{theme === "light" ? "Dark preview" : "Light preview"}</span>
+          </button>
           <div className="sp-auth-brand-copy">
             <h1>Welcome back</h1>
             <p>
