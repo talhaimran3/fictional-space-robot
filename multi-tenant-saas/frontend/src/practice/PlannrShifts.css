@@ -1766,3 +1766,27 @@
     padding-left: 4px;
   }
 }
+
+
+/* Shift time row and note indicator */
+.pln-shifts__event-time-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+}
+.pln-shifts__event-time-row strong {
+  min-width: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pln-shifts__event-note {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  color: currentColor;
+  opacity: 0.85;
+}
