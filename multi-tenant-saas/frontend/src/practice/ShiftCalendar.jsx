@@ -31,15 +31,18 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
   const suppressClick = useRef(false);
   const label = `${formatTime(shift.start_time)}–${formatTime(shift.end_time)} ${shift.name || "Scheduled Shift"}`;
   const employee = shift.employee_name || "Unassigned";
+  const supportsNativeDrag =
+    typeof window === "undefined" ||
+    !window.matchMedia("(pointer: coarse)").matches;
   const hasNotes = Boolean(String(shift.notes || "").trim());
 
   return (
     <button
       type="button"
-      className={`pln-shifts__event pln-shifts__event--${statusClass(shift.status)}`}
+      className={`pln-shifts__event pln-shifts__event--${statusClass(shift.status)} ${canManage ? "pln-shifts__event--movable" : ""}`}
       title={`${employee} · ${label} · ${shift.status}`}
       disabled={!canManage}
-      draggable={canManage}
+      draggable={canManage && supportsNativeDrag}
       onClick={(event) => {
         if (suppressClick.current) {
           suppressClick.current = false;
