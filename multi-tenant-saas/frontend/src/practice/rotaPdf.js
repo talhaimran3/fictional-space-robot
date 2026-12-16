@@ -189,7 +189,8 @@ export const printRotaPreview = async ({
       .map(({ dates: pageDates, rows: pageRows }, pageIndex) => {
         const headerCells = pageDates
           .map(
-            (date) => `<th><span class="day-name">${escapeHtml(formatDay(date))}</span><span class="day-hours">${escapeHtml(formatAllocatedHours(dailyHours[dayKey(date)] || 0))} allocated</span></th>`,
+            (date) =>
+              `<th><span class="day-name">${escapeHtml(formatDay(date))}</span><span class="day-hours">${escapeHtml(formatAllocatedHours(dailyHours[dayKey(date)] || 0))} allocated</span></th>`,
           )
           .join("");
 
@@ -205,10 +206,7 @@ export const printRotaPreview = async ({
             const rowHours = row.isUnassigned
               ? periodShifts
                   .filter((shift) => !shift.employee_id)
-                  .reduce(
-                    (sum, shift) => sum + getShiftDurationHours(shift),
-                    0,
-                  )
+                  .reduce((sum, shift) => sum + getShiftDurationHours(shift), 0)
               : employeeHours[row.id] || 0;
 
             return `<tr class="${rowIndex % 2 ? "alternate" : ""}"><td class="staff"><strong>${escapeHtml(row.name)}</strong><span>${escapeHtml(row.role || (row.isUnassigned ? "Needs an assignee" : "Team member"))}</span></td>${cells}<td class="total">${escapeHtml(formatAllocatedHours(rowHours))}</td></tr>`;

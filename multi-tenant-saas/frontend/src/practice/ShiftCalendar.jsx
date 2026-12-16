@@ -46,7 +46,7 @@ function ShiftEvent({ shift, canManage, onSelectShift }) {
         )}
       </div>
       <span>{shift.name || "Scheduled Shift"}</span>
-      <small>{employee}</small>
+      {/* <small>{employee}</small> */}
     </button>
   );
 }
