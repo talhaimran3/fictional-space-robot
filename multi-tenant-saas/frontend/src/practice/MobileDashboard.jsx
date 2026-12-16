@@ -33,13 +33,15 @@ export default function MobileDashboard() {
   useEffect(() => { load(); }, []);
 
   const shiftSelection = useMemo(() => {
-    const todayKey = dateKey(new Date());
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startOfTomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const valid = records
       .filter((shift) => !["cancelled", "no-show", "no_show"].includes(String(shift.status || "").toLowerCase()))
       .sort((a,b) => new Date(a.start_time)-new Date(b.start_time));
-    const today = valid.filter((shift) => dateKey(shift.start_time) === todayKey);
+    const today = valid.filter((shift) => new Date(shift.start_time) < startOfTomorrow && new Date(shift.end_time) > startOfToday);
     if (today.length) return { kind: "today", shifts: today };
-    const upcoming = valid.find((shift) => dateKey(shift.start_time) > todayKey);
+    const upcoming = valid.find((shift) => new Date(shift.start_time) >= startOfTomorrow);
     return upcoming ? { kind: "upcoming", shifts: [upcoming] } : { kind: "none", shifts: [] };
   }, [records]);
 
