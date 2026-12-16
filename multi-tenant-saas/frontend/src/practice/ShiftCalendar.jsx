@@ -55,7 +55,11 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
       disabled={!canManage}
       draggable={canManage && supportsNativeDrag}
       onClick={(event) => {
-        if (Date.now() < suppressClickUntil.current) {
+        if (
+          Date.now() < suppressRotaCellClickUntil ||
+          Date.now() < suppressClickUntil.current
+        ) {
+          suppressRotaCellClickUntil = 0;
           suppressClickUntil.current = 0;
           return;
         }
