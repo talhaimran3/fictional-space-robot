@@ -33,6 +33,7 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
   const employee = shift.employee_name || "Unassigned";
   const supportsNativeDrag =
     typeof window === "undefined" ||
+    typeof window.matchMedia !== "function" ||
     !window.matchMedia("(pointer: coarse)").matches;
   const hasNotes = Boolean(String(shift.notes || "").trim());
 
