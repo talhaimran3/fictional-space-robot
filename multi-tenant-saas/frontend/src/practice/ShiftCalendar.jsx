@@ -33,7 +33,7 @@ function ShiftEvent({ shift, canManage, onSelectShift }) {
       className={`pln-shifts__event pln-shifts__event--${statusClass(shift.status)}`}
       title={`${employee} · ${label} · ${shift.status}`}
       disabled={!canManage}
-      onClick={() => onSelectShift?.(shift)}
+      onClick={(event) => onSelectShift?.(shift, event.currentTarget)}
     >
       <strong>{formatTime(shift.start_time)}–{formatTime(shift.end_time)}</strong>
       <span>{shift.name || "Scheduled Shift"}</span>
@@ -189,10 +189,11 @@ export default function ShiftCalendar({
                       <button
                         type="button"
                         className="pln-shifts__add-slot"
-                        onClick={() =>
+                        onClick={(event) =>
                           onAddShift?.({
                             date,
                             employeeId: employee.id === "__unassigned__" ? "" : employee.id,
+                            anchorElement: event.currentTarget,
                           })
                         }
                       >
