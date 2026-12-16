@@ -2251,6 +2251,7 @@
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: none;
 }
 .pln-shifts__event[draggable="true"]:active {
   cursor: grabbing;
@@ -2262,6 +2263,5 @@
 @media (max-width: 720px) {
   .pln-shifts__event[draggable="true"] {
     -webkit-touch-callout: none;
-    touch-action: none;
   }
 }
