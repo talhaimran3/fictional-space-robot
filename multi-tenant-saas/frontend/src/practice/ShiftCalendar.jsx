@@ -24,11 +24,17 @@ const formatTime = (value) =>
 const statusClass = (status = "scheduled") =>
   String(status).toLowerCase().replace(/[^a-z0-9-]/g, "-");
 
+const clearDropHighlights = () => {
+  document
+    .querySelectorAll(".pln-shifts__week-cell.is-drop-target")
+    .forEach((cell) => cell.classList.remove("is-drop-target"));
+};
+
 function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
   const holdTimer = useRef(null);
   const longPressActive = useRef(false);
   const touchStart = useRef(null);
-  const suppressClick = useRef(false);
+  const suppressClickUntil = useRef(0);
   const label = `${formatTime(shift.start_time)}–${formatTime(shift.end_time)} ${shift.name || "Scheduled Shift"}`;
   const employee = shift.employee_name || "Unassigned";
   const supportsNativeDrag =
@@ -45,16 +51,20 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
       disabled={!canManage}
       draggable={canManage && supportsNativeDrag}
       onClick={(event) => {
-        if (suppressClick.current) {
-          suppressClick.current = false;
+        if (Date.now() < suppressClickUntil.current) {
+          suppressClickUntil.current = 0;
           return;
         }
         onSelectShift?.(shift, event.currentTarget);
       }}
       onDragStart={(event) => {
-        suppressClick.current = true;
         event.dataTransfer.setData("text/plain", String(shift.id));
+        event.dataTransfer.setData("application/x-shift-date", dayKey(shift.start_time));
         event.dataTransfer.effectAllowed = "move";
+      }}
+      onDragEnd={() => {
+        suppressClickUntil.current = Date.now() + 500;
+        clearDropHighlights();
       }}
       onTouchStart={(event) => {
         if (!canManage) return;
@@ -66,29 +76,54 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
         }, 450);
       }}
       onTouchMove={(event) => {
-        if (longPressActive.current || !touchStart.current) return;
         const touch = event.touches[0];
-        const movedX = Math.abs(touch.clientX - touchStart.current.x);
-        const movedY = Math.abs(touch.clientY - touchStart.current.y);
-        if (movedX > 12 || movedY > 12) {
-          window.clearTimeout(holdTimer.current);
+        if (!touchStart.current || !touch) return;
+
+        if (!longPressActive.current) {
+          const movedX = Math.abs(touch.clientX - touchStart.current.x);
+          const movedY = Math.abs(touch.clientY - touchStart.current.y);
+          if (movedX > 12 || movedY > 12) {
+            window.clearTimeout(holdTimer.current);
+          }
+          return;
+        }
+
+        const target = document.elementFromPoint(touch.clientX, touch.clientY);
+        const cell = target?.closest("[data-employee-id][data-date-key]");
+        clearDropHighlights();
+
+        if (
+          cell &&
+          cell.dataset.dateKey === dayKey(shift.start_time) &&
+          String(cell.dataset.employeeId || "") !== String(shift.employee_id || "")
+        ) {
+          cell.classList.add("is-drop-target");
         }
       }}
       onTouchEnd={(event) => {
         window.clearTimeout(holdTimer.current);
         touchStart.current = null;
         if (!longPressActive.current) return;
-        suppressClick.current = true;
+
+        suppressClickUntil.current = Date.now() + 700;
         const touch = event.changedTouches[0];
-        const target = document.elementFromPoint(touch.clientX, touch.clientY);
+        const target = touch
+          ? document.elementFromPoint(touch.clientX, touch.clientY)
+          : null;
         const cell = target?.closest("[data-employee-id][data-date-key]");
-        if (cell) onMoveShift?.(shift, cell.dataset.employeeId, cell.dataset.dateKey);
+
+        if (cell && cell.dataset.dateKey === dayKey(shift.start_time)) {
+          onMoveShift?.(shift, cell.dataset.employeeId, cell.dataset.dateKey);
+        }
+
+        clearDropHighlights();
         longPressActive.current = false;
       }}
       onTouchCancel={() => {
         window.clearTimeout(holdTimer.current);
         touchStart.current = null;
         longPressActive.current = false;
+        clearDropHighlights();
       }}
     >
       <div className="pln-shifts__event-time-row">
@@ -241,12 +276,13 @@ export default function ShiftCalendar({
 
                 return (
                   <div
-                    className="pln-shifts__week-cell"
+                    className={`pln-shifts__week-cell ${canManage ? "is-addable" : ""}`}
                     key={`${employee.id}-${dateKey}`}
                     data-employee-id={employee.id === "__unassigned__" ? "" : employee.id}
                     data-date-key={dateKey}
+                    aria-label={canManage ? `Add shift for ${employee.full_name || employee.name || "Unassigned"} on ${dateKey}` : undefined}
                     onClick={(event) => {
-                      if (!canManage || cellShifts.length > 0) return;
+                      if (!canManage || event.target.closest(".pln-shifts__event")) return;
                       onAddShift?.({
                         date,
                         employeeId: employee.id === "__unassigned__" ? "" : employee.id,
@@ -256,15 +292,31 @@ export default function ShiftCalendar({
                     onDragOver={(event) => {
                       if (!canManage) return;
                       event.preventDefault();
+                      event.dataTransfer.dropEffect = "move";
                       event.currentTarget.classList.add("is-drop-target");
                     }}
-                    onDragLeave={(event) => event.currentTarget.classList.remove("is-drop-target")}
+                    onDragLeave={(event) => {
+                      if (event.currentTarget.contains(event.relatedTarget)) return;
+                      event.currentTarget.classList.remove("is-drop-target");
+                    }}
                     onDrop={(event) => {
                       event.preventDefault();
                       event.currentTarget.classList.remove("is-drop-target");
+
+                      const sourceDate = event.dataTransfer.getData("application/x-shift-date");
+                      if (sourceDate && sourceDate !== dateKey) return;
+
                       const id = event.dataTransfer.getData("text/plain");
-                      const draggedShift = periodShifts.find((item) => String(item.id) === id);
-                      if (draggedShift) onMoveShift?.(draggedShift, employee.id === "__unassigned__" ? "" : employee.id, dateKey);
+                      const draggedShift = periodShifts.find(
+                        (item) => String(item.id) === id
+                      );
+                      if (draggedShift && dayKey(draggedShift.start_time) === dateKey) {
+                        onMoveShift?.(
+                          draggedShift,
+                          employee.id === "__unassigned__" ? "" : employee.id,
+                          dateKey
+                        );
+                      }
                     }}
                   >
                     {cellShifts.map((shift) => (
