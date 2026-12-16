@@ -27,6 +27,7 @@ const statusClass = (status = "scheduled") =>
 function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
   const holdTimer = useRef(null);
   const longPressActive = useRef(false);
+  const touchStart = useRef(null);
   const suppressClick = useRef(false);
   const label = `${formatTime(shift.start_time)}–${formatTime(shift.end_time)} ${shift.name || "Scheduled Shift"}`;
   const employee = shift.employee_name || "Unassigned";
@@ -51,20 +52,27 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
         event.dataTransfer.setData("text/plain", String(shift.id));
         event.dataTransfer.effectAllowed = "move";
       }}
-      onTouchStart={() => {
+      onTouchStart={(event) => {
         if (!canManage) return;
+        const touch = event.touches[0];
+        touchStart.current = { x: touch.clientX, y: touch.clientY };
         longPressActive.current = false;
         holdTimer.current = window.setTimeout(() => {
           longPressActive.current = true;
         }, 450);
       }}
-      onTouchMove={() => {
-        if (!longPressActive.current) {
+      onTouchMove={(event) => {
+        if (longPressActive.current || !touchStart.current) return;
+        const touch = event.touches[0];
+        const movedX = Math.abs(touch.clientX - touchStart.current.x);
+        const movedY = Math.abs(touch.clientY - touchStart.current.y);
+        if (movedX > 12 || movedY > 12) {
           window.clearTimeout(holdTimer.current);
         }
       }}
       onTouchEnd={(event) => {
         window.clearTimeout(holdTimer.current);
+        touchStart.current = null;
         if (!longPressActive.current) return;
         suppressClick.current = true;
         const touch = event.changedTouches[0];
@@ -75,6 +83,7 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
       }}
       onTouchCancel={() => {
         window.clearTimeout(holdTimer.current);
+        touchStart.current = null;
         longPressActive.current = false;
       }}
     >
@@ -232,6 +241,14 @@ export default function ShiftCalendar({
                     key={`${employee.id}-${dateKey}`}
                     data-employee-id={employee.id === "__unassigned__" ? "" : employee.id}
                     data-date-key={dateKey}
+                    onClick={(event) => {
+                      if (!canManage || cellShifts.length > 0) return;
+                      onAddShift?.({
+                        date,
+                        employeeId: employee.id === "__unassigned__" ? "" : employee.id,
+                        anchorElement: event.currentTarget,
+                      });
+                    }}
                     onDragOver={(event) => {
                       if (!canManage) return;
                       event.preventDefault();
@@ -255,8 +272,10 @@ export default function ShiftCalendar({
                         onMoveShift={onMoveShift}
                       />
                     ))}
-                    {cellShifts.length === 0 && !canManage && (
-                      <span className="pln-shifts__empty-slot">—</span>
+                    {cellShifts.length === 0 && (
+                      <span className="pln-shifts__empty-slot" aria-hidden="true">
+                        {canManage ? "" : "—"}
+                      </span>
                     )}
                   </div>
                 );
