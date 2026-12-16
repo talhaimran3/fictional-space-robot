@@ -70,6 +70,7 @@ export default function PlannrShifts() {
     loading: shiftsLoading,
     error: shiftsError,
     refetch,
+    updateShifts,
   } = useShifts(organizationId);
   const [view, setView] = useState("week");
   const [currentDate, setCurrentDate] = useState(() => new Date());
@@ -199,21 +200,47 @@ export default function PlannrShifts() {
       const headers = {
         Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
       };
-      if (modal.shift) {
-        await apiClient.put(
-          `/organizations/${encodeURIComponent(organizationId)}/edit-shift/${encodeURIComponent(modal.shift.id)}`,
-          payload,
-          { headers },
-        );
-      } else {
-        await apiClient.post(
-          `/organizations/${encodeURIComponent(organizationId)}/add-shift`,
-          payload,
-          { headers },
-        );
+      const response = modal.shift
+        ? await apiClient.put(
+            `/organizations/${encodeURIComponent(organizationId)}/edit-shift/${encodeURIComponent(modal.shift.id)}`,
+            payload,
+            { headers },
+          )
+        : await apiClient.post(
+            `/organizations/${encodeURIComponent(organizationId)}/add-shift`,
+            payload,
+            { headers },
+          );
+
+      const savedShift = response.data?.data;
+      if (!savedShift?.id) {
+        throw new Error("The server did not return the saved shift.");
       }
+
+      const employee = employees.find(
+        (item) => String(item.id) === String(savedShift.employee_id)
+      );
+      const shiftWithEmployee = {
+        ...savedShift,
+        employee_name:
+          employee?.full_name || employee?.name || employee?.email || null,
+        employee_role: employee?.role || null,
+      };
+
+      updateShifts((current) => {
+        const exists = current.some(
+          (item) => String(item.id) === String(shiftWithEmployee.id)
+        );
+        return exists
+          ? current.map((item) =>
+              String(item.id) === String(shiftWithEmployee.id)
+                ? { ...item, ...shiftWithEmployee }
+                : item
+            )
+          : [...current, shiftWithEmployee];
+      });
+
       setModal(null);
-      refetch();
     } catch (error) {
       throw new Error(
         error?.response?.data?.error ||
@@ -233,9 +260,31 @@ export default function PlannrShifts() {
     const shiftDateKey = `${shiftDate.getFullYear()}-${String(shiftDate.getMonth() + 1).padStart(2, "0")}-${String(shiftDate.getDate()).padStart(2, "0")}`;
     if (dateKey !== shiftDateKey) return;
 
+    const previousShift =
+      shifts.find((item) => String(item.id) === String(shift.id)) || shift;
+    const targetEmployee = employees.find(
+      (item) => String(item.id) === String(employeeId)
+    );
+    const optimisticShift = {
+      ...previousShift,
+      employee_id: employeeId || null,
+      employee_name:
+        targetEmployee?.full_name ||
+        targetEmployee?.name ||
+        targetEmployee?.email ||
+        null,
+      employee_role: targetEmployee?.role || null,
+    };
+
+    updateShifts((current) =>
+      current.map((item) =>
+        String(item.id) === String(shift.id) ? optimisticShift : item
+      )
+    );
     setSaving(true);
+
     try {
-      await apiClient.put(
+      const response = await apiClient.put(
         `/organizations/${encodeURIComponent(organizationId)}/edit-shift/${encodeURIComponent(shift.id)}`,
         {
           employee_id: employeeId || null,
@@ -251,11 +300,29 @@ export default function PlannrShifts() {
           },
         },
       );
-      refetch();
+
+      const savedShift = response.data?.data;
+      if (!savedShift?.id) {
+        throw new Error("The server did not confirm the shift move.");
+      }
+
+      updateShifts((current) =>
+        current.map((item) =>
+          String(item.id) === String(shift.id)
+            ? { ...optimisticShift, ...savedShift }
+            : item
+        )
+      );
     } catch (error) {
+      updateShifts((current) =>
+        current.map((item) =>
+          String(item.id) === String(shift.id) ? previousShift : item
+        )
+      );
       window.alert(
         error?.response?.data?.error ||
           error?.response?.data?.message ||
+          error.message ||
           "Unable to move this shift.",
       );
     } finally {
@@ -277,8 +344,10 @@ export default function PlannrShifts() {
           },
         },
       );
+      updateShifts((current) =>
+        current.filter((item) => String(item.id) !== String(modal.shift.id))
+      );
       setModal(null);
-      refetch();
     } catch (error) {
       throw new Error(
         error?.response?.data?.error ||
