@@ -1477,3 +1477,228 @@
     margin-left: auto;
   }
 }
+
+
+/* Mobile team rota: keep employee names fixed while days scroll horizontally. */
+@media (max-width: 720px) {
+  .pln-shifts__heading {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+
+  .pln-shifts__heading-meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .pln-shifts__toolbar {
+    display: flex;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .pln-shifts__organization-field {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .pln-shifts__date-controls {
+    display: grid;
+    grid-template-columns: 36px 1fr 36px;
+    grid-template-rows: auto auto;
+    width: 100%;
+  }
+
+  .pln-shifts__date-controls > .pln-shifts__today-button {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+  }
+
+  .pln-shifts__date-controls > .pln-shifts__icon-button:first-child {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .pln-shifts__date-controls > .pln-shifts__date-label {
+    grid-column: 2;
+    grid-row: 2;
+    justify-content: center;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .pln-shifts__date-controls > .pln-shifts__icon-button:last-child {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .pln-shifts__toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .pln-shifts__view-toggle {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pln-shifts__view-toggle button {
+    width: 100%;
+  }
+
+  .pln-shifts__week-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .pln-shifts__week-grid {
+    width: max-content;
+    min-width: 100%;
+    grid-template-columns: 108px repeat(7, 58px) !important;
+  }
+
+  .pln-shifts__week-grid--month {
+    grid-template-columns: 108px repeat(31, 64px) !important;
+  }
+
+  .pln-shifts__week-staff-head,
+  .pln-shifts__week-employee {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    width: 108px;
+    min-width: 108px;
+    padding: 9px 7px;
+    overflow-wrap: anywhere;
+    background: #f8fbff;
+    box-shadow: 3px 0 7px rgba(36, 66, 105, 0.06);
+  }
+
+  .pln-shifts__week-staff-head {
+    z-index: 5;
+    justify-content: center;
+    font-size: 10px;
+  }
+
+  .pln-shifts__week-staff-head small {
+    font-size: 8px;
+  }
+
+  .pln-shifts__week-employee strong {
+    font-size: 10px;
+    line-height: 1.25;
+  }
+
+  .pln-shifts__week-employee > span {
+    font-size: 8px;
+  }
+
+  .pln-shifts__employee-hours {
+    padding: 2px 5px;
+    font-size: 8px;
+  }
+
+  .pln-shifts__week-day-head {
+    min-width: 58px;
+    min-height: 68px;
+    padding: 7px 2px;
+    gap: 3px;
+  }
+
+  .pln-shifts__week-day-head strong {
+    font-size: 15px;
+  }
+
+  .pln-shifts__week-day-head > span {
+    font-size: 9px;
+  }
+
+  .pln-shifts__day-hours {
+    font-size: 8px;
+  }
+
+  .pln-shifts__week-cell {
+    min-width: 58px;
+    min-height: 70px;
+    padding: 4px 3px;
+    gap: 4px;
+  }
+
+  .pln-shifts__event {
+    min-width: 0;
+    padding: 5px 3px;
+    gap: 3px;
+    border-radius: 6px;
+  }
+
+  .pln-shifts__event strong {
+    font-size: 8px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .pln-shifts__event span {
+    font-size: 8px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .pln-shifts__event small {
+    display: none;
+  }
+
+  .pln-shifts__add-slot {
+    min-height: 34px;
+    padding: 3px;
+    font-size: 0;
+    opacity: 1;
+  }
+
+  .pln-shifts__add-slot span {
+    font-size: 16px;
+  }
+
+  .pln-shifts__week-grid--month .pln-shifts__week-day-head,
+  .pln-shifts__week-grid--month .pln-shifts__week-cell {
+    min-width: 64px;
+  }
+
+  .pln-shifts__week-grid--month .pln-shifts__week-cell {
+    min-height: 76px;
+  }
+
+  .pln-shifts__footer {
+    flex-direction: column;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 420px) {
+  .pln-shifts__heading h1 {
+    font-size: 26px;
+  }
+
+  .pln-shifts__heading-meta {
+    align-items: center;
+  }
+
+  .pln-shifts__access,
+  .pln-shifts__count {
+    min-height: 30px;
+    font-size: 10px;
+  }
+
+  .pln-shifts__toolbar-actions .pln-shifts__button--primary,
+  .pln-shifts__toolbar-actions .pln-shifts__export-button {
+    flex: 1 1 calc(50% - 5px);
+  }
+}
