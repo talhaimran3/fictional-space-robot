@@ -226,9 +226,12 @@ export default function PlannrShifts() {
     }
   };
 
-  const moveShift = async (shift, employeeId) => {
+  const moveShift = async (shift, employeeId, dateKey) => {
     if (!canManage || !organizationId || !shift) return;
     if (String(shift.employee_id || "") === String(employeeId || "")) return;
+    const shiftDate = new Date(shift.start_time);
+    const shiftDateKey = `${shiftDate.getFullYear()}-${String(shiftDate.getMonth() + 1).padStart(2, "0")}-${String(shiftDate.getDate()).padStart(2, "0")}`;
+    if (dateKey !== shiftDateKey) return;
 
     setSaving(true);
     try {
