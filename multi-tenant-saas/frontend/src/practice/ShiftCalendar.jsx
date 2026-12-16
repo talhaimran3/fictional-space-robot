@@ -194,21 +194,6 @@ export default function ShiftCalendar({
                         onSelectShift={onSelectShift}
                       />
                     ))}
-                    {cellShifts.length === 0 && canManage && (
-                      <button
-                        type="button"
-                        className="pln-shifts__add-slot"
-                        onClick={(event) =>
-                          onAddShift?.({
-                            date,
-                            employeeId: employee.id === "__unassigned__" ? "" : employee.id,
-                            anchorElement: event.currentTarget,
-                          })
-                        }
-                      >
-                        <span>+</span> Add shift
-                      </button>
-                    )}
                     {cellShifts.length === 0 && !canManage && (
                       <span className="pln-shifts__empty-slot">—</span>
                     )}
