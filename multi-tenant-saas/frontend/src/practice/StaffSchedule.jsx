@@ -13,8 +13,8 @@ const startOfWeek = (value) => {
 const formatTime = (value) => value ? new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—";
 const durationHours = (start, end) => Math.max(0, (new Date(end) - new Date(start)) / 3600000);
 
-export default function StaffSchedule() {
-  const { token } = useAuth();
+export default function StaffSchedule({ personalOnly = false }) {
+  const { token, user } = useAuth();
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -46,10 +46,10 @@ export default function StaffSchedule() {
     return { start, end };
   }, [anchor, view]);
 
-  const visible = useMemo(() => records.filter((record) => {
+  const visible = useMemo(() => records.filter((record) => {\n    if (personalOnly && String(record.employee_id) !== String(user?.id || user?.userId)) return false;
     const start = new Date(record.start_time);
     return start >= period.start && start < period.end;
-  }), [records, period]);
+  }), [records, period, personalOnly, user]);
 
   const navigate = (direction) => setAnchor((current) => {
     const next = new Date(current);
@@ -80,7 +80,7 @@ export default function StaffSchedule() {
   return (
     <section className="sw-page">
       <header className="sw-heading">
-        <div><p className="sw-eyebrow">Your workspace</p><h1>My schedule</h1><p>Review upcoming shifts and record your actual start and finish times.</p></div>
+        <div><p className="sw-eyebrow">Your workspace</p><h1>{personalOnly ? "My schedule" : "My schedule"}</h1><p>Review upcoming shifts and record your actual start and finish times.</p></div>
         <button className="sw-button sw-button--light" onClick={load} disabled={loading}><RefreshCw size={16}/> Refresh</button>
       </header>
       <div className="sw-toolbar">
