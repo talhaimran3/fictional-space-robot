@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { MessageSquare } from "lucide-react";
 import {
   formatAllocatedHours,
@@ -38,6 +38,7 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
   const longPressActive = useRef(false);
   const touchStart = useRef(null);
   const touchCard = useRef(null);
+  const touchMoveHandler = useRef(null);
   const suppressClickUntil = useRef(0);
   const label = `${formatTime(shift.start_time)}–${formatTime(shift.end_time)} ${shift.name || "Scheduled Shift"}`;
   const employee = shift.employee_name || "Unassigned";
@@ -46,6 +47,13 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
     typeof window.matchMedia !== "function" ||
     !window.matchMedia("(pointer: coarse)").matches;
   const hasNotes = Boolean(String(shift.notes || "").trim());
+
+  useEffect(() => () => {
+    window.clearTimeout(holdTimer.current);
+    if (touchCard.current && touchMoveHandler.current) {
+      touchCard.current.removeEventListener("touchmove", touchMoveHandler.current);
+    }
+  }, []);
 
   return (
     <button
@@ -82,43 +90,60 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
       onTouchStart={(event) => {
         if (!canManage || event.touches.length !== 1) return;
         const touch = event.touches[0];
+        const card = event.currentTarget;
         touchStart.current = { x: touch.clientX, y: touch.clientY };
-        touchCard.current = event.currentTarget;
+        touchCard.current = card;
         longPressActive.current = false;
         window.clearTimeout(holdTimer.current);
+
+        const handleTouchMove = (moveEvent) => {
+          const currentTouch = moveEvent.touches[0];
+          if (!touchStart.current || !currentTouch) return;
+
+          if (!longPressActive.current) {
+            const movedX = Math.abs(currentTouch.clientX - touchStart.current.x);
+            const movedY = Math.abs(currentTouch.clientY - touchStart.current.y);
+            if (movedX > 12 || movedY > 12) {
+              window.clearTimeout(holdTimer.current);
+            }
+            return;
+          }
+
+          if (moveEvent.cancelable) moveEvent.preventDefault();
+
+          const target = document.elementFromPoint(
+            currentTouch.clientX,
+            currentTouch.clientY
+          );
+          const cell = target?.closest("[data-employee-id][data-date-key]");
+          clearDropHighlights();
+
+          if (
+            cell &&
+            cell.dataset.dateKey === dayKey(shift.start_time) &&
+            String(cell.dataset.employeeId || "") !== String(shift.employee_id || "")
+          ) {
+            cell.classList.add("is-drop-target");
+          }
+        };
+
+        touchMoveHandler.current = handleTouchMove;
+        card.addEventListener("touchmove", handleTouchMove, { passive: false });
+
         holdTimer.current = window.setTimeout(() => {
           longPressActive.current = true;
           touchCard.current?.classList.add("is-touch-dragging");
         }, 450);
       }}
-      onTouchMove={(event) => {
-        const touch = event.touches[0];
-        if (!touchStart.current || !touch) return;
-
-        if (!longPressActive.current) {
-          const movedX = Math.abs(touch.clientX - touchStart.current.x);
-          const movedY = Math.abs(touch.clientY - touchStart.current.y);
-          if (movedX > 12 || movedY > 12) {
-            window.clearTimeout(holdTimer.current);
-          }
-          return;
-        }
-
-        const target = document.elementFromPoint(touch.clientX, touch.clientY);
-        const cell = target?.closest("[data-employee-id][data-date-key]");
-        clearDropHighlights();
-
-        if (
-          cell &&
-          cell.dataset.dateKey === dayKey(shift.start_time) &&
-          String(cell.dataset.employeeId || "") !== String(shift.employee_id || "")
-        ) {
-          cell.classList.add("is-drop-target");
-        }
-      }}
       onTouchEnd={(event) => {
         window.clearTimeout(holdTimer.current);
         touchStart.current = null;
+
+        if (touchCard.current && touchMoveHandler.current) {
+          touchCard.current.removeEventListener("touchmove", touchMoveHandler.current);
+        }
+        touchMoveHandler.current = null;
+
         if (!longPressActive.current) {
           touchCard.current = null;
           return;
@@ -144,6 +169,11 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
       onTouchCancel={() => {
         window.clearTimeout(holdTimer.current);
         touchStart.current = null;
+
+        if (touchCard.current && touchMoveHandler.current) {
+          touchCard.current.removeEventListener("touchmove", touchMoveHandler.current);
+        }
+        touchMoveHandler.current = null;
         touchCard.current?.classList.remove("is-touch-dragging");
         touchCard.current = null;
         longPressActive.current = false;
