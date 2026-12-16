@@ -119,7 +119,10 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
       onTouchEnd={(event) => {
         window.clearTimeout(holdTimer.current);
         touchStart.current = null;
-        if (!longPressActive.current) return;
+        if (!longPressActive.current) {
+          touchCard.current = null;
+          return;
+        }
 
         suppressClickUntil.current = Date.now() + 700;
         suppressRotaCellClickUntil = Date.now() + 700;
