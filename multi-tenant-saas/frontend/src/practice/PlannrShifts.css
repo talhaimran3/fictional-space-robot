@@ -2265,3 +2265,75 @@
     -webkit-touch-callout: none;
   }
 }
+
+/* Rota cell actions and consistent drag feedback */
+.pln-shifts__week-cell.is-addable {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.pln-shifts__empty-slot {
+  pointer-events: none;
+  user-select: none;
+}
+
+.pln-shifts__event--movable {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+
+.pln-shifts__event--movable:active {
+  cursor: grabbing;
+}
+
+.pln-shifts__event--movable.is-touch-dragging {
+  position: relative;
+  z-index: 4;
+  opacity: 0.78;
+  transform: scale(0.97);
+  box-shadow: 0 8px 20px rgba(37, 89, 160, 0.2);
+  outline: 2px solid #7eacee;
+  outline-offset: 2px;
+}
+
+.pln-shifts__event--movable:focus-visible {
+  outline: 2px solid #75a7ef;
+  outline-offset: 2px;
+}
+
+.pln-shifts__week-cell.is-drop-target {
+  position: relative;
+  z-index: 1;
+  border-radius: 8px;
+  background: #eaf3ff;
+  box-shadow: inset 0 0 0 2px #75a7ef;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pln-shifts__week-cell.is-addable:hover {
+    background: #f4f8ff;
+    box-shadow: inset 0 0 0 1px #d8e7fb;
+  }
+
+  .pln-shifts__event--movable:hover {
+    filter: brightness(0.985);
+  }
+}
+
+@media (max-width: 720px) {
+  .pln-shifts__event--movable {
+    -webkit-touch-callout: none;
+  }
+
+  .pln-shifts__week-cell.is-drop-target {
+    background: #e3efff;
+    box-shadow: inset 0 0 0 2px #4f8ce5;
+  }
+}
+
