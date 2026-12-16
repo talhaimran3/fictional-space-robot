@@ -46,7 +46,8 @@ export default function StaffSchedule({ personalOnly = false }) {
     return { start, end };
   }, [anchor, view]);
 
-  const visible = useMemo(() => records.filter((record) => {\n    if (personalOnly && String(record.employee_id) !== String(user?.id || user?.userId)) return false;
+  const visible = useMemo(() => records.filter((record) => {
+    if (personalOnly && String(record.employee_id) !== String(user?.id || user?.userId)) return false;
     const start = new Date(record.start_time);
     return start >= period.start && start < period.end;
   }), [records, period, personalOnly, user]);
