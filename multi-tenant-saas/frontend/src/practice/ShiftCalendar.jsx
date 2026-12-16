@@ -1,4 +1,5 @@
 import React from "react";
+import { MessageSquare } from "lucide-react";
 import {
   formatAllocatedHours,
   getEmployeeAllocatedHours,
@@ -18,7 +19,7 @@ const dayKey = (value) => {
 };
 
 const formatTime = (value) =>
-  new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+  new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(value));
 
 const statusClass = (status = "scheduled") =>
   String(status).toLowerCase().replace(/[^a-z0-9-]/g, "-");
@@ -26,6 +27,7 @@ const statusClass = (status = "scheduled") =>
 function ShiftEvent({ shift, canManage, onSelectShift }) {
   const label = `${formatTime(shift.start_time)}–${formatTime(shift.end_time)} ${shift.name || "Scheduled Shift"}`;
   const employee = shift.employee_name || "Unassigned";
+  const hasNotes = Boolean(String(shift.notes || "").trim());
 
   return (
     <button
@@ -35,7 +37,14 @@ function ShiftEvent({ shift, canManage, onSelectShift }) {
       disabled={!canManage}
       onClick={(event) => onSelectShift?.(shift, event.currentTarget)}
     >
-      <strong>{formatTime(shift.start_time)}–{formatTime(shift.end_time)}</strong>
+      <div className="pln-shifts__event-time-row">
+        <strong>{formatTime(shift.start_time)}–{formatTime(shift.end_time)}</strong>
+        {hasNotes && (
+          <span className="pln-shifts__event-note" title="This shift has a note" aria-label="This shift has a note">
+            <MessageSquare size={12} aria-hidden="true" />
+          </span>
+        )}
+      </div>
       <span>{shift.name || "Scheduled Shift"}</span>
       <small>{employee}</small>
     </button>
