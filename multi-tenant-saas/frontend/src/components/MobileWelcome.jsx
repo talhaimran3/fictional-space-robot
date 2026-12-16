@@ -1,9 +1,11 @@
 import React from "react";
+import { useAuth } from "../context/authContext";
 import { Link } from "react-router-dom";
 import { ArrowRight, CalendarDays, Check, Moon, Sun, Users } from "lucide-react";
 import "./MobileWelcome.css";
 
 export default function MobileWelcome() {
+  const { isAuthenticated } = useAuth();
   const [theme, setTheme] = React.useState(() => localStorage.getItem("shiftpulse-theme") || "light");
   const isDark = theme === "dark";
 
@@ -64,10 +66,18 @@ export default function MobileWelcome() {
         </section>
 
         <section className="sp-mobile-welcome-actions">
-          <Link to="/register" className="sp-mobile-primary-action">
-            Join your organisation <ArrowRight size={18} />
-          </Link>
-          <Link to="/login" className="sp-mobile-secondary-action">Sign in to ShiftPulse</Link>
+          {isAuthenticated ? (
+            <Link to="/admin2" className="sp-mobile-primary-action">
+              Back to dashboard <ArrowRight size={18} />
+            </Link>
+          ) : (
+            <>
+              <Link to="/register" className="sp-mobile-primary-action">
+                Join your organisation <ArrowRight size={18} />
+              </Link>
+              <Link to="/login" className="sp-mobile-secondary-action">Sign in to ShiftPulse</Link>
+            </>
+          )}
           <p className="sp-mobile-welcome-footnote">A simpler way to manage work.</p>
         </section>
       </div>
