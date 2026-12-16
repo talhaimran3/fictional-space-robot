@@ -414,6 +414,7 @@ export default function PlannrShifts() {
           )}
         </div>
 
+        <div className="pln-shifts__toolbar-actions">
         <label className="pln-shifts__organization-field">
           <span>Organization</span>
           <select
@@ -441,7 +442,6 @@ export default function PlannrShifts() {
           </select>
         </label>
 
-        <div className="pln-shifts__toolbar-actions">
           <div
             className="pln-shifts__view-toggle"
             role="group"
@@ -471,7 +471,7 @@ export default function PlannrShifts() {
             disabled={!selectedOrganization || shiftsLoading || openingPrintPreview}
           >
             <Printer size={16} />
-            {openingPrintPreview ? "Preparing preview…" : "Print / Export"}
+            <span className="pln-shifts__export-label">{openingPrintPreview ? "Preparing preview…" : "Print / Export"}</span>
           </button>
           <button
             type="button"
