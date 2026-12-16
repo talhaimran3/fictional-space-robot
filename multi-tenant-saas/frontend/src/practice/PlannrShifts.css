@@ -1827,3 +1827,151 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+
+/* Mobile rota: readable day columns with a fixed staff column. */
+@media (max-width: 720px) {
+  .pln-shifts__week-wrap {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+  }
+
+  .pln-shifts__week-grid,
+  .pln-shifts__week-grid--month {
+    width: max-content;
+    min-width: 100%;
+    grid-template-columns: 96px repeat(7, 76px) !important;
+  }
+
+  .pln-shifts__week-grid--month {
+    grid-template-columns: 96px repeat(31, 76px) !important;
+  }
+
+  .pln-shifts__week-staff-head,
+  .pln-shifts__week-employee {
+    position: sticky;
+    left: 0;
+    width: 96px;
+    min-width: 96px;
+    z-index: 3;
+    padding: 9px 7px;
+    background: #f8fbff;
+    box-shadow: 3px 0 8px rgba(36, 66, 105, 0.09);
+  }
+
+  .pln-shifts__week-staff-head {
+    z-index: 5;
+  }
+
+  .pln-shifts__week-day-head,
+  .pln-shifts__week-grid--month .pln-shifts__week-day-head {
+    width: 76px;
+    min-width: 76px;
+    min-height: 76px;
+    padding: 7px 3px;
+  }
+
+  .pln-shifts__week-cell,
+  .pln-shifts__week-grid--month .pln-shifts__week-cell {
+    width: 76px;
+    min-width: 76px;
+    min-height: 112px;
+    padding: 6px 4px;
+    gap: 5px;
+  }
+
+  .pln-shifts__week-employee {
+    min-height: 112px;
+  }
+
+  .pln-shifts__week-employee strong {
+    font-size: 10px;
+    line-height: 1.3;
+  }
+
+  .pln-shifts__week-employee > span {
+    font-size: 8px;
+    line-height: 1.25;
+  }
+
+  .pln-shifts__employee-hours {
+    font-size: 8px;
+  }
+
+  .pln-shifts__week-day-head > span {
+    font-size: 9px;
+  }
+
+  .pln-shifts__week-day-head strong {
+    font-size: 16px;
+  }
+
+  .pln-shifts__day-hours {
+    font-size: 8px;
+  }
+
+  .pln-shifts__event,
+  .pln-shifts__week-grid--month .pln-shifts__event {
+    padding: 7px 5px;
+    gap: 4px;
+    min-height: 54px;
+  }
+
+  .pln-shifts__event strong,
+  .pln-shifts__week-grid--month .pln-shifts__event strong {
+    font-size: 9px;
+    line-height: 1.25;
+  }
+
+  .pln-shifts__event span,
+  .pln-shifts__week-grid--month .pln-shifts__event span {
+    font-size: 9px;
+    line-height: 1.3;
+  }
+
+  .pln-shifts__event small,
+  .pln-shifts__week-grid--month .pln-shifts__event small {
+    display: block;
+    font-size: 8px;
+    line-height: 1.25;
+  }
+
+  .pln-shifts__add-slot {
+    min-height: 36px;
+    opacity: 1;
+    font-size: 0;
+  }
+
+  .pln-shifts__add-slot span {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 360px) {
+  .pln-shifts__week-grid,
+  .pln-shifts__week-grid--month {
+    grid-template-columns: 88px repeat(7, 68px) !important;
+  }
+
+  .pln-shifts__week-grid--month {
+    grid-template-columns: 88px repeat(31, 68px) !important;
+  }
+
+  .pln-shifts__week-staff-head,
+  .pln-shifts__week-employee {
+    width: 88px;
+    min-width: 88px;
+  }
+
+  .pln-shifts__week-day-head,
+  .pln-shifts__week-grid--month .pln-shifts__week-day-head,
+  .pln-shifts__week-cell,
+  .pln-shifts__week-grid--month .pln-shifts__week-cell {
+    width: 68px;
+    min-width: 68px;
+  }
+}
