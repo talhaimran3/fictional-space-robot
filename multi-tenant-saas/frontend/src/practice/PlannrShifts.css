@@ -2195,3 +2195,53 @@
     padding-left: 8px;
   }
 }
+
+
+/* Cleaner empty rota cells: subtle add affordance without dashed outlines. */
+.pln-shifts__add-slot {
+  min-height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: #f5f8fd;
+  color: #7892b5;
+  opacity: 0.9;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.pln-shifts__week-cell:hover .pln-shifts__add-slot,
+.pln-shifts__add-slot:focus-visible {
+  background: #edf4ff;
+  color: #3975c8;
+  opacity: 1;
+}
+
+.pln-shifts__add-slot:hover {
+  border: 0;
+  background: #eaf2ff;
+  color: #2868d7;
+  transform: none;
+}
+
+@media (max-width: 720px) {
+  .pln-shifts__add-slot {
+    min-height: 58px;
+    border: 0;
+    border-radius: 9px;
+    background: #f6f9fe;
+    color: #7d9bc2;
+    opacity: 1;
+  }
+
+  .pln-shifts__add-slot span {
+    font-size: 19px;
+    font-weight: 400;
+  }
+
+  .pln-shifts__week-cell:hover .pln-shifts__add-slot {
+    background: #edf4ff;
+    color: #3975c8;
+  }
+}
