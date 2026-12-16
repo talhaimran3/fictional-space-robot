@@ -10,6 +10,7 @@ const STAFF_PATHS = ["/admin2", "/admin2/timesheets", "/admin2/profile"];
 export default function AdminLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [theme, setTheme] = useState(() => localStorage.getItem("shiftpulse-theme") || "light");
   const location = useLocation();
   const { user, isAuthenticated, loading } = useAuth();
 
@@ -22,6 +23,13 @@ export default function AdminLayout() {
     () => setIsSidebarCollapsed((current) => !current),
     [],
   );
+  const toggleTheme = useCallback(() => {
+    setTheme((current) => {
+      const next = current === "dark" ? "light" : "dark";
+      localStorage.setItem("shiftpulse-theme", next);
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
@@ -36,17 +44,18 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="pln-layout">
+    <div className="pln-layout" data-theme={theme}>
       <Sidebar
         isOpen={isMobileMenuOpen}
         isCollapsed={isSidebarCollapsed}
         onClose={closeMobileMenu}
         onToggleCollapse={toggleSidebar}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
 
       <main className="pln-layout-main">
         <TopBar onOpenMobileMenu={toggleMobileMenu} isMobileMenuOpen={isMobileMenuOpen} />
-
         <div className="pln-layout-content">
           <Outlet />
         </div>
