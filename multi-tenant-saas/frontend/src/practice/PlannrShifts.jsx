@@ -125,7 +125,7 @@ export default function PlannrShifts() {
     });
   };
 
-  const openNewShift = ({ date = currentDate, employeeId = "" } = {}) => {
+  const openNewShift = ({ date = currentDate, employeeId = "", anchorElement = null } = {}) => {
     const start = new Date(date);
     start.setHours(9, 0, 0, 0);
     const end = new Date(date);
@@ -358,7 +358,7 @@ export default function PlannrShifts() {
             <button
               type="button"
               className="pln-shifts__button pln-shifts__button--primary"
-              onClick={() => openNewShift()}
+              onClick={(event) => openNewShift({ anchorElement: event.currentTarget })}
               disabled={!organizationId || organizationsLoading}
             >
               <Plus size={17} /> New shift
