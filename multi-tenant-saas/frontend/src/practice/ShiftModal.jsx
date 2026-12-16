@@ -20,7 +20,7 @@ const emptyForm = (initial = {}) => ({
 });
 
 const formatTime = (value) => value
-  ? new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(new Date(value))
+  ? new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(value))
   : "—";
 
 export default function ShiftModal({
