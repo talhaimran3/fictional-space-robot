@@ -15,7 +15,7 @@ export const PublicLayout = () => {
   const location = useLocation();
   const { isAuthenticated, loading } = useAuth();
   if (loading) return null;
-  if (isAuthenticated && ["/", "/login", "/register"].includes(location.pathname)) {
+  if (isAuthenticated && ["/login", "/register"].includes(location.pathname)) {
     return <Navigate to="/admin2" replace />;
   }
   const isHome = location.pathname === "/";
