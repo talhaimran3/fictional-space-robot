@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MessageSquare } from "lucide-react";
 import {
   formatAllocatedHours,
@@ -33,161 +34,9 @@ const clearDropHighlights = () => {
     .forEach((cell) => cell.classList.remove("is-drop-target"));
 };
 
-function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
-  const holdTimer = useRef(null);
-  const longPressActive = useRef(false);
-  const touchStart = useRef(null);
-  const touchCard = useRef(null);
-  const touchMoveHandler = useRef(null);
-  const suppressClickUntil = useRef(0);
-  const label = `${formatTime(shift.start_time)}–${formatTime(shift.end_time)} ${shift.name || "Scheduled Shift"}`;
-  const employee = shift.employee_name || "Unassigned";
-  const supportsNativeDrag =
-    typeof window === "undefined" ||
-    typeof window.matchMedia !== "function" ||
-    !window.matchMedia("(pointer: coarse)").matches;
-  const hasNotes = Boolean(String(shift.notes || "").trim());
-
-  useEffect(() => () => {
-    window.clearTimeout(holdTimer.current);
-    if (touchCard.current && touchMoveHandler.current) {
-      touchCard.current.removeEventListener("touchmove", touchMoveHandler.current);
-    }
-  }, []);
-
+function ShiftEventContent({ shift, hasNotes }) {
   return (
-    <button
-      type="button"
-      className={`pln-shifts__event pln-shifts__event--${statusClass(shift.status)} ${canManage ? "pln-shifts__event--movable" : ""}`}
-      title={`${employee} · ${label} · ${shift.status}`}
-      disabled={!canManage}
-      draggable={canManage && supportsNativeDrag}
-      onClick={(event) => {
-        if (
-          Date.now() < suppressRotaCellClickUntil ||
-          Date.now() < suppressClickUntil.current
-        ) {
-          suppressRotaCellClickUntil = 0;
-          suppressClickUntil.current = 0;
-          return;
-        }
-        onSelectShift?.(shift, event.currentTarget);
-      }}
-      onDragStart={(event) => {
-        activeDragDate = dayKey(shift.start_time);
-        event.currentTarget.classList.add("is-dragging");
-        event.dataTransfer.setData("text/plain", String(shift.id));
-        event.dataTransfer.setData("application/x-shift-date", activeDragDate);
-        event.dataTransfer.effectAllowed = "move";
-      }}
-      onDragEnd={(event) => {
-        activeDragDate = null;
-        suppressClickUntil.current = Date.now() + 500;
-        suppressRotaCellClickUntil = Date.now() + 500;
-        event.currentTarget.classList.remove("is-dragging");
-        clearDropHighlights();
-      }}
-      onTouchStart={(event) => {
-        if (!canManage || event.touches.length !== 1) return;
-        const touch = event.touches[0];
-        const card = event.currentTarget;
-        touchStart.current = { x: touch.clientX, y: touch.clientY };
-        touchCard.current = card;
-        longPressActive.current = false;
-        window.clearTimeout(holdTimer.current);
-
-        const handleTouchMove = (moveEvent) => {
-          if (moveEvent.touches.length !== 1) {
-            window.clearTimeout(holdTimer.current);
-            longPressActive.current = false;
-            touchCard.current?.classList.remove("is-touch-dragging");
-            clearDropHighlights();
-            return;
-          }
-
-          const currentTouch = moveEvent.touches[0];
-          if (!touchStart.current || !currentTouch) return;
-
-          if (!longPressActive.current) {
-            const movedX = Math.abs(currentTouch.clientX - touchStart.current.x);
-            const movedY = Math.abs(currentTouch.clientY - touchStart.current.y);
-            if (movedX > 12 || movedY > 12) {
-              window.clearTimeout(holdTimer.current);
-            }
-            return;
-          }
-
-          if (moveEvent.cancelable) moveEvent.preventDefault();
-
-          const target = document.elementFromPoint(
-            currentTouch.clientX,
-            currentTouch.clientY
-          );
-          const cell = target?.closest("[data-employee-id][data-date-key]");
-          clearDropHighlights();
-
-          if (
-            cell &&
-            cell.dataset.dateKey === dayKey(shift.start_time) &&
-            String(cell.dataset.employeeId || "") !== String(shift.employee_id || "")
-          ) {
-            cell.classList.add("is-drop-target");
-          }
-        };
-
-        touchMoveHandler.current = handleTouchMove;
-        card.addEventListener("touchmove", handleTouchMove, { passive: false });
-
-        holdTimer.current = window.setTimeout(() => {
-          longPressActive.current = true;
-          touchCard.current?.classList.add("is-touch-dragging");
-        }, 450);
-      }}
-      onTouchEnd={(event) => {
-        window.clearTimeout(holdTimer.current);
-        touchStart.current = null;
-
-        if (touchCard.current && touchMoveHandler.current) {
-          touchCard.current.removeEventListener("touchmove", touchMoveHandler.current);
-        }
-        touchMoveHandler.current = null;
-
-        if (!longPressActive.current) {
-          touchCard.current = null;
-          return;
-        }
-
-        suppressClickUntil.current = Date.now() + 700;
-        suppressRotaCellClickUntil = Date.now() + 700;
-        const touch = event.changedTouches[0];
-        const target = touch
-          ? document.elementFromPoint(touch.clientX, touch.clientY)
-          : null;
-        const cell = target?.closest("[data-employee-id][data-date-key]");
-
-        if (cell && cell.dataset.dateKey === dayKey(shift.start_time)) {
-          onMoveShift?.(shift, cell.dataset.employeeId, cell.dataset.dateKey);
-        }
-
-        clearDropHighlights();
-        touchCard.current?.classList.remove("is-touch-dragging");
-        touchCard.current = null;
-        longPressActive.current = false;
-      }}
-      onTouchCancel={() => {
-        window.clearTimeout(holdTimer.current);
-        touchStart.current = null;
-
-        if (touchCard.current && touchMoveHandler.current) {
-          touchCard.current.removeEventListener("touchmove", touchMoveHandler.current);
-        }
-        touchMoveHandler.current = null;
-        touchCard.current?.classList.remove("is-touch-dragging");
-        touchCard.current = null;
-        longPressActive.current = false;
-        clearDropHighlights();
-      }}
-    >
+    <>
       <div className="pln-shifts__event-time-row">
         <strong>{formatTime(shift.start_time)}–{formatTime(shift.end_time)}</strong>
         {hasNotes && (
@@ -197,8 +46,222 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
         )}
       </div>
       <span>{shift.name || "Scheduled Shift"}</span>
-      {/* <small>{employee}</small> */}
-    </button>
+    </>
+  );
+}
+
+function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
+  const holdTimer = useRef(null);
+  const longPressActive = useRef(false);
+  const touchStart = useRef(null);
+  const touchPosition = useRef(null);
+  const touchCard = useRef(null);
+  const touchMoveHandler = useRef(null);
+  const suppressClickUntil = useRef(0);
+  const [touchDragPreview, setTouchDragPreview] = useState(null);
+  const label = formatTime(shift.start_time) + "–" + formatTime(shift.end_time) + " " + (shift.name || "Scheduled Shift");
+  const employee = shift.employee_name || "Unassigned";
+  const supportsNativeDrag =
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function" ||
+    !window.matchMedia("(pointer: coarse)").matches;
+  const hasNotes = Boolean(String(shift.notes || "").trim());
+  const eventClass =
+    "pln-shifts__event pln-shifts__event--" +
+    statusClass(shift.status) +
+    (canManage ? " pln-shifts__event--movable" : "");
+
+  useEffect(() => () => {
+    window.clearTimeout(holdTimer.current);
+    if (touchCard.current && touchMoveHandler.current) {
+      touchCard.current.removeEventListener("touchmove", touchMoveHandler.current);
+    }
+  }, []);
+
+  const finishTouchDrag = () => {
+    window.clearTimeout(holdTimer.current);
+
+    if (touchCard.current && touchMoveHandler.current) {
+      touchCard.current.removeEventListener("touchmove", touchMoveHandler.current);
+    }
+
+    touchMoveHandler.current = null;
+    touchCard.current?.classList.remove("is-touch-dragging-source");
+    touchCard.current = null;
+    touchStart.current = null;
+    touchPosition.current = null;
+    longPressActive.current = false;
+    setTouchDragPreview(null);
+    clearDropHighlights();
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className={eventClass}
+        title={employee + " · " + label + " · " + shift.status}
+        disabled={!canManage}
+        draggable={canManage && supportsNativeDrag}
+        onClick={(event) => {
+          if (
+            Date.now() < suppressRotaCellClickUntil ||
+            Date.now() < suppressClickUntil.current
+          ) {
+            suppressRotaCellClickUntil = 0;
+            suppressClickUntil.current = 0;
+            return;
+          }
+          onSelectShift?.(shift, event.currentTarget);
+        }}
+        onDragStart={(event) => {
+          activeDragDate = dayKey(shift.start_time);
+          event.currentTarget.classList.add("is-dragging");
+          event.dataTransfer.setData("text/plain", String(shift.id));
+          event.dataTransfer.setData("application/x-shift-date", activeDragDate);
+          event.dataTransfer.effectAllowed = "move";
+        }}
+        onDragEnd={(event) => {
+          activeDragDate = null;
+          suppressClickUntil.current = Date.now() + 500;
+          suppressRotaCellClickUntil = Date.now() + 500;
+          event.currentTarget.classList.remove("is-dragging");
+          clearDropHighlights();
+        }}
+        onTouchStart={(event) => {
+          if (!canManage || event.touches.length !== 1) return;
+
+          const touch = event.touches[0];
+          const card = event.currentTarget;
+          const bounds = card.getBoundingClientRect();
+
+          touchStart.current = {
+            x: touch.clientX,
+            y: touch.clientY,
+            offsetX: touch.clientX - bounds.left,
+            offsetY: touch.clientY - bounds.top,
+            width: bounds.width,
+            height: bounds.height,
+          };
+          touchPosition.current = { x: touch.clientX, y: touch.clientY };
+          touchCard.current = card;
+          longPressActive.current = false;
+          window.clearTimeout(holdTimer.current);
+
+          const handleTouchMove = (moveEvent) => {
+            if (moveEvent.touches.length !== 1) {
+              finishTouchDrag();
+              return;
+            }
+
+            const currentTouch = moveEvent.touches[0];
+            const startPosition = touchStart.current;
+            if (!startPosition || !currentTouch) return;
+
+            touchPosition.current = {
+              x: currentTouch.clientX,
+              y: currentTouch.clientY,
+            };
+
+            if (!longPressActive.current) {
+              const movedX = Math.abs(currentTouch.clientX - startPosition.x);
+              const movedY = Math.abs(currentTouch.clientY - startPosition.y);
+
+              if (movedX > 12 || movedY > 12) {
+                window.clearTimeout(holdTimer.current);
+              }
+              return;
+            }
+
+            if (moveEvent.cancelable) moveEvent.preventDefault();
+
+            setTouchDragPreview({
+              left: currentTouch.clientX - startPosition.offsetX,
+              top: currentTouch.clientY - startPosition.offsetY,
+              width: startPosition.width,
+              height: startPosition.height,
+            });
+
+            const target = document.elementFromPoint(
+              currentTouch.clientX,
+              currentTouch.clientY
+            );
+            const cell = target?.closest("[data-employee-id][data-date-key]");
+            clearDropHighlights();
+
+            if (
+              cell &&
+              cell.dataset.dateKey === dayKey(shift.start_time) &&
+              String(cell.dataset.employeeId || "") !== String(shift.employee_id || "")
+            ) {
+              cell.classList.add("is-drop-target");
+            }
+          };
+
+          touchMoveHandler.current = handleTouchMove;
+          card.addEventListener("touchmove", handleTouchMove, { passive: false });
+
+          holdTimer.current = window.setTimeout(() => {
+            if (!touchStart.current || !touchPosition.current) return;
+
+            longPressActive.current = true;
+            card.classList.add("is-touch-dragging-source");
+
+            const position = touchPosition.current;
+            setTouchDragPreview({
+              left: position.x - touchStart.current.offsetX,
+              top: position.y - touchStart.current.offsetY,
+              width: touchStart.current.width,
+              height: touchStart.current.height,
+            });
+          }, 450);
+        }}
+        onTouchEnd={(event) => {
+          if (!longPressActive.current) {
+            finishTouchDrag();
+            return;
+          }
+
+          suppressClickUntil.current = Date.now() + 700;
+          suppressRotaCellClickUntil = Date.now() + 700;
+
+          const touch = event.changedTouches[0];
+          const target = touch
+            ? document.elementFromPoint(touch.clientX, touch.clientY)
+            : null;
+          const cell = target?.closest("[data-employee-id][data-date-key]");
+          const canDrop =
+            cell && cell.dataset.dateKey === dayKey(shift.start_time);
+          const targetEmployeeId = canDrop ? cell.dataset.employeeId : null;
+          const targetDateKey = canDrop ? cell.dataset.dateKey : null;
+
+          finishTouchDrag();
+
+          if (canDrop) {
+            onMoveShift?.(shift, targetEmployeeId, targetDateKey);
+          }
+        }}
+        onTouchCancel={finishTouchDrag}
+      >
+        <ShiftEventContent shift={shift} hasNotes={hasNotes} />
+      </button>
+
+      {touchDragPreview && createPortal(
+        <div
+          className={eventClass + " pln-shifts__event--touch-preview"}
+          aria-hidden="true"
+          style={{
+            left: touchDragPreview.left,
+            top: touchDragPreview.top,
+            width: touchDragPreview.width,
+            height: touchDragPreview.height,
+          }}
+        >
+          <ShiftEventContent shift={shift} hasNotes={hasNotes} />
+        </div>,
+        document.body
+      )}
+    </>
   );
 }
 
