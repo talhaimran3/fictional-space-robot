@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Plus,
   RefreshCw,
+  ChevronDown,
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/authContext";
@@ -36,10 +37,20 @@ const rangeLabel = (view, date) => {
   const end = new Date(start);
   end.setDate(start.getDate() + 6);
   const sameMonth = start.getMonth() === end.getMonth();
+  const sameYear = start.getFullYear() === end.getFullYear();
+  const shortDate = (value, includeYear = false) =>
+    new Intl.DateTimeFormat(undefined, {
+      month: "short",
+      day: "numeric",
+      ...(includeYear ? { year: "numeric" } : {}),
+    }).format(value);
+
   if (sameMonth) {
-    return `${new Intl.DateTimeFormat(undefined, { month: "short" }).format(start)} ${start.getDate()}–${end.getDate()}, ${end.getFullYear()}`;
+    return `${new Intl.DateTimeFormat(undefined, { month: "short" }).format(start)} ${start.getDate()}–${end.getDate()}`;
   }
-  return `${new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(start)} – ${new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(end)}`;
+  return sameYear
+    ? `${shortDate(start)} – ${shortDate(end)}`
+    : `${shortDate(start, true)} – ${shortDate(end, true)}`;
 };
 
 export default function PlannrShifts() {
@@ -62,6 +73,37 @@ export default function PlannrShifts() {
   } = useShifts(organizationId);
   const [view, setView] = useState("week");
   const [currentDate, setCurrentDate] = useState(() => new Date());
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [pickerMonth, setPickerMonth] = useState(
+    () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+  );
+  const calendarDays = useMemo(() => {
+    const firstDay = new Date(
+      pickerMonth.getFullYear(),
+      pickerMonth.getMonth(),
+      1,
+    );
+    const gridStart = new Date(firstDay);
+    gridStart.setDate(firstDay.getDate() - ((firstDay.getDay() + 6) % 7));
+
+    return Array.from({ length: 42 }, (_, index) => {
+      const day = new Date(gridStart);
+      day.setDate(gridStart.getDate() + index);
+      return day;
+    });
+  }, [pickerMonth]);
+  const dateKey = (date) =>
+    `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+  const changePickerMonth = (direction) => {
+    setPickerMonth((current) =>
+      new Date(current.getFullYear(), current.getMonth() + direction, 1),
+    );
+  };
+  const selectCalendarDate = (date) => {
+    setCurrentDate(new Date(date.getFullYear(), date.getMonth(), date.getDate()));
+    setPickerMonth(new Date(date.getFullYear(), date.getMonth(), 1));
+    setCalendarOpen(false);
+  };
   const [modal, setModal] = useState(null);
   const [saving, setSaving] = useState(false);
   const [openingPrintPreview, setOpeningPrintPreview] = useState(false);
@@ -256,6 +298,122 @@ export default function PlannrShifts() {
       </header>
 
       <div className="pln-shifts__toolbar">
+        <div className="pln-shifts__date-controls">
+          <button
+            type="button"
+            className="pln-shifts__icon-button"
+            onClick={() => navigateDate(-1)}
+            aria-label={view === "week" ? "Previous week" : "Previous month"}
+          >
+            <ChevronLeft size={18} />
+          </button>
+
+          <div className="pln-shifts__date-picker">
+            <button
+              type="button"
+              className="pln-shifts__date-label"
+              aria-expanded={calendarOpen}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setPickerMonth(
+                  new Date(currentDate.getFullYear(), currentDate.getMonth(), 1),
+                );
+                setCalendarOpen((open) => !open);
+              }}
+            >
+              <CalendarDays size={16} />
+              <strong>{rangeLabel(view, currentDate)}</strong>
+              <ChevronDown size={14} />
+            </button>
+
+            {calendarOpen && (
+              <div className="pln-shifts__calendar-picker" role="dialog" aria-label="Choose a date">
+                <div className="pln-shifts__calendar-picker-header">
+                  <button
+                    type="button"
+                    className="pln-shifts__calendar-month-button"
+                    onClick={() => changePickerMonth(-1)}
+                    aria-label="Previous month"
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  <strong>
+                    {new Intl.DateTimeFormat(undefined, {
+                      month: "long",
+                      year: "numeric",
+                    }).format(pickerMonth)}
+                  </strong>
+                  <button
+                    type="button"
+                    className="pln-shifts__calendar-month-button"
+                    onClick={() => changePickerMonth(1)}
+                    aria-label="Next month"
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+                <div className="pln-shifts__calendar-grid">
+                  {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
+                    <span className="pln-shifts__calendar-weekday" key={day}>{day}</span>
+                  ))}
+                  {calendarDays.map((day) => {
+                    const isSelected = dateKey(day) === dateKey(currentDate);
+                    const isToday = dateKey(day) === dateKey(new Date());
+                    const isCurrentMonth = day.getMonth() === pickerMonth.getMonth();
+                    return (
+                      <button
+                        type="button"
+                        key={dateKey(day)}
+                        className={[
+                          "pln-shifts__calendar-day",
+                          isSelected ? "is-selected" : "",
+                          isToday ? "is-today" : "",
+                          !isCurrentMonth ? "is-outside-month" : "",
+                        ].filter(Boolean).join(" ")}
+                        onClick={() => selectCalendarDate(day)}
+                        aria-pressed={isSelected}
+                      >
+                        {day.getDate()}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="pln-shifts__icon-button"
+            onClick={() => navigateDate(1)}
+            aria-label={view === "week" ? "Next week" : "Next month"}
+          >
+            <ChevronRight size={18} />
+          </button>
+
+          <button
+            type="button"
+            className="pln-shifts__today-button"
+            onClick={() => {
+              setCurrentDate(new Date());
+              setCalendarOpen(false);
+            }}
+          >
+            Today
+          </button>
+
+          {canManage && (
+            <button
+              type="button"
+              className="pln-shifts__button pln-shifts__button--primary pln-shifts__new-shift-button"
+              onClick={(event) => openNewShift({ anchorElement: event.currentTarget })}
+              disabled={!organizationId || organizationsLoading}
+            >
+              <Plus size={16} /> New shift
+            </button>
+          )}
+        </div>
+
         <label className="pln-shifts__organization-field">
           <span>Organization</span>
           <select
@@ -282,36 +440,6 @@ export default function PlannrShifts() {
             ))}
           </select>
         </label>
-
-        <div className="pln-shifts__date-controls">
-          <button
-            type="button"
-            className="pln-shifts__icon-button"
-            onClick={() => navigateDate(-1)}
-            aria-label={view === "week" ? "Previous week" : "Previous month"}
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <button
-            type="button"
-            className="pln-shifts__today-button"
-            onClick={() => setCurrentDate(new Date())}
-          >
-            Today
-          </button>
-          <div className="pln-shifts__date-label">
-            <CalendarDays size={17} />
-            <strong>{rangeLabel(view, currentDate)}</strong>
-          </div>
-          <button
-            type="button"
-            className="pln-shifts__icon-button"
-            onClick={() => navigateDate(1)}
-            aria-label={view === "week" ? "Next week" : "Next month"}
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
 
         <div className="pln-shifts__toolbar-actions">
           <div
@@ -355,16 +483,6 @@ export default function PlannrShifts() {
           >
             <RefreshCw size={17} />
           </button>
-          {canManage && (
-            <button
-              type="button"
-              className="pln-shifts__button pln-shifts__button--primary"
-              onClick={(event) => openNewShift({ anchorElement: event.currentTarget })}
-              disabled={!organizationId || organizationsLoading}
-            >
-              <Plus size={17} /> New shift
-            </button>
-          )}
         </div>
       </div>
 
