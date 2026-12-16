@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import { MessageSquare } from "lucide-react";
 import {
   formatAllocatedHours,
@@ -24,7 +24,10 @@ const formatTime = (value) =>
 const statusClass = (status = "scheduled") =>
   String(status).toLowerCase().replace(/[^a-z0-9-]/g, "-");
 
-function ShiftEvent({ shift, canManage, onSelectShift }) {
+function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
+  const holdTimer = useRef(null);
+  const longPressActive = useRef(false);
+  const suppressClick = useRef(false);
   const label = `${formatTime(shift.start_time)}–${formatTime(shift.end_time)} ${shift.name || "Scheduled Shift"}`;
   const employee = shift.employee_name || "Unassigned";
   const hasNotes = Boolean(String(shift.notes || "").trim());
@@ -35,7 +38,42 @@ function ShiftEvent({ shift, canManage, onSelectShift }) {
       className={`pln-shifts__event pln-shifts__event--${statusClass(shift.status)}`}
       title={`${employee} · ${label} · ${shift.status}`}
       disabled={!canManage}
-      onClick={(event) => onSelectShift?.(shift, event.currentTarget)}
+      draggable={canManage}
+      onClick={(event) => {
+        if (suppressClick.current) {
+          suppressClick.current = false;
+          return;
+        }
+        onSelectShift?.(shift, event.currentTarget);
+      }}
+      onDragStart={(event) => {
+        event.dataTransfer.setData("text/plain", String(shift.id));
+        event.dataTransfer.effectAllowed = "move";
+      }}
+      onTouchStart={() => {
+        if (!canManage) return;
+        longPressActive.current = false;
+        holdTimer.current = window.setTimeout(() => {
+          longPressActive.current = true;
+        }, 450);
+      }}
+      onTouchMove={() => {
+        if (!longPressActive.current) window.clearTimeout(holdTimer.current);
+      }}
+      onTouchEnd={(event) => {
+        window.clearTimeout(holdTimer.current);
+        if (!longPressActive.current) return;
+        suppressClick.current = true;
+        const touch = event.changedTouches[0];
+        const target = document.elementFromPoint(touch.clientX, touch.clientY);
+        const cell = target?.closest("[data-employee-id][data-date-key]");
+        if (cell) onMoveShift?.(shift, cell.dataset.employeeId, cell.dataset.dateKey);
+        longPressActive.current = false;
+      }}
+      onTouchCancel={() => {
+        window.clearTimeout(holdTimer.current);
+        longPressActive.current = false;
+      }}
     >
       <div className="pln-shifts__event-time-row">
         <strong>{formatTime(shift.start_time)}–{formatTime(shift.end_time)}</strong>
@@ -60,6 +98,7 @@ export default function ShiftCalendar({
   loading = false,
   onSelectShift,
   onAddShift,
+  onMoveShift,
 }) {
   const visibleShifts = [...shifts].sort(
     (a, b) => new Date(a.start_time) - new Date(b.start_time)
@@ -185,13 +224,26 @@ export default function ShiftCalendar({
                 );
 
                 return (
-                  <div className="pln-shifts__week-cell" key={`${employee.id}-${dateKey}`}>
+                  <div
+                    className="pln-shifts__week-cell"
+                    key={`${employee.id}-${dateKey}`}
+                    data-employee-id={employee.id === "__unassigned__" ? "" : employee.id}
+                    data-date-key={dateKey}
+                    onDragOver={(event) => { if (canManage) event.preventDefault(); }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      const id = event.dataTransfer.getData("text/plain");
+                      const draggedShift = periodShifts.find((item) => String(item.id) === id);
+                      if (draggedShift) onMoveShift?.(draggedShift, employee.id === "__unassigned__" ? "" : employee.id, dateKey);
+                    }}
+                  >
                     {cellShifts.map((shift) => (
                       <ShiftEvent
                         key={shift.id}
                         shift={shift}
                         canManage={canManage}
                         onSelectShift={onSelectShift}
+                        onMoveShift={onMoveShift}
                       />
                     ))}
                     {cellShifts.length === 0 && !canManage && (
