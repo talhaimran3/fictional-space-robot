@@ -2079,3 +2079,119 @@
     font-size: 9px;
   }
 }
+
+
+/* Compact mobile shifts header and toolbar */
+@media (max-width: 720px) {
+  .pln-shifts__heading {
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .pln-shifts__heading-copy {
+    min-width: 0;
+  }
+
+  .pln-shifts__eyebrow,
+  .pln-shifts__description,
+  .pln-shifts__count {
+    display: none;
+  }
+
+  .pln-shifts__heading-copy h1 {
+    margin: 0;
+    font-size: 23px;
+    line-height: 1.2;
+  }
+
+  .pln-shifts__heading-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0;
+    min-width: 0;
+  }
+
+  .pln-shifts__access {
+    padding: 5px 9px;
+    border: 1px solid #dce9fb;
+    border-radius: 999px;
+    background: #f1f6ff;
+    color: #356cb9;
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .pln-shifts__access.is-developer {
+    border-color: #dce9fb;
+    background: #f1f6ff;
+    color: #356cb9;
+  }
+
+  .pln-shifts__status-dot {
+    width: 6px;
+    height: 6px;
+    margin-right: 5px;
+  }
+
+  .pln-shifts__toolbar {
+    gap: 8px;
+    padding: 9px;
+  }
+
+  .pln-shifts__toolbar-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pln-shifts__view-toggle {
+    flex: 0 0 auto;
+    order: 0;
+  }
+
+  .pln-shifts__organization-field {
+    flex: 1 1 0;
+    order: 1;
+    min-width: 0;
+    width: auto;
+  }
+
+  .pln-shifts__organization-field select {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pln-shifts__toolbar-actions .pln-shifts__export-button {
+    order: 2;
+  }
+
+  .pln-shifts__toolbar-actions .pln-shifts__refresh {
+    order: 3;
+  }
+}
+
+@media (max-width: 380px) {
+  .pln-shifts__heading-copy h1 {
+    font-size: 21px;
+  }
+
+  .pln-shifts__access {
+    padding: 4px 7px;
+    font-size: 9px;
+  }
+
+  .pln-shifts__toolbar {
+    padding: 8px;
+  }
+
+  .pln-shifts__view-toggle button {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+}
