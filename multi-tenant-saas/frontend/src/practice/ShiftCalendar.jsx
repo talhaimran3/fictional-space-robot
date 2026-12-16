@@ -47,6 +47,7 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
         onSelectShift?.(shift, event.currentTarget);
       }}
       onDragStart={(event) => {
+        suppressClick.current = true;
         event.dataTransfer.setData("text/plain", String(shift.id));
         event.dataTransfer.effectAllowed = "move";
       }}
