@@ -24,6 +24,9 @@ const formatTime = (value) =>
 const statusClass = (status = "scheduled") =>
   String(status).toLowerCase().replace(/[^a-z0-9-]/g, "-");
 
+let activeDragDate = null;
+let suppressRotaCellClickUntil = 0;
+
 const clearDropHighlights = () => {
   document
     .querySelectorAll(".pln-shifts__week-cell.is-drop-target")
@@ -59,12 +62,17 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
         onSelectShift?.(shift, event.currentTarget);
       }}
       onDragStart={(event) => {
+        activeDragDate = dayKey(shift.start_time);
+        event.currentTarget.classList.add("is-dragging");
         event.dataTransfer.setData("text/plain", String(shift.id));
-        event.dataTransfer.setData("application/x-shift-date", dayKey(shift.start_time));
+        event.dataTransfer.setData("application/x-shift-date", activeDragDate);
         event.dataTransfer.effectAllowed = "move";
       }}
-      onDragEnd={() => {
+      onDragEnd={(event) => {
+        activeDragDate = null;
         suppressClickUntil.current = Date.now() + 500;
+        suppressRotaCellClickUntil = Date.now() + 500;
+        event.currentTarget.classList.remove("is-dragging");
         clearDropHighlights();
       }}
       onTouchStart={(event) => {
@@ -110,6 +118,7 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
         if (!longPressActive.current) return;
 
         suppressClickUntil.current = Date.now() + 700;
+        suppressRotaCellClickUntil = Date.now() + 700;
         const touch = event.changedTouches[0];
         const target = touch
           ? document.elementFromPoint(touch.clientX, touch.clientY)
@@ -290,7 +299,13 @@ export default function ShiftCalendar({
                     data-date-key={dateKey}
                     aria-label={canManage ? `Add shift for ${employee.full_name || employee.name || "Unassigned"} on ${dateKey}` : undefined}
                     onClick={(event) => {
-                      if (!canManage || event.target.closest(".pln-shifts__event")) return;
+                      if (
+                        !canManage ||
+                        Date.now() < suppressRotaCellClickUntil ||
+                        event.target.closest(".pln-shifts__event")
+                      ) {
+                        return;
+                      }
                       onAddShift?.({
                         date,
                         employeeId: employee.id === "__unassigned__" ? "" : employee.id,
@@ -299,6 +314,7 @@ export default function ShiftCalendar({
                     }}
                     onDragOver={(event) => {
                       if (!canManage) return;
+                      if (activeDragDate && activeDragDate !== dateKey) return;
                       event.preventDefault();
                       event.dataTransfer.dropEffect = "move";
                       event.currentTarget.classList.add("is-drop-target");
@@ -310,6 +326,7 @@ export default function ShiftCalendar({
                     onDrop={(event) => {
                       event.preventDefault();
                       event.currentTarget.classList.remove("is-drop-target");
+                      suppressRotaCellClickUntil = Date.now() + 500;
 
                       const sourceDate = event.dataTransfer.getData("application/x-shift-date");
                       if (sourceDate && sourceDate !== dateKey) return;
