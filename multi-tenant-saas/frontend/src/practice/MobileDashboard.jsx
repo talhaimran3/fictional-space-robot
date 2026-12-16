@@ -13,7 +13,7 @@ const hours = (start, end) => Math.max(0, (new Date(end)-new Date(start))/360000
 
 const QUICK_ACCESS = [
   { title: "My schedule", description: "View your rota", icon: CalendarDays, path: "/admin2/my-schedule" },
-  { title: "My hours", description: "Attendance and hours", icon: Clock3, path: "/admin2/timesheets" },
+  { title: "My hours", description: "Attendance and hours", icon: Clock3, path: "/admin2/my-hours" },
   { title: "Team", description: "People and team rota", icon: Users, path: "/admin2/team" },
   { title: "Timesheets", description: "Review working hours", icon: ClipboardList, path: "/admin2/timesheets", managementOnly: true },
 ];
