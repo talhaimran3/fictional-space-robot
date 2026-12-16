@@ -1,4 +1,4 @@
-import { BarChart3 } from "lucide-react";
+import { BarChart3, House } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
 import MobileMenuButton from "./MobileMenuButton";
@@ -18,6 +18,11 @@ export default function TopBar({
         isOpen={isMobileMenuOpen}
       />
 
+      <div className="pl-header-actions">
+        <Link className="pl-budget-link" to="/" aria-label="Back to welcome screen">
+          <House size={18} aria-hidden="true" />
+          <span>Home</span>
+        </Link>
       {canViewBudget && (
         <div className="pl-header-actions">
           <Link
@@ -32,6 +37,7 @@ export default function TopBar({
 
         </div>
       )}
+      </div>
     </header>
   );
 }
