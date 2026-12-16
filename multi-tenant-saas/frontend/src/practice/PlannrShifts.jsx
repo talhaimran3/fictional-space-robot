@@ -132,6 +132,7 @@ export default function PlannrShifts() {
     end.setHours(17, 0, 0, 0);
     setModal({
       shift: null,
+      anchorElement,
       initialValues: {
         employee_id: employeeId,
         start_time: start.toISOString(),
@@ -142,9 +143,9 @@ export default function PlannrShifts() {
     });
   };
 
-  const openEditShift = (shift) => {
+  const openEditShift = (shift, anchorElement) => {
     if (!canManage) return;
-    setModal({ shift, initialValues: {} });
+    setModal({ shift, anchorElement, initialValues: {} });
   };
 
   const saveShift = async (payload) => {
@@ -412,6 +413,7 @@ export default function PlannrShifts() {
           allocationPeriodLabel={allocationPeriodLabel}
           shift={modal.shift}
           initialValues={modal.initialValues}
+          anchorElement={modal.anchorElement}
           saving={saving}
           onClose={() => !saving && setModal(null)}
           onSave={saveShift}
