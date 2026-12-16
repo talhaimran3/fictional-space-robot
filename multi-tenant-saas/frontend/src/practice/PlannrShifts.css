@@ -2292,7 +2292,8 @@
   cursor: grabbing;
 }
 
-.pln-shifts__event--movable.is-touch-dragging {
+.pln-shifts__event--movable.is-touch-dragging,
+.pln-shifts__event--movable.is-dragging {
   position: relative;
   z-index: 4;
   opacity: 0.78;
