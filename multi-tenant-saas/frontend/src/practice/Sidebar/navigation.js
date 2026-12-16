@@ -18,6 +18,6 @@ export const MANAGEMENT_ITEMS = [
 
 export const STAFF_ITEMS = [
   { label: "My Schedule", icon: CalendarDays, path: "/admin2/my-schedule" },
-  { label: "My Timesheets", icon: Clock3, path: "/admin2/timesheets" },
+  { label: "My Timesheets", icon: Clock3, path: "/admin2/my-hours" },
   { label: "Team", icon: UserRound, path: "/admin2/team" },
 ];
