@@ -91,17 +91,19 @@ export default function ShiftModal({
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", updatePosition, true);
 
-    const handlePointerDown = (event) => {
-      if (
-        !popoverRef.current?.contains(event.target) &&
-        !anchorElement?.contains(event.target)
-      ) onClose?.();
+    const handleDocumentClick = (event) => {
+      if (popoverRef.current?.contains(event.target)) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      onClose?.();
     };
     const handleKeyDown = (event) => {
       if (event.key === "Escape") onClose?.();
     };
 
-    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("click", handleDocumentClick, true);
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
@@ -109,7 +111,7 @@ export default function ShiftModal({
       resizeObserver?.disconnect();
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
-      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("click", handleDocumentClick, true);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [anchorElement, onClose]);
