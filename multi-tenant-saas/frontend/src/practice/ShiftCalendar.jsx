@@ -99,6 +99,9 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
         const handleTouchMove = (moveEvent) => {
           if (moveEvent.touches.length !== 1) {
             window.clearTimeout(holdTimer.current);
+            longPressActive.current = false;
+            touchCard.current?.classList.remove("is-touch-dragging");
+            clearDropHighlights();
             return;
           }
 
