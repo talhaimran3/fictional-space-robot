@@ -2246,26 +2246,6 @@
   }
 }
 
-/* Shift drag-and-drop affordance */
-.pln-shifts__event--movable {
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: none;
-}
-.pln-shifts__event--movable:active {
-  cursor: grabbing;
-}
-.pln-shifts__week-cell.is-drop-target {
-  background: #eaf3ff;
-  box-shadow: inset 0 0 0 2px #75a7ef;
-}
-@media (max-width: 720px) {
-  .pln-shifts__event--movable {
-    -webkit-touch-callout: none;
-  }
-}
-
 /* Rota cell actions and consistent drag feedback */
 .pln-shifts__week-cell.is-addable {
   cursor: pointer;
@@ -2330,6 +2310,11 @@
 @media (max-width: 720px) {
   .pln-shifts__event--movable {
     -webkit-touch-callout: none;
+  }
+
+  .pln-shifts__week-cell.is-addable:active {
+    background: #eaf3ff;
+    box-shadow: inset 0 0 0 1px #b9d3f6;
   }
 
   .pln-shifts__week-cell.is-drop-target {
