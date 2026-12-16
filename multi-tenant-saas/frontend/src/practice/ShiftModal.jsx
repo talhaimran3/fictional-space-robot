@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { X, Trash2 } from "lucide-react";
-import { formatAllocatedHours } from "./shiftHours";
+import React, { useEffect, useRef, useState } from "react";
+import { X, Trash2, Clock3, Hourglass, BriefcaseBusiness, UserRound } from "lucide-react";
+import { formatAllocatedHours, getShiftDurationHours } from "./shiftHours";
 
 const toDateTimeLocal = (value) => {
   if (!value) return "";
@@ -18,6 +18,10 @@ const emptyForm = (initial = {}) => ({
   notes: initial.notes || "",
 });
 
+const formatTime = (value) => value
+  ? new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(new Date(value))
+  : "—";
+
 export default function ShiftModal({
   organizationName,
   employees = [],
@@ -25,6 +29,7 @@ export default function ShiftModal({
   allocationPeriodLabel = "this week",
   shift = null,
   initialValues = {},
+  anchorElement = null,
   saving = false,
   onClose,
   onSave,
@@ -32,11 +37,63 @@ export default function ShiftModal({
 }) {
   const [form, setForm] = useState(() => emptyForm(shift || initialValues));
   const [error, setError] = useState("");
+  const [position, setPosition] = useState({ top: 20, left: 20, above: false, arrowLeft: 32 });
+  const popoverRef = useRef(null);
 
   useEffect(() => {
     setForm(emptyForm(shift || initialValues));
     setError("");
   }, [shift, initialValues]);
+
+  useEffect(() => {
+    const updatePosition = () => {
+      const anchor = anchorElement?.getBoundingClientRect();
+      const popover = popoverRef.current;
+      if (!anchor || !popover) return;
+
+      const width = Math.min(320, window.innerWidth - 24);
+      const height = popover.offsetHeight;
+      const gap = 10;
+      const margin = 12;
+      const spaceBelow = window.innerHeight - anchor.bottom;
+      const above = spaceBelow < height + gap && anchor.top > height + gap;
+      const top = above
+        ? Math.max(margin, anchor.top - height - gap)
+        : Math.min(window.innerHeight - height - margin, anchor.bottom + gap);
+      const left = Math.max(
+        margin,
+        Math.min(anchor.left, window.innerWidth - width - margin)
+      );
+      const arrowLeft = Math.max(18, Math.min(anchor.left + anchor.width / 2 - left, width - 18));
+
+      setPosition({ top, left, above, arrowLeft });
+    };
+
+    updatePosition();
+    const frame = requestAnimationFrame(updatePosition);
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+
+    const handlePointerDown = (event) => {
+      if (
+        !popoverRef.current?.contains(event.target) &&
+        !anchorElement?.contains(event.target)
+      ) onClose?.();
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose?.();
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [anchorElement, onClose, shift, initialValues]);
 
   const update = (event) => {
     const { name, value } = event.target;
@@ -78,96 +135,88 @@ export default function ShiftModal({
     }
   };
 
+  const duration = shift ? getShiftDurationHours(shift) : 0;
+  const employee = employees.find((item) => String(item.id) === String(shift?.employee_id));
+  const role = employee?.role || shift?.employee_role || "Not assigned";
+
   return (
-    <div className="pln-shifts__modal-backdrop" onMouseDown={onClose}>
-      <section
-        className="pln-shifts__modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pln-shift-modal-title"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <header className="pln-shifts__modal-header">
-          <div>
-            <span>{organizationName || "Organization"}</span>
-            <h2 id="pln-shift-modal-title">{shift ? "Edit shift" : "Create shift"}</h2>
-          </div>
-          <button type="button" className="pln-shifts__icon-button" onClick={onClose} aria-label="Close dialog">
-            <X size={18} />
-          </button>
-        </header>
+    <section
+      ref={popoverRef}
+      className={`pln-shifts__popover ${position.above ? "is-above" : ""}`}
+      style={{
+        top: position.top,
+        left: position.left,
+        "--popover-arrow-left": `${position.arrowLeft}px`,
+      }}
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="pln-shift-modal-title"
+      onPointerDown={(event) => event.stopPropagation()}
+    >
+      <span className="pln-shifts__popover-arrow" aria-hidden="true" />
+      <header className="pln-shifts__modal-header">
+        <div>
+          <span>{organizationName || "Organization"}</span>
+          <h2 id="pln-shift-modal-title">{shift ? "Open shift" : "Create shift"}</h2>
+        </div>
+        <button type="button" className="pln-shifts__icon-button" onClick={onClose} aria-label="Close dialog">
+          <X size={18} />
+        </button>
+      </header>
 
-        <form className="pln-shifts__modal-form" onSubmit={submit}>
-          <label>
-            Shift name
-            <input name="name" value={form.name} onChange={update} maxLength={255} required disabled={saving} />
-          </label>
+      {shift && (
+        <div className="pln-shifts__popover-details">
+          <div><Clock3 size={15} /><span><small>Time</small><strong>{formatTime(shift.start_time)} – {formatTime(shift.end_time)}</strong></span></div>
+          <div><Hourglass size={15} /><span><small>Total hours</small><strong>{formatAllocatedHours(duration)}</strong></span></div>
+          <div><BriefcaseBusiness size={15} /><span><small>Role / department</small><strong>{role}</strong></span></div>
+          <div><UserRound size={15} /><span><small>Assigned to</small><strong>{employee?.full_name || employee?.name || shift.employee_name || "Unassigned"}</strong></span></div>
+        </div>
+      )}
 
-          <label>
-            Staff member
-            <select name="employee_id" value={form.employee_id} onChange={update} disabled={saving}>
-              <option value="">Unassigned</option>
-              {employees.map((employee) => (
-                <option key={employee.id} value={employee.id}>
-                  {employee.full_name || employee.name || employee.email} — {formatAllocatedHours(employeeHours[String(employee.id)] || 0)} allocated
-                </option>
-              ))}
-            </select>
-            <small className="pln-shifts__allocation-hint">
-              Hours already assigned in {allocationPeriodLabel}.
-            </small>
-          </label>
+      <form className="pln-shifts__modal-form" onSubmit={submit}>
+        <label>
+          Shift name
+          <input name="name" value={form.name} onChange={update} maxLength={255} required disabled={saving} />
+        </label>
 
-          <div className="pln-shifts__form-row">
-            <label>
-              Starts
-              <input type="datetime-local" name="start_time" value={form.start_time} onChange={update} required disabled={saving} />
-            </label>
-            <label>
-              Ends
-              <input type="datetime-local" name="end_time" value={form.end_time} onChange={update} required disabled={saving} />
-            </label>
-          </div>
+        <label>
+          Staff member
+          <select name="employee_id" value={form.employee_id} onChange={update} disabled={saving}>
+            <option value="">Unassigned</option>
+            {employees.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.full_name || item.name || item.email} — {formatAllocatedHours(employeeHours[String(item.id)] || 0)} allocated
+              </option>
+            ))}
+          </select>
+          <small className="pln-shifts__allocation-hint">Hours already assigned in {allocationPeriodLabel}.</small>
+        </label>
 
-          <label>
-            Status
-            <select name="status" value={form.status} onChange={update} disabled={saving}>
-              <option value="scheduled">Scheduled</option>
-              <option value="in_progress">In progress</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
-              <option value="no-show">No-show</option>
-            </select>
-          </label>
+        <div className="pln-shifts__form-row">
+          <label>Starts<input type="datetime-local" name="start_time" value={form.start_time} onChange={update} required disabled={saving} /></label>
+          <label>Ends<input type="datetime-local" name="end_time" value={form.end_time} onChange={update} required disabled={saving} /></label>
+        </div>
 
-          <label>
-            Notes
-            <textarea name="notes" value={form.notes} onChange={update} rows={3} maxLength={5000} disabled={saving} />
-          </label>
+        <label>
+          Status
+          <select name="status" value={form.status} onChange={update} disabled={saving}>
+            <option value="scheduled">Scheduled</option>
+            <option value="in_progress">In progress</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="no-show">No-show</option>
+          </select>
+        </label>
 
-          {error && <p className="pln-shifts__form-error" role="alert">{error}</p>}
-
-          <footer className="pln-shifts__modal-actions">
-            {shift && (
-              <button
-                type="button"
-                className="pln-shifts__button pln-shifts__button--danger"
-                disabled={saving}
-                onClick={deleteShift}
-              >
-                <Trash2 size={16} /> Delete
-              </button>
-            )}
-            <span className="pln-shifts__actions-spacer" />
-            <button type="button" className="pln-shifts__button pln-shifts__button--quiet" onClick={onClose} disabled={saving}>
-              Cancel
-            </button>
-            <button type="submit" className="pln-shifts__button pln-shifts__button--primary" disabled={saving}>
-              {saving ? "Saving…" : shift ? "Save changes" : "Create shift"}
-            </button>
-          </footer>
-        </form>
-      </section>
-    </div>
+        <label>Notes<textarea name="notes" value={form.notes} onChange={update} rows={2} maxLength={5000} disabled={saving} /></label>
+        {error && <p className="pln-shifts__form-error" role="alert">{error}</p>}
+        <footer className="pln-shifts__modal-actions">
+          {shift && <button type="button" className="pln-shifts__button pln-shifts__button--danger" disabled={saving} onClick={deleteShift}><Trash2 size={15} /> Delete</button>}
+          <span className="pln-shifts__actions-spacer" />
+          <button type="button" className="pln-shifts__button pln-shifts__button--quiet" onClick={onClose} disabled={saving}>Cancel</button>
+          <button type="submit" className="pln-shifts__button pln-shifts__button--primary" disabled={saving}>{saving ? "Saving…" : shift ? "Save changes" : "Create shift"}</button>
+        </footer>
+      </form>
+    </section>
   );
 }
