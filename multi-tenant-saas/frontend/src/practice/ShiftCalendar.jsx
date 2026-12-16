@@ -301,9 +301,12 @@ export default function ShiftCalendar({
                     onClick={(event) => {
                       if (
                         !canManage ||
-                        Date.now() < suppressRotaCellClickUntil ||
-                        event.target.closest(".pln-shifts__event")
+                        event.target.closest?.(".pln-shifts__event")
                       ) {
+                        return;
+                      }
+                      if (Date.now() < suppressRotaCellClickUntil) {
+                        suppressRotaCellClickUntil = 0;
                         return;
                       }
                       onAddShift?.({
@@ -326,6 +329,7 @@ export default function ShiftCalendar({
                     onDrop={(event) => {
                       event.preventDefault();
                       event.currentTarget.classList.remove("is-drop-target");
+                      activeDragDate = null;
                       suppressRotaCellClickUntil = Date.now() + 500;
 
                       const sourceDate = event.dataTransfer.getData("application/x-shift-date");
