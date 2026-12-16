@@ -233,9 +233,15 @@ export default function ShiftCalendar({
                     key={`${employee.id}-${dateKey}`}
                     data-employee-id={employee.id === "__unassigned__" ? "" : employee.id}
                     data-date-key={dateKey}
-                    onDragOver={(event) => { if (canManage) event.preventDefault(); }}
+                    onDragOver={(event) => {
+                      if (!canManage) return;
+                      event.preventDefault();
+                      event.currentTarget.classList.add("is-drop-target");
+                    }}
+                    onDragLeave={(event) => event.currentTarget.classList.remove("is-drop-target")}
                     onDrop={(event) => {
                       event.preventDefault();
+                      event.currentTarget.classList.remove("is-drop-target");
                       const id = event.dataTransfer.getData("text/plain");
                       const draggedShift = periodShifts.find((item) => String(item.id) === id);
                       if (draggedShift) onMoveShift?.(draggedShift, employee.id === "__unassigned__" ? "" : employee.id, dateKey);
