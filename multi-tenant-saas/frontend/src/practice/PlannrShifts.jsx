@@ -226,6 +226,40 @@ export default function PlannrShifts() {
     }
   };
 
+  const moveShift = async (shift, employeeId) => {
+    if (!canManage || !organizationId || !shift) return;
+    if (String(shift.employee_id || "") === String(employeeId || "")) return;
+
+    setSaving(true);
+    try {
+      await apiClient.put(
+        `/organizations/${encodeURIComponent(organizationId)}/edit-shift/${encodeURIComponent(shift.id)}`,
+        {
+          employee_id: employeeId || null,
+          name: shift.name || "Scheduled Shift",
+          start_time: shift.start_time,
+          end_time: shift.end_time,
+          status: shift.status || "scheduled",
+          notes: shift.notes || null,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
+          },
+        },
+      );
+      refetch();
+    } catch (error) {
+      window.alert(
+        error?.response?.data?.error ||
+          error?.response?.data?.message ||
+          "Unable to move this shift.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const deleteShift = async () => {
     if (!canManage || !modal?.shift || !organizationId) return;
     if (!window.confirm("Delete this shift permanently?")) return;
@@ -508,6 +542,7 @@ export default function PlannrShifts() {
           canManage={canManage}
           onSelectShift={openEditShift}
           onAddShift={openNewShift}
+          onMoveShift={moveShift}
         />
       )}
       {!organizationsLoading &&
