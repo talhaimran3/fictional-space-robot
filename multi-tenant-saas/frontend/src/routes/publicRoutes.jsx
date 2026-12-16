@@ -1,5 +1,6 @@
 // src/routes/publicRoutes.jsx
-import { Route, Outlet, useLocation } from "react-router-dom";
+import { Route, Outlet, useLocation, Navigate } from "react-router-dom";
+import { useAuth } from "../context/authContext";
 import LandingPage from "../components/LandingPage";
 import MobileWelcome from "../components/MobileWelcome";
 import PricingPage from "../components/PricingPage";
@@ -12,6 +13,11 @@ import Footer from "../components/Footer";
 
 export const PublicLayout = () => {
   const location = useLocation();
+  const { isAuthenticated, loading } = useAuth();
+  if (loading) return null;
+  if (isAuthenticated && ["/", "/login", "/register"].includes(location.pathname)) {
+    return <Navigate to="/admin2" replace />;
+  }
   const isHome = location.pathname === "/";
   const isAuth = location.pathname === "/login" || location.pathname === "/register";
   const layoutClass = isHome
