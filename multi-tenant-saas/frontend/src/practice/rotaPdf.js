@@ -9,7 +9,7 @@ import {
 const PAGE_WIDTH = 1920;
 const PAGE_HEIGHT = 1358;
 const MARGIN = 60;
-const ROWS_PER_PAGE = 13;
+const ROWS_PER_PAGE = 10;
 
 const dayKey = (value) => {
   const date = new Date(value);
@@ -166,7 +166,7 @@ const drawPage = ({
   const tableX = MARGIN;
   const tableY = 305;
   const tableWidth = PAGE_WIDTH - MARGIN * 2;
-  const headerHeight = 92;
+  const headerHeight = 100;
   const staffWidth = 270;
   const totalWidth = 170;
   const dayWidth = Math.min(
@@ -174,20 +174,21 @@ const drawPage = ({
     (tableWidth - staffWidth - totalWidth) / Math.max(dates.length, 1),
   );
   const usedWidth = staffWidth + totalWidth + dayWidth * dates.length;
-  const tableHeight = headerHeight + rows.length * 64;
+  const rowHeight = 76;
+  const tableHeight = headerHeight + rows.length * rowHeight;
 
   ctx.fillStyle = "#f0f5fc";
   ctx.fillRect(tableX, tableY, usedWidth, headerHeight);
 
   drawText(ctx, "STAFF MEMBER", tableX + 18, tableY + 52, {
-    font: "700 14px Arial, sans-serif",
+    font: "700 17px Arial, sans-serif",
     color: "#5d7390",
   });
 
   dates.forEach((date, index) => {
     const x = tableX + staffWidth + index * dayWidth;
     drawText(ctx, formatDay(date), x + 12, tableY + 36, {
-      font: "700 17px Arial, sans-serif",
+      font: "700 20px Arial, sans-serif",
       color: "#2f4b6e",
       maxWidth: dayWidth - 22,
     });
@@ -197,7 +198,7 @@ const drawPage = ({
       x + 12,
       tableY + 64,
       {
-        font: "600 13px Arial, sans-serif",
+        font: "600 16px Arial, sans-serif",
         color: "#3975c8",
         maxWidth: dayWidth - 22,
       },
@@ -206,12 +207,12 @@ const drawPage = ({
 
   const totalX = tableX + staffWidth + dates.length * dayWidth;
   drawText(ctx, "PERIOD TOTAL", totalX + 12, tableY + 36, {
-    font: "700 13px Arial, sans-serif",
+    font: "700 16px Arial, sans-serif",
     color: "#5d7390",
     maxWidth: totalWidth - 22,
   });
   drawText(ctx, view === "month" ? "Month" : "Week", totalX + 12, tableY + 64, {
-    font: "600 13px Arial, sans-serif",
+    font: "600 16px Arial, sans-serif",
     color: "#3975c8",
   });
 
@@ -220,17 +221,17 @@ const drawPage = ({
   ctx.strokeRect(tableX, tableY, usedWidth, tableHeight);
 
   rows.forEach((row, rowIndex) => {
-    const y = tableY + headerHeight + rowIndex * 64;
+    const y = tableY + headerHeight + rowIndex * rowHeight;
     ctx.fillStyle = rowIndex % 2 === 0 ? "#ffffff" : "#f9fbfe";
-    ctx.fillRect(tableX, y, usedWidth, 64);
+    ctx.fillRect(tableX, y, usedWidth, rowHeight);
     ctx.strokeStyle = "#e7edf5";
     ctx.beginPath();
-    ctx.moveTo(tableX, y + 64);
-    ctx.lineTo(tableX + usedWidth, y + 64);
+    ctx.moveTo(tableX, y + rowHeight);
+    ctx.lineTo(tableX + usedWidth, y + rowHeight);
     ctx.stroke();
 
     drawText(ctx, row.name, tableX + 16, y + 27, {
-      font: "700 15px Arial, sans-serif",
+      font: "700 18px Arial, sans-serif",
       color: "#304762",
       maxWidth: staffWidth - 28,
     });
@@ -240,7 +241,7 @@ const drawPage = ({
       tableX + 16,
       y + 48,
       {
-        font: "12px Arial, sans-serif",
+        font: "15px Arial, sans-serif",
         color: "#8797aa",
         maxWidth: staffWidth - 28,
       },
@@ -253,7 +254,7 @@ const drawPage = ({
 
       if (cellShifts.length === 0) {
         drawText(ctx, "—", x + 12, y + 39, {
-          font: "16px Arial, sans-serif",
+          font: "19px Arial, sans-serif",
           color: "#b0bdcc",
         });
       } else {
@@ -267,8 +268,8 @@ const drawPage = ({
               ? ` · ${shift.name}`
               : "";
           const line = `${formatTime(shift.start_time)}–${formatTime(shift.end_time)} · ${formatAllocatedHours(getShiftDurationHours(shift))}${shiftName}`;
-          drawText(ctx, line, x + 12, y + 23 + shiftIndex * 18, {
-            font: "600 12px Arial, sans-serif",
+          drawText(ctx, line, x + 12, y + 25 + shiftIndex * 21, {
+            font: "600 15px Arial, sans-serif",
             color: "#365b89",
             maxWidth: dayWidth - 20,
           });
@@ -279,9 +280,9 @@ const drawPage = ({
             ctx,
             `+ ${cellShifts.length - 2} more shifts`,
             x + 12,
-            y + 59,
+            y + 69,
             {
-              font: "11px Arial, sans-serif",
+              font: "14px Arial, sans-serif",
               color: "#8294aa",
               maxWidth: dayWidth - 20,
             },
@@ -296,8 +297,8 @@ const drawPage = ({
           .reduce((sum, shift) => sum + getShiftDurationHours(shift), 0)
       : employeeHours[row.id] || 0;
 
-    drawText(ctx, formatAllocatedHours(rowHours), totalX + 12, y + 38, {
-      font: "700 17px Arial, sans-serif",
+    drawText(ctx, formatAllocatedHours(rowHours), totalX + 12, y + 45, {
+      font: "700 20px Arial, sans-serif",
       color: "#275b9c",
     });
   });
@@ -470,7 +471,7 @@ export const printRotaPreview = async ({
         dailyHours,
         shiftMap,
       });
-      return canvas.toDataURL("image/jpeg", 0.94);
+      return canvas.toDataURL("image/png");
     });
 
     const title = `${organizationName || "Organization"} — ${view === "month" ? "Monthly" : "Weekly"} rota — ${periodLabel}`;
