@@ -94,9 +94,8 @@ export default function ShiftModal({
     const handleDocumentClick = (event) => {
       if (popoverRef.current?.contains(event.target)) return;
 
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
+      // Close the current popover but let the clicked calendar cell or
+      // toolbar control continue handling the same click.
       onClose?.();
     };
     const handleKeyDown = (event) => {
