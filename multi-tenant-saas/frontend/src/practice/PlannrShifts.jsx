@@ -15,7 +15,7 @@ import { useShifts } from "../hooks/useShifts";
 import ShiftCalendar from "./ShiftCalendar";
 import ShiftModal from "./ShiftModal";
 import { getEmployeeAllocatedHours, getRotaPeriodShifts } from "./shiftHours";
-import { printRotaPreview } from "./rotaPdf";
+import { printRotaPreview } from "./rotaPdf.js";
 import "./PlannrShifts.css";
 
 const startOfWeek = (date) => {
