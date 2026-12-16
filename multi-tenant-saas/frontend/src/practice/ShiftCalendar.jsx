@@ -34,6 +34,7 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
   const holdTimer = useRef(null);
   const longPressActive = useRef(false);
   const touchStart = useRef(null);
+  const touchCard = useRef(null);
   const suppressClickUntil = useRef(0);
   const label = `${formatTime(shift.start_time)}–${formatTime(shift.end_time)} ${shift.name || "Scheduled Shift"}`;
   const employee = shift.employee_name || "Unassigned";
@@ -67,12 +68,15 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
         clearDropHighlights();
       }}
       onTouchStart={(event) => {
-        if (!canManage) return;
+        if (!canManage || event.touches.length !== 1) return;
         const touch = event.touches[0];
         touchStart.current = { x: touch.clientX, y: touch.clientY };
+        touchCard.current = event.currentTarget;
         longPressActive.current = false;
+        window.clearTimeout(holdTimer.current);
         holdTimer.current = window.setTimeout(() => {
           longPressActive.current = true;
+          touchCard.current?.classList.add("is-touch-dragging");
         }, 450);
       }}
       onTouchMove={(event) => {
@@ -117,11 +121,15 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
         }
 
         clearDropHighlights();
+        touchCard.current?.classList.remove("is-touch-dragging");
+        touchCard.current = null;
         longPressActive.current = false;
       }}
       onTouchCancel={() => {
         window.clearTimeout(holdTimer.current);
         touchStart.current = null;
+        touchCard.current?.classList.remove("is-touch-dragging");
+        touchCard.current = null;
         longPressActive.current = false;
         clearDropHighlights();
       }}
@@ -212,7 +220,7 @@ export default function ShiftCalendar({
     }
   });
 
-  if (periodShifts.some((shift) => !shift.employee_id)) {
+  if (canManage || periodShifts.some((shift) => !shift.employee_id)) {
     rows.push({ id: "__unassigned__", full_name: "Unassigned shifts", role: "" });
   }
 
