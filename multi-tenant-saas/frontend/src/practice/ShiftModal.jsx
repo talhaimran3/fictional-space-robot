@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { X, Trash2, Clock3, Hourglass, BriefcaseBusiness, UserRound } from "lucide-react";
 import { formatAllocatedHours, getShiftDurationHours } from "./shiftHours";
 
@@ -45,32 +46,48 @@ export default function ShiftModal({
     setError("");
   }, [shift, initialValues]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const updatePosition = () => {
       const anchor = anchorElement?.getBoundingClientRect();
       const popover = popoverRef.current;
       if (!anchor || !popover) return;
 
-      const width = Math.min(320, window.innerWidth - 24);
+      const width = popover.offsetWidth;
       const height = popover.offsetHeight;
-      const gap = 10;
+      const gap = 8;
       const margin = 12;
-      const spaceBelow = window.innerHeight - anchor.bottom;
-      const above = spaceBelow < height + gap && anchor.top > height + gap;
-      const top = above
-        ? Math.max(margin, anchor.top - height - gap)
-        : Math.min(window.innerHeight - height - margin, anchor.bottom + gap);
+      const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+      const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
+      const anchorCenter = anchor.left + anchor.width / 2;
       const left = Math.max(
         margin,
-        Math.min(anchor.left, window.innerWidth - width - margin)
+        Math.min(anchorCenter - width / 2, viewportWidth - width - margin)
       );
-      const arrowLeft = Math.max(18, Math.min(anchor.left + anchor.width / 2 - left, width - 18));
+      const spaceBelow = viewportHeight - anchor.bottom;
+      const above = spaceBelow < height + gap && anchor.top >= height + gap;
+
+      let top = above
+        ? anchor.top - height - gap
+        : anchor.bottom + gap;
+      top = Math.max(margin, Math.min(top, viewportHeight - height - margin));
+
+      const arrowLeft = Math.max(
+        18,
+        Math.min(anchorCenter - left, width - 18)
+      );
 
       setPosition({ top, left, above, arrowLeft });
     };
 
     updatePosition();
     const frame = requestAnimationFrame(updatePosition);
+    const popover = popoverRef.current;
+    const resizeObserver = typeof ResizeObserver !== "undefined" && popover
+      ? new ResizeObserver(updatePosition)
+      : null;
+
+    if (resizeObserver && popover) resizeObserver.observe(popover);
+
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", updatePosition, true);
 
@@ -86,14 +103,16 @@ export default function ShiftModal({
 
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
+
     return () => {
       cancelAnimationFrame(frame);
+      resizeObserver?.disconnect();
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [anchorElement, onClose, shift, initialValues]);
+  }, [anchorElement, onClose]);
 
   const update = (event) => {
     const { name, value } = event.target;
@@ -139,7 +158,8 @@ export default function ShiftModal({
   const employee = employees.find((item) => String(item.id) === String(shift?.employee_id));
   const role = employee?.role || shift?.employee_role || "Not assigned";
 
-  return (
+  return createPortal(
+    (
     <section
       ref={popoverRef}
       className={`pln-shifts__popover ${position.above ? "is-above" : ""}`}
@@ -218,5 +238,7 @@ export default function ShiftModal({
         </footer>
       </form>
     </section>
+    ),
+    document.body
   );
 }
