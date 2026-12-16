@@ -5,7 +5,7 @@ import TopBar from "./TopBar/index.jsx";
 import { useAuth } from "../context/authContext";
 import "./AdminLayout.css";
 
-const STAFF_PATHS = ["/admin2", "/admin2/timesheets", "/admin2/profile"];
+const STAFF_PATHS = ["/admin2", "/admin2/timesheets", "/admin2/team", "/admin2/profile"];
 
 export default function AdminLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
