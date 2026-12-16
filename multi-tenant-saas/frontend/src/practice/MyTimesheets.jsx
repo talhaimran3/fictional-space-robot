@@ -7,8 +7,8 @@ import "./StaffWorkspace.css";
 const hours = (value) => Number(value || 0);
 const format = (value) => value == null ? "—" : `${hours(value).toFixed(2)} h`;
 
-export default function MyTimesheets() {
-  const { token } = useAuth();
+export default function MyTimesheets({ personalOnly = false }) {
+  const { token, user } = useAuth();
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -22,14 +22,14 @@ export default function MyTimesheets() {
     return () => { active = false; };
   }, [token]);
 
-  const totals = useMemo(() => records.reduce((result, shift) => {
+  const visibleRecords = useMemo(() => personalOnly ? records.filter((shift) => String(shift.employee_id) === String(user?.id || user?.userId)) : records, [records, personalOnly, user]);\n\n  const totals = useMemo(() => visibleRecords.reduce((result, shift) => {
     const allocated = shift.attendance?.allocated_hours ?? Math.max(0, (new Date(shift.end_time) - new Date(shift.start_time)) / 3600000);
     const worked = shift.attendance?.worked_hours;
     result.allocated += hours(allocated);
     result.worked += hours(worked);
     result.pending += worked == null ? hours(allocated) : Math.max(0, hours(allocated) - hours(worked));
     return result;
-  }, { allocated: 0, worked: 0, pending: 0 }), [records]);
+  }, { allocated: 0, worked: 0, pending: 0 }), [visibleRecords]);
 
   return (
     <section className="sw-page">
@@ -45,7 +45,7 @@ export default function MyTimesheets() {
           <table className="sw-table">
             <thead><tr><th>Shift</th><th>Date</th><th>Allocated</th><th>Clock in</th><th>Clock out</th><th>Worked</th><th>Status</th></tr></thead>
             <tbody>
-              {records.map((shift) => {
+              {visibleRecords.map((shift) => {
                 const attendance = shift.attendance || {};
                 const allocated = attendance.allocated_hours ?? Math.max(0, (new Date(shift.end_time) - new Date(shift.start_time)) / 3600000);
                 const status = attendance.status === "approved" ? "Approved" : attendance.clock_in_at && !attendance.clock_out_at ? "In progress" : attendance.clock_out_at ? "Pending approval" : "Awaiting clock-in";
@@ -61,7 +61,7 @@ export default function MyTimesheets() {
               })}
             </tbody>
           </table>
-          {!records.length && <div className="sw-empty">No timecards yet. Your shifts will appear here.</div>}
+          {!visibleRecords.length && <div className="sw-empty">No timecards yet. Your shifts will appear here.</div>}
         </div>
       )}
     </section>
