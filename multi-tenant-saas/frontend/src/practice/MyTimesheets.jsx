@@ -22,7 +22,9 @@ export default function MyTimesheets({ personalOnly = false }) {
     return () => { active = false; };
   }, [token]);
 
-  const visibleRecords = useMemo(() => personalOnly ? records.filter((shift) => String(shift.employee_id) === String(user?.id || user?.userId)) : records, [records, personalOnly, user]);\n\n  const totals = useMemo(() => visibleRecords.reduce((result, shift) => {
+  const visibleRecords = useMemo(() => personalOnly ? records.filter((shift) => String(shift.employee_id) === String(user?.id || user?.userId)) : records, [records, personalOnly, user]);
+
+  const totals = useMemo(() => visibleRecords.reduce((result, shift) => {
     const allocated = shift.attendance?.allocated_hours ?? Math.max(0, (new Date(shift.end_time) - new Date(shift.start_time)) / 3600000);
     const worked = shift.attendance?.worked_hours;
     result.allocated += hours(allocated);
