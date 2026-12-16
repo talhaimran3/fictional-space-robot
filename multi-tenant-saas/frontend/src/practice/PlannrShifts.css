@@ -2247,13 +2247,13 @@
 }
 
 /* Shift drag-and-drop affordance */
-.pln-shifts__event[draggable="true"] {
+.pln-shifts__event--movable {
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
 }
-.pln-shifts__event[draggable="true"]:active {
+.pln-shifts__event--movable:active {
   cursor: grabbing;
 }
 .pln-shifts__week-cell.is-drop-target {
@@ -2261,7 +2261,7 @@
   box-shadow: inset 0 0 0 2px #75a7ef;
 }
 @media (max-width: 720px) {
-  .pln-shifts__event[draggable="true"] {
+  .pln-shifts__event--movable {
     -webkit-touch-callout: none;
   }
 }
