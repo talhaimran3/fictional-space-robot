@@ -97,6 +97,11 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
         window.clearTimeout(holdTimer.current);
 
         const handleTouchMove = (moveEvent) => {
+          if (moveEvent.touches.length !== 1) {
+            window.clearTimeout(holdTimer.current);
+            return;
+          }
+
           const currentTouch = moveEvent.touches[0];
           if (!touchStart.current || !currentTouch) return;
 
