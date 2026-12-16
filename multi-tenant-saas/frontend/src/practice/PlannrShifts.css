@@ -1702,3 +1702,128 @@
     flex: 1 1 calc(50% - 5px);
   }
 }
+
+
+/* Anchored shift popover */
+.pln-shifts__popover {
+  position: fixed;
+  z-index: 1000;
+  width: min(320px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  border: 1px solid #e3eaf3;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgba(24, 42, 67, 0.2), 0 2px 7px rgba(24, 42, 67, 0.08);
+  animation: pln-popover-in 130ms ease-out;
+}
+.pln-shifts__popover-arrow {
+  position: absolute;
+  top: -7px;
+  left: var(--popover-arrow-left, 32px);
+  width: 13px;
+  height: 13px;
+  border-top: 1px solid #e3eaf3;
+  border-left: 1px solid #e3eaf3;
+  background: #fff;
+  transform: translateX(-50%) rotate(45deg);
+}
+.pln-shifts__popover.is-above .pln-shifts__popover-arrow {
+  top: auto;
+  bottom: -7px;
+  border: 0;
+  border-right: 1px solid #e3eaf3;
+  border-bottom: 1px solid #e3eaf3;
+}
+.pln-shifts__popover .pln-shifts__modal-header {
+  position: relative;
+  z-index: 1;
+  align-items: center;
+  padding: 13px 14px 11px;
+  background: #fff;
+}
+.pln-shifts__popover .pln-shifts__modal-header h2 {
+  margin-top: 3px;
+  font-size: 16px;
+}
+.pln-shifts__popover .pln-shifts__modal-header span {
+  font-size: 10px;
+}
+.pln-shifts__popover .pln-shifts__icon-button {
+  width: 30px;
+  height: 30px;
+}
+.pln-shifts__popover-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 10px;
+  padding: 13px 14px;
+  border-bottom: 1px solid #edf1f6;
+}
+.pln-shifts__popover-details > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  color: #6380a5;
+}
+.pln-shifts__popover-details svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.pln-shifts__popover-details span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.pln-shifts__popover-details small {
+  color: #8291a5;
+  font-size: 9px;
+}
+.pln-shifts__popover-details strong {
+  overflow-wrap: anywhere;
+  color: #30445f;
+  font-size: 10px;
+  font-weight: 650;
+}
+.pln-shifts__popover .pln-shifts__modal-form {
+  gap: 10px;
+  padding: 13px 14px 14px;
+}
+.pln-shifts__popover .pln-shifts__modal-form label {
+  gap: 5px;
+  font-size: 10px;
+}
+.pln-shifts__popover .pln-shifts__modal-form input,
+.pln-shifts__popover .pln-shifts__modal-form select {
+  min-height: 34px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+.pln-shifts__popover .pln-shifts__modal-form textarea {
+  font-size: 11px;
+}
+.pln-shifts__popover .pln-shifts__form-row {
+  gap: 8px;
+}
+.pln-shifts__popover .pln-shifts__modal-actions {
+  gap: 6px;
+}
+.pln-shifts__popover .pln-shifts__modal-actions .pln-shifts__button {
+  min-height: 33px;
+  padding: 0 9px;
+  font-size: 10px;
+}
+@keyframes pln-popover-in {
+  from { opacity: 0; transform: translateY(-3px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 720px) {
+  .pln-shifts__popover {
+    max-height: calc(100vh - 24px);
+  }
+  .pln-shifts__popover .pln-shifts__form-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
