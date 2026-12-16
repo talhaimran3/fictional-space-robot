@@ -58,12 +58,10 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
           longPressActive.current = true;
         }, 450);
       }}
-      onTouchMove={(event) => {
+      onTouchMove={() => {
         if (!longPressActive.current) {
           window.clearTimeout(holdTimer.current);
-          return;
         }
-        event.preventDefault();
       }}
       onTouchEnd={(event) => {
         window.clearTimeout(holdTimer.current);
