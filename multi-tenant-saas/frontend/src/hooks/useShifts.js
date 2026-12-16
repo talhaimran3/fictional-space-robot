@@ -115,6 +115,23 @@ export const useShifts = (organizationId) => {
   }, [selectedOrganizationId, token, reloadKey]);
 
   const refetch = () => setReloadKey((value) => value + 1);
+
+  const updateShifts = (updater) => {
+    setResult((current) => {
+      if (
+        current.organizationId !== selectedOrganizationId ||
+        current.token !== token
+      ) {
+        return current;
+      }
+
+      const nextShifts =
+        typeof updater === "function" ? updater(current.shifts) : updater;
+
+      return { ...current, shifts: nextShifts };
+    });
+  };
+
   const resultMatchesCurrentSelection =
     result.organizationId === selectedOrganizationId && result.token === token;
   const currentShifts = resultMatchesCurrentSelection ? result.shifts : [];
@@ -125,6 +142,7 @@ export const useShifts = (organizationId) => {
     loading: isLoading,
     error,
     refetch,
+    updateShifts,
     shiftsCounts,
   };
 };
