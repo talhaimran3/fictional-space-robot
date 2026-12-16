@@ -1971,3 +1971,111 @@
     width: min(280px, calc(100vw - 48px));
   }
 }
+
+
+/* Final two-row mobile toolbar */
+@media (max-width: 720px) {
+  .pln-shifts__toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    padding: 12px;
+  }
+  .pln-shifts__date-controls {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 34px auto auto;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+  }
+  .pln-shifts__date-picker {
+    min-width: 0;
+  }
+  .pln-shifts__date-controls > .pln-shifts__icon-button {
+    width: 34px;
+    height: 36px;
+  }
+  .pln-shifts__date-picker > .pln-shifts__date-label {
+    min-height: 36px;
+    width: 100%;
+    justify-content: center;
+    padding: 0 5px;
+    font-size: 10px;
+    gap: 4px;
+  }
+  .pln-shifts__today-button {
+    min-height: 34px;
+    padding: 0 5px;
+    white-space: nowrap;
+  }
+  .pln-shifts__new-shift-button {
+    min-height: 36px;
+    padding: 0 9px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+  .pln-shifts__toolbar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    width: 100%;
+    margin: 0;
+  }
+  .pln-shifts__view-toggle {
+    flex: 0 0 auto;
+    margin: 0;
+  }
+  .pln-shifts__organization-field {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    margin: 0;
+  }
+  .pln-shifts__organization-field > span {
+    display: none;
+  }
+  .pln-shifts__organization-field select {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    padding: 0 25px 0 9px;
+    font-size: 11px;
+  }
+  .pln-shifts__toolbar-actions .pln-shifts__export-button {
+    display: inline-flex;
+    flex: 0 0 36px;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    justify-content: center;
+    padding: 0;
+  }
+  .pln-shifts__export-label {
+    display: none;
+  }
+  .pln-shifts__toolbar-actions .pln-shifts__refresh {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+  }
+}
+@media (max-width: 380px) {
+  .pln-shifts__date-controls {
+    grid-template-columns: 30px minmax(0, 1fr) 30px auto auto;
+    gap: 3px;
+  }
+  .pln-shifts__date-controls > .pln-shifts__icon-button {
+    width: 30px;
+  }
+  .pln-shifts__new-shift-button {
+    padding: 0 6px;
+    font-size: 10px;
+  }
+  .pln-shifts__date-picker > .pln-shifts__date-label {
+    font-size: 9px;
+  }
+}
