@@ -6,6 +6,7 @@ import WorkspaceHome from "../practice/WorkspaceHome";
 import TimesheetsHome from "../practice/TimesheetsHome";
 import PlannrOrganization from "../practice/PlannrOrganization";
 import MyProfile from "../practice/MyProfile";
+import Team from "../practice/Team";
 import BudgetPerformance from "../practice/BudgetPerformance";
 import AdminLayout from "../practice/AdminLayout";
 export const adminRoutes = (
@@ -17,6 +18,7 @@ export const adminRoutes = (
       <Route path="admin2/shifts" element={<PlannrShifts />} />
       <Route path="admin2/people" element={<PlannrPeoples />} />
       <Route path="admin2/timesheets" element={<TimesheetsHome />} />
+      <Route path="admin2/team" element={<Team />} />
       <Route path="admin2/profile" element={<MyProfile />} />
       <Route path="admin2/organizations" element={<PlannrOrganization />} />
       <Route path="admin2/budget-performance" element={<BudgetPerformance />} />
