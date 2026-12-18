@@ -2540,3 +2540,65 @@
     margin-left: 25px;
   }
 }
+
+
+/* Responsive note control: desktop beside time, mobile beside shift name. */
+.pln-shifts__event-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+.pln-shifts__event-name-row > span:first-child {
+  min-width: 0;
+}
+.pln-shifts__note-indicator--mobile {
+  display: none;
+}
+.pln-shifts__note-indicator {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pln-shifts__note-indicator:focus-visible {
+  outline: 2px solid #3478e5;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+.pln-shifts__event-note-preview {
+  display: block;
+  width: 100%;
+  padding: 4px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #435a76;
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .pln-shifts__note-indicator--desktop {
+    display: none;
+  }
+  .pln-shifts__note-indicator--mobile {
+    display: inline-flex;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+  }
+  .pln-shifts__note-indicator--mobile svg {
+    width: 16px;
+    height: 16px;
+  }
+  .pln-shifts__event-name-row > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
