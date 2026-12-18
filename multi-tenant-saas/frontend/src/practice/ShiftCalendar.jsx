@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MessageSquare } from "lucide-react";
 import {
   formatAllocatedHours,
   getEmployeeAllocatedHours,
@@ -33,17 +32,19 @@ const clearDropHighlights = () => {
     .forEach((cell) => cell.classList.remove("is-drop-target"));
 };
 
-function ShiftEventContent({ shift, hasNotes }) {
+function ShiftEventContent({ shift }) {
+  const note = String(shift.notes || "").trim();
+
   return (
     <>
       <div className="pln-shifts__event-time-row">
         <strong>{formatTime(shift.start_time)}–{formatTime(shift.end_time)}</strong>
       </div>
       <span>{shift.name || "Scheduled Shift"}</span>
-      {hasNotes && (
-        <span className="pln-shifts__event-note" title="This shift has a note" aria-label="This shift has a note">
-          <MessageSquare size={12} aria-hidden="true" />
-        </span>
+      {note && (
+        <small className="pln-shifts__event-note" title={note}>
+          {note}
+        </small>
       )}
     </>
   );
@@ -239,7 +240,7 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
         }}
         onTouchCancel={finishTouchDrag}
       >
-        <ShiftEventContent shift={shift} hasNotes={hasNotes} />
+        <ShiftEventContent shift={shift} />
       </button>
 
       {touchDragPreview && createPortal(
@@ -253,7 +254,7 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
             height: touchDragPreview.height,
           }}
         >
-          <ShiftEventContent shift={shift} hasNotes={hasNotes} />
+          <ShiftEventContent shift={shift} />
         </div>,
         document.body
       )}
