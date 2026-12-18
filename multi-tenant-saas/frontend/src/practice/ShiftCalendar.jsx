@@ -39,27 +39,50 @@ const clearDropHighlights = () => {
     .forEach((cell) => cell.classList.remove("is-drop-target"));
 };
 
-function ShiftEventContent({ shift }) {
+function ShiftEventContent({ shift, noteOpen, onToggleNote }) {
   const note = String(shift.notes || "").trim();
+
+  const noteIcon = (placement) => note && (
+    <span
+      className={`pln-shifts__note-indicator pln-shifts__note-indicator--${placement}`}
+      role="button"
+      tabIndex={0}
+      title={note}
+      aria-label={noteOpen ? "Hide shift note" : "Read shift note"}
+      aria-expanded={noteOpen}
+      onClick={(event) => {
+        event.stopPropagation();
+        onToggleNote();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          event.stopPropagation();
+          onToggleNote();
+        }
+      }}
+      onTouchStart={(event) => event.stopPropagation()}
+    >
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M5 2.75h7l3 3v11.5H5z" />
+        <path d="M12 2.75v3h3M7.5 9h5M7.5 12h5" />
+      </svg>
+    </span>
+  );
 
   return (
     <>
       <div className="pln-shifts__event-time-row">
         <strong>{formatTime(shift.start_time)}–{formatTime(shift.end_time)}</strong>
-        {note && (
-          <span
-            className="pln-shifts__note-indicator"
-            title={note}
-            aria-label={`Shift note: ${note}`}
-          >
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M5 2.75h7l3 3v11.5H5z" />
-              <path d="M12 2.75v3h3M7.5 9h5M7.5 12h5" />
-            </svg>
-          </span>
-        )}
+        {noteIcon("desktop")}
       </div>
-      <span>{shift.name || "Scheduled Shift"}</span>
+      <div className="pln-shifts__event-name-row">
+        <span>{shift.name || "Scheduled Shift"}</span>
+        {noteIcon("mobile")}
+      </div>
+      {noteOpen && note && (
+        <span className="pln-shifts__event-note-preview">{note}</span>
+      )}
     </>
   );
 }
@@ -72,7 +95,7 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
   const touchCard = useRef(null);
   const touchMoveHandler = useRef(null);
   const suppressClickUntil = useRef(0);
-  const [touchDragPreview, setTouchDragPreview] = useState(null);
+  const [touchDragPreview, setTouchDragPreview] = useState(null);\n  const [noteOpen, setNoteOpen] = useState(false);
   const label = formatTime(shift.start_time) + "–" + formatTime(shift.end_time) + " " + (shift.name || "Scheduled Shift");
   const employee = shift.employee_name || "Unassigned";
   const supportsNativeDrag =
@@ -254,7 +277,7 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
         }}
         onTouchCancel={finishTouchDrag}
       >
-        <ShiftEventContent shift={shift} />
+        <ShiftEventContent shift={shift} noteOpen={noteOpen} onToggleNote={() => setNoteOpen((open) => !open)} />
       </button>
 
       {touchDragPreview && createPortal(
