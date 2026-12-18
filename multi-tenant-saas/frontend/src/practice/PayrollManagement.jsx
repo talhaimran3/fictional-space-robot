@@ -576,10 +576,12 @@ export default function PayrollManagement({
                   <div>
                     <h3>{preview.employee.full_name}</h3>
                     <p>
-                      {preview.employee.email} · {month} · Tax year{" "}
-                      {preview.tax_year}
+                      {month} · Tax year {preview.tax_year}
                     </p>
                   </div>
+                  <span className={savedPayroll ? "pm-review-status approved" : "pm-review-status"}>
+                    {savedPayroll ? "Approved" : "Pending review"}
+                  </span>
                 </div>
                 {savedPayroll && (
                   <div className="pm-lock-note">
@@ -720,27 +722,27 @@ export default function PayrollManagement({
                       <div className="pm-line">
                         <span>Status</span>
                         <strong>{savedPayroll ? "Approved" : "Pending review"}</strong>
-                       {activeReviewTab === "bonuses" && (
-                  <div className="pm-tab-panel">
-               </div>
+                      </div>
                       <div className="pm-line">
                         <span>Tax year</span>
                         <strong>{preview.tax_year}</strong>
                       </div>
                       {preview.approval_blockers?.length > 0 && (
-                                        <div className="pm-blockers">
-                                          <strong>Approval blocked</strong>
-                                          <ul>
-                                            {preview.approval_blockers.map((item) => (
-                                              <li key={item}>{item}</li>
-                                            ))}
-                                          </ul>
-                                        </div>
-                                      )}
+                        <div className="pm-blockers">
+                          <strong>Approval blocked</strong>
+                          <ul>
+                            {preview.approval_blockers.map((item) => (
+                              <li key={item}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
 
+                {activeReviewTab === "bonuses" && (
+                  <div className="pm-tab-panel">
                 <div className="pm-card pm-editor-card" id="pm-desk-bonuses">
                   <div className="pm-card-title"><div>
                     <h4>Bonuses for this month</h4>
