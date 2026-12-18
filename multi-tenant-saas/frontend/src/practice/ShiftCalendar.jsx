@@ -441,11 +441,7 @@ export default function ShiftCalendar({
   }
 
   const isMonth = view === "month";
-  const isNarrowScreen = typeof window !== "undefined" && window.matchMedia("(max-width: 720px)").matches;
-  const isVeryNarrowScreen = typeof window !== "undefined" && window.matchMedia("(max-width: 380px)").matches;
-  const columns = isNarrowScreen
-    ? `minmax(${isVeryNarrowScreen ? "124px" : "140px"}, ${isVeryNarrowScreen ? "124px" : "140px"}) repeat(${dates.length}, ${isVeryNarrowScreen ? "78px" : "88px"})`
-    : `minmax(164px, 190px) repeat(${dates.length}, minmax(${isMonth ? "112px" : "145px"}, 1fr))`;
+  const columns = `minmax(164px, 190px) repeat(${dates.length}, minmax(${isMonth ? "112px" : "145px"}, 1fr))`;
 
   return (
     <div
@@ -459,7 +455,7 @@ export default function ShiftCalendar({
       ) : (
         <div
           className={`pln-shifts__week-grid ${isMonth ? "pln-shifts__week-grid--month" : ""}`}
-          style={{ gridTemplateColumns: columns }}
+          style={{ gridTemplateColumns: columns, "--date-count": dates.length }}
         >
           <div className="pln-shifts__week-staff-head">
             <strong>{isMonth ? "Month summary" : `Week ${getIsoWeekNumber(dates[0])} summary`}</strong>
