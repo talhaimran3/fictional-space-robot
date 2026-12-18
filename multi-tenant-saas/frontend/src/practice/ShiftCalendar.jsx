@@ -25,7 +25,6 @@ const formatTime = (value) =>
 const statusClass = (status = "scheduled") =>
   String(status).toLowerCase().replace(/[^a-z0-9-]/g, "-");
 
-let activeDragDate = null;
 let suppressRotaCellClickUntil = 0;
 
 const clearDropHighlights = () => {
@@ -39,13 +38,13 @@ function ShiftEventContent({ shift, hasNotes }) {
     <>
       <div className="pln-shifts__event-time-row">
         <strong>{formatTime(shift.start_time)}–{formatTime(shift.end_time)}</strong>
-        {hasNotes && (
-          <span className="pln-shifts__event-note" title="This shift has a note" aria-label="This shift has a note">
-            <MessageSquare size={12} aria-hidden="true" />
-          </span>
-        )}
       </div>
       <span>{shift.name || "Scheduled Shift"}</span>
+      {hasNotes && (
+        <span className="pln-shifts__event-note" title="This shift has a note" aria-label="This shift has a note">
+          <MessageSquare size={12} aria-hidden="true" />
+        </span>
+      )}
     </>
   );
 }
@@ -69,7 +68,8 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
   const eventClass =
     "pln-shifts__event pln-shifts__event--" +
     statusClass(shift.status) +
-    (canManage ? " pln-shifts__event--movable" : "");
+    (canManage ? " pln-shifts__event--movable" : "") +
+    (hasNotes ? " pln-shifts__event--has-notes" : "");
 
   useEffect(() => () => {
     window.clearTimeout(holdTimer.current);
@@ -115,14 +115,11 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
           onSelectShift?.(shift, event.currentTarget);
         }}
         onDragStart={(event) => {
-          activeDragDate = dayKey(shift.start_time);
           event.currentTarget.classList.add("is-dragging");
           event.dataTransfer.setData("text/plain", String(shift.id));
-          event.dataTransfer.setData("application/x-shift-date", activeDragDate);
           event.dataTransfer.effectAllowed = "move";
         }}
         onDragEnd={(event) => {
-          activeDragDate = null;
           suppressClickUntil.current = Date.now() + 500;
           suppressRotaCellClickUntil = Date.now() + 500;
           event.currentTarget.classList.remove("is-dragging");
@@ -191,8 +188,8 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
 
             if (
               cell &&
-              cell.dataset.dateKey === dayKey(shift.start_time) &&
-              String(cell.dataset.employeeId || "") !== String(shift.employee_id || "")
+              (cell.dataset.dateKey !== dayKey(shift.start_time) ||
+                String(cell.dataset.employeeId || "") !== String(shift.employee_id || ""))
             ) {
               cell.classList.add("is-drop-target");
             }
@@ -230,8 +227,7 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
             ? document.elementFromPoint(touch.clientX, touch.clientY)
             : null;
           const cell = target?.closest("[data-employee-id][data-date-key]");
-          const canDrop =
-            cell && cell.dataset.dateKey === dayKey(shift.start_time);
+          const canDrop = Boolean(cell);
           const targetEmployeeId = canDrop ? cell.dataset.employeeId : null;
           const targetDateKey = canDrop ? cell.dataset.dateKey : null;
 
@@ -425,7 +421,6 @@ export default function ShiftCalendar({
                     }}
                     onDragOver={(event) => {
                       if (!canManage) return;
-                      if (activeDragDate && activeDragDate !== dateKey) return;
                       event.preventDefault();
                       event.dataTransfer.dropEffect = "move";
                       event.currentTarget.classList.add("is-drop-target");
@@ -437,17 +432,13 @@ export default function ShiftCalendar({
                     onDrop={(event) => {
                       event.preventDefault();
                       event.currentTarget.classList.remove("is-drop-target");
-                      activeDragDate = null;
                       suppressRotaCellClickUntil = Date.now() + 500;
-
-                      const sourceDate = event.dataTransfer.getData("application/x-shift-date");
-                      if (sourceDate && sourceDate !== dateKey) return;
 
                       const id = event.dataTransfer.getData("text/plain");
                       const draggedShift = periodShifts.find(
                         (item) => String(item.id) === id
                       );
-                      if (draggedShift && dayKey(draggedShift.start_time) === dateKey) {
+                      if (draggedShift) {
                         onMoveShift?.(
                           draggedShift,
                           employee.id === "__unassigned__" ? "" : employee.id,
