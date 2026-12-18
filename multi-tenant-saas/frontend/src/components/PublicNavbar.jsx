@@ -7,7 +7,7 @@ import { useAuth } from "../context/authContext";
 export default function PublicNavbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
-  const { token, logout } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -47,7 +47,7 @@ export default function PublicNavbar() {
           </nav>
 
           <div className="nav-auth-btns">
-            {token ? (
+            {isAuthenticated ? (
               <>
            
                    <Link to="/admin2" className="btn-secondary">
@@ -99,7 +99,7 @@ export default function PublicNavbar() {
         <Link to="/pricing" className="mobile-nav-link" onClick={close}>
           Pricing
         </Link>
-        {token ? (
+        {isAuthenticated ? (
           <>
             <Link to="/admin" className="mobile-nav-link" onClick={close}>
               Admin Portal
