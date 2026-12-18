@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   CheckCircle2,
   CircleDollarSign,
@@ -39,12 +40,35 @@ const taxYearForMonth = (month) => {
 };
 
 function Modal({ title, onClose, children }) {
-  return (
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleEscape = (event) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      onCloseRef.current?.();
+    };
+
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  return createPortal(
     <div
       className="pm-overlay"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) onCloseRef.current?.();
       }}
     >
       <section
@@ -58,7 +82,7 @@ function Modal({ title, onClose, children }) {
           <button
             type="button"
             className="pm-icon-button"
-            onClick={onClose}
+            onClick={() => onCloseRef.current?.()}
             aria-label="Close"
           >
             <X size={18} />
@@ -66,7 +90,8 @@ function Modal({ title, onClose, children }) {
         </header>
         {children}
       </section>
-    </div>
+    </div>,
+    document.body
   );
 }
 
