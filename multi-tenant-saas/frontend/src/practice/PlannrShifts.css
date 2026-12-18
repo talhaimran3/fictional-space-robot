@@ -2679,3 +2679,23 @@
     grid-template-columns: 124px repeat(var(--date-count), 78px) !important;
   }
 }
+
+
+/* Keep the date picker above the horizontally scrollable rota and sticky staff column. */
+.pln-shifts__toolbar {
+  position: relative;
+  z-index: 20;
+  overflow: visible;
+}
+.pln-shifts__date-controls {
+  position: relative;
+  z-index: 21;
+  overflow: visible;
+}
+.pln-shifts__date-picker {
+  position: relative;
+  z-index: 22;
+}
+.pln-shifts__calendar-picker {
+  z-index: 100;
+}
