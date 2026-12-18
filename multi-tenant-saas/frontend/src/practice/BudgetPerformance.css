@@ -92,3 +92,25 @@
   .bp-workforce-stats strong{font-size:17px}
   .bp-expense-item{gap:8px}
 }
+
+/* Final responsive polish for narrow phones and expanded payroll settings. */
+.bp-payroll-settings[open] .pm-section {
+  margin: 0;
+  border-top: 0;
+  padding: 0 14px 14px;
+}
+@media (max-width: 520px) {
+  .bp-expense-heading {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    align-items: start;
+  }
+  .bp-expense-heading .bp-add-button {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: center;
+  }
+  .bp-payroll-settings[open] .pm-section {
+    padding: 0 10px 12px;
+  }
+}
