@@ -2602,3 +2602,67 @@
     white-space: nowrap;
   }
 }
+
+
+/* Floating shift-note popover */
+.pln-shifts__note-popover {
+  position: fixed;
+  z-index: 2100;
+  width: min(240px, calc(100vw - 24px));
+  max-height: min(180px, calc(100vh - 24px));
+  overflow: auto;
+  padding: 11px 12px;
+  border: 1px solid #dce6f3;
+  border-radius: 10px;
+  background: #fff;
+  color: #344861;
+  box-shadow: 0 10px 28px rgba(28, 48, 78, 0.2);
+  pointer-events: auto;
+}
+.pln-shifts__note-popover-title {
+  display: block;
+  margin-bottom: 5px;
+  color: #71839a;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.pln-shifts__note-popover p {
+  margin: 0;
+  color: #344861;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Keep rota columns readable at phone widths; swipe to see later days. */
+@media (max-width: 720px) {
+  .pln-shifts__week-grid {
+    min-width: max-content;
+  }
+  .pln-shifts__week-staff-head,
+  .pln-shifts__week-employee {
+    width: 140px;
+    min-width: 140px;
+  }
+  .pln-shifts__week-day-head,
+  .pln-shifts__week-cell {
+    width: 88px;
+    min-width: 88px;
+  }
+}
+@media (max-width: 380px) {
+  .pln-shifts__week-staff-head,
+  .pln-shifts__week-employee {
+    width: 124px;
+    min-width: 124px;
+  }
+  .pln-shifts__week-day-head,
+  .pln-shifts__week-cell {
+    width: 78px;
+    min-width: 78px;
+  }
+}
