@@ -289,7 +289,7 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
               width: touchStart.current.width,
               height: touchStart.current.height,
             });
-          }, 450);
+          }, 100);
         }}
         onTouchEnd={(event) => {
           if (!longPressActive.current) {
