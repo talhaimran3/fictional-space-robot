@@ -186,7 +186,7 @@ export default function ShiftModal({
         </button>
       </header>
 
-      {shift && (
+      {shift && !readOnly && (
         <div className="pln-shifts__popover-details">
           <div><Clock3 size={15} /><span><small>Time</small><strong>{formatTime(shift.start_time)} – {formatTime(shift.end_time)}</strong></span></div>
           <div><Hourglass size={15} /><span><small>Total hours</small><strong>{formatAllocatedHours(duration)}</strong></span></div>
