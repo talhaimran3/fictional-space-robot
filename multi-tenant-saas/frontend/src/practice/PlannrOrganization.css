@@ -1101,3 +1101,9 @@
     grid-column: 1 / -1;
   }
 }
+
+@media (max-width: 720px) {
+  .pln-orgs__table-row:last-child {
+    border-bottom: 1px solid #e5ebf3;
+  }
+}
