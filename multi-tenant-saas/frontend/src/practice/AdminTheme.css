@@ -1054,3 +1054,266 @@ body[data-theme="dark"] .pm-modal > header h3 {
   background: #173d35;
   color: #a4e4c5;
 }
+
+/* Shifts: the editor is rendered into document.body, outside .pln-layout. */
+body[data-theme="dark"] .pln-shifts__popover {
+  border-color: #293d58;
+  background: #14243a;
+  color: #e7effb;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .42);
+}
+body[data-theme="dark"] .pln-shifts__popover-arrow {
+  border-color: #293d58;
+  background: #14243a;
+}
+body[data-theme="dark"] .pln-shifts__popover .pln-shifts__modal-header {
+  border-color: #293d58;
+  background: #14243a;
+}
+body[data-theme="dark"] .pln-shifts__popover .pln-shifts__modal-header h2 {
+  color: #e7effb;
+}
+body[data-theme="dark"] .pln-shifts__popover .pln-shifts__modal-header span,
+body[data-theme="dark"] .pln-shifts__popover .pln-shifts__modal-form label,
+body[data-theme="dark"] .pln-shifts__popover-details small,
+body[data-theme="dark"] .pln-shifts__popover .pln-shifts__allocation-hint {
+  color: #9bacc3;
+}
+body[data-theme="dark"] .pln-shifts__popover-details {
+  border-color: #293d58;
+  background: #1b2d45;
+}
+body[data-theme="dark"] .pln-shifts__popover-details > div {
+  color: #a9c8f2;
+}
+body[data-theme="dark"] .pln-shifts__popover-details strong {
+  color: #e7effb;
+}
+body[data-theme="dark"] .pln-shifts__popover .pln-shifts__modal-form input,
+body[data-theme="dark"] .pln-shifts__popover .pln-shifts__modal-form select,
+body[data-theme="dark"] .pln-shifts__popover .pln-shifts__modal-form textarea {
+  border-color: #344b68;
+  background: #0f1e32;
+  color: #e7effb;
+  color-scheme: dark;
+}
+body[data-theme="dark"] .pln-shifts__popover .pln-shifts__modal-form input:focus,
+body[data-theme="dark"] .pln-shifts__popover .pln-shifts__modal-form select:focus,
+body[data-theme="dark"] .pln-shifts__popover .pln-shifts__modal-form textarea:focus {
+  border-color: #6ba1f7;
+  background: #12243b;
+}
+body[data-theme="dark"] .pln-shifts__popover .pln-shifts__icon-button,
+body[data-theme="dark"] .pln-shifts__popover .pln-shifts__button--quiet {
+  border-color: #344b68;
+  background: #1b2d45;
+  color: #c6d8ef;
+}
+body[data-theme="dark"] .pln-shifts__popover .pln-shifts__button--danger {
+  border-color: #613b4a;
+  background: #3c2634;
+  color: #ffc2ca;
+}
+body[data-theme="dark"] .pln-shifts__popover .pln-shifts__form-error {
+  color: #ffc2ca;
+}
+
+/* Timesheets has a dedicated .pt-monthly-page root, not the legacy .pt-shell. */
+.pln-layout[data-theme="dark"] .pt-monthly-page {
+  --pt-bg: #0b1424;
+  --pt-panel: #14243a;
+  --pt-border: #293d58;
+  --pt-text: #e7effb;
+  --pt-muted: #9bacc3;
+  --pt-blue: #8ab8ff;
+  --pt-blue-2: #6da5f5;
+  --pt-soft-blue: #203c60;
+  color: var(--ui-text);
+  color-scheme: dark;
+}
+.pln-layout[data-theme="dark"] .pt-monthly-header h1 {
+  color: var(--ui-text);
+}
+.pln-layout[data-theme="dark"] .pt-monthly-header p,
+.pln-layout[data-theme="dark"] .pt-monthly-employee,
+.pln-layout[data-theme="dark"] .pt-monthly-summary span,
+.pln-layout[data-theme="dark"] .pt-monthly-table th,
+.pln-layout[data-theme="dark"] .pt-monthly-day-meta,
+.pln-layout[data-theme="dark"] .pt-monthly-day-hours,
+.pln-layout[data-theme="dark"] .pt-monthly-day-fields span,
+.pln-layout[data-theme="dark"] .pt-monthly-day-empty,
+.pln-layout[data-theme="dark"] .pt-monthly-empty {
+  color: var(--ui-muted);
+}
+.pln-layout[data-theme="dark"] .pt-monthly-controls,
+.pln-layout[data-theme="dark"] .pt-monthly-summary > div,
+.pln-layout[data-theme="dark"] .pt-monthly-table-card,
+.pln-layout[data-theme="dark"] .pt-monthly-day,
+.pln-layout[data-theme="dark"] .pt-monthly-days-total,
+.pln-layout[data-theme="dark"] .pt-payroll-review-bar {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: none;
+}
+.pln-layout[data-theme="dark"] .pt-monthly-refresh,
+.pln-layout[data-theme="dark"] .pt-month-switcher button,
+.pln-layout[data-theme="dark"] .pt-month-switcher label,
+.pln-layout[data-theme="dark"] .pt-monthly-employee select,
+.pln-layout[data-theme="dark"] .pt-rate-input input,
+.pln-layout[data-theme="dark"] .pt-rate-input button,
+.pln-layout[data-theme="dark"] .pt-monthly-edit {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text);
+}
+.pln-layout[data-theme="dark"] .pt-monthly-table th,
+.pln-layout[data-theme="dark"] .pt-monthly-table tfoot td,
+.pln-layout[data-theme="dark"] .pt-monthly-day-toggle,
+.pln-layout[data-theme="dark"] .pt-monthly-day-fields strong {
+  background: var(--ui-surface-soft);
+  color: var(--ui-text);
+}
+.pln-layout[data-theme="dark"] .pt-monthly-table td,
+.pln-layout[data-theme="dark"] .pt-monthly-table th,
+.pln-layout[data-theme="dark"] .pt-monthly-table tfoot td,
+.pln-layout[data-theme="dark"] .pt-monthly-day-content,
+.pln-layout[data-theme="dark"] .pt-monthly-day-record + .pt-monthly-day-record {
+  border-color: var(--ui-border);
+}
+.pln-layout[data-theme="dark"] .pt-monthly-table tbody tr,
+.pln-layout[data-theme="dark"] .pt-monthly-table tbody tr.has-attendance {
+  background: #14243a;
+  color: var(--ui-text);
+}
+.pln-layout[data-theme="dark"] .pt-monthly-table tbody tr:hover {
+  background: #1b2d45;
+}
+.pln-layout[data-theme="dark"] .pt-monthly-table tfoot td {
+  background: #1b2d45;
+}
+.pln-layout[data-theme="dark"] .pt-monthly-days-total {
+  color: var(--ui-muted);
+}
+.pln-layout[data-theme="dark"] .pt-monthly-day-toggle:hover {
+  background: #203c60;
+}
+.pln-layout[data-theme="dark"] .pt-monthly-day-record-heading {
+  color: var(--ui-muted);
+}
+.pln-layout[data-theme="dark"] .pt-monthly-status {
+  border: 1px solid #344b68;
+  background: #26364c;
+  color: #c6d8ef;
+}
+.pln-layout[data-theme="dark"] .pt-monthly-status.approved {
+  border-color: #285c49;
+  background: #173d35;
+  color: #a4e4c5;
+}
+.pln-layout[data-theme="dark"] .pt-monthly-status.pending {
+  border-color: #315783;
+  background: #203c60;
+  color: #c6dcfb;
+}
+.pln-layout[data-theme="dark"] .pt-monthly-status.rejected,
+.pln-layout[data-theme="dark"] .pt-monthly-status.absent {
+  border-color: #613b4a;
+  background: #3c2634;
+  color: #ffc2ca;
+}
+.pln-layout[data-theme="dark"] .pt-monthly-message {
+  border: 1px solid #285c49;
+  background: #173d35;
+  color: #a4e4c5;
+}
+.pln-layout[data-theme="dark"] .pt-monthly-message.is-error {
+  border-color: #613b4a;
+  background: #3c2634;
+  color: #ffc2ca;
+}
+.pln-layout[data-theme="dark"] .pt-payroll-review-bar strong {
+  color: var(--ui-text);
+}
+.pln-layout[data-theme="dark"] .pt-payroll-review-bar span {
+  color: var(--ui-muted);
+}
+.pln-layout[data-theme="dark"] .pt-payroll-month-prompt {
+  border-color: #315783;
+  background: #1b2d45;
+}
+.pln-layout[data-theme="dark"] .pt-payroll-month-prompt strong {
+  color: #c6dcfb;
+}
+.pln-layout[data-theme="dark"] .pt-payroll-month-prompt span {
+  color: var(--ui-muted);
+}
+
+/* Attendance and payroll dialogs are portalled to body. */
+body[data-theme="dark"] .pt-modal-backdrop,
+body[data-theme="dark"] .pt-payroll-modal-overlay,
+body[data-theme="dark"] .pm-overlay {
+  background: rgba(3, 9, 19, .72);
+}
+body[data-theme="dark"] .pt-monthly-editor,
+body[data-theme="dark"] .pt-payroll-modal,
+body[data-theme="dark"] .pm-modal {
+  border-color: var(--ui-border, #293d58);
+  background: #14243a;
+  color: #e7effb;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .45);
+}
+body[data-theme="dark"] .pt-monthly-editor .pt-modal-header h2,
+body[data-theme="dark"] .pt-payroll-modal > header h2,
+body[data-theme="dark"] .pm-modal > header h3 {
+  color: #e7effb;
+}
+body[data-theme="dark"] .pt-monthly-editor .pt-modal-header p,
+body[data-theme="dark"] .pt-payroll-modal > header p,
+body[data-theme="dark"] .pt-monthly-editor-grid label,
+body[data-theme="dark"] .pm-modal-form label {
+  color: #9bacc3;
+}
+body[data-theme="dark"] .pt-payroll-modal > header,
+body[data-theme="dark"] .pm-modal > header {
+  border-color: #293d58;
+  background: #182b45;
+}
+body[data-theme="dark"] .pt-payroll-modal-close,
+body[data-theme="dark"] .pt-monthly-editor .pt-close-btn,
+body[data-theme="dark"] .pm-modal .pm-icon-button {
+  border-color: #344b68;
+  background: #1b2d45;
+  color: #c6d8ef;
+}
+body[data-theme="dark"] .pt-monthly-editor-grid input,
+body[data-theme="dark"] .pt-monthly-editor-grid select,
+body[data-theme="dark"] .pt-monthly-editor-grid textarea,
+body[data-theme="dark"] .pm-modal-form input,
+body[data-theme="dark"] .pm-modal-form select,
+body[data-theme="dark"] .pm-modal-form textarea {
+  border-color: #344b68;
+  background: #0f1e32;
+  color: #e7effb;
+  color-scheme: dark;
+}
+body[data-theme="dark"] .pt-monthly-editor-grid input[readonly] {
+  background: #1b2d45;
+  color: #9bacc3;
+}
+body[data-theme="dark"] .pt-monthly-editor .pt-manual-note {
+  border: 1px solid #315783;
+  background: #203c60;
+  color: #c6dcfb;
+}
+body[data-theme="dark"] .pt-monthly-editor .pt-outline-btn {
+  border-color: #344b68;
+  background: #1b2d45;
+  color: #c6d8ef;
+}
+body[data-theme="dark"] .pt-monthly-editor .pt-save-error {
+  color: #ffc2ca;
+}
+body[data-theme="dark"] .pm-modal-form .pm-taxable-check {
+  color: #9bacc3;
+}
