@@ -53,6 +53,26 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
+  // Clear an expired or invalid session when the API rejects its token.
+  useEffect(() => {
+    const interceptorId = apiClient.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        if (error.response?.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          delete apiClient.defaults.headers.common.Authorization;
+          setToken(null);
+          setUser(null);
+        }
+
+        return Promise.reject(error);
+      },
+    );
+
+    return () => apiClient.interceptors.response.eject(interceptorId);
+  }, []);
+
   // -----------------------------------------
   // Login
   // -----------------------------------------
