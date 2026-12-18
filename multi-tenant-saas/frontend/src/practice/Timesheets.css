@@ -1243,3 +1243,267 @@ button {
     width: 100%;
   }
 }
+
+
+/* Compact mobile monthly timesheet layout */
+@media (max-width: 640px) {
+  .pt-monthly-page {
+    padding: 12px;
+  }
+  .pt-monthly-header {
+    align-items: center;
+    flex-direction: row;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .pt-monthly-header h1 {
+    font-size: 18px;
+  }
+  .pt-monthly-header p {
+    display: none;
+  }
+  .pt-monthly-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 8px;
+  }
+  .pt-month-switcher {
+    min-width: 0;
+    gap: 4px;
+  }
+  .pt-month-switcher button {
+    width: 28px;
+    height: 32px;
+    flex: 0 0 28px;
+  }
+  .pt-month-switcher label {
+    min-width: 0;
+    flex: 1;
+    height: 32px;
+    gap: 4px;
+    padding: 0 5px;
+  }
+  .pt-month-switcher input {
+    width: 100%;
+    min-width: 0;
+    font-size: 11px;
+  }
+  .pt-monthly-employee {
+    grid-column: 1;
+    min-width: 0;
+    display: block;
+  }
+  .pt-monthly-employee select {
+    width: 100%;
+    min-width: 0;
+    padding: 7px 8px;
+    font-size: 11px;
+  }
+  .pt-monthly-employee-name {
+    grid-column: 1;
+    min-width: 0;
+    font-size: 12px;
+  }
+  .pt-monthly-controls > .pt-monthly-refresh {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+  .pt-monthly-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr) auto;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .pt-monthly-summary > div {
+    min-width: 0;
+    padding: 8px 6px;
+    border-radius: 9px;
+  }
+  .pt-monthly-summary span {
+    margin-bottom: 4px;
+    font-size: 9px;
+    line-height: 1.2;
+  }
+  .pt-monthly-summary strong {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .pt-monthly-rate .pt-rate-input {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .pt-rate-input input {
+    width: 100%;
+    padding: 5px;
+    font-size: 11px;
+  }
+  .pt-rate-input button {
+    padding: 4px 6px;
+    font-size: 10px;
+  }
+  .pt-payroll-month-prompt,
+  .pt-payroll-review-bar {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 9px;
+  }
+  .pt-payroll-month-prompt > div,
+  .pt-payroll-review-bar > div {
+    min-width: 0;
+    flex: 1;
+  }
+  .pt-payroll-month-prompt strong,
+  .pt-payroll-review-bar strong {
+    font-size: 10px;
+  }
+  .pt-payroll-month-prompt span,
+  .pt-payroll-review-bar span {
+    display: none;
+  }
+  .pt-payroll-month-prompt button,
+  .pt-payroll-review-bar button {
+    width: auto;
+    min-height: 32px;
+    flex: 0 0 auto;
+    padding: 0 9px;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+  .pt-payroll-review-bar button svg {
+    display: none;
+  }
+  .pt-monthly-days {
+    display: grid;
+    gap: 5px;
+    margin-top: 12px;
+  }
+  .pt-monthly-day {
+    overflow: hidden;
+    border: 1px solid var(--pt-border);
+    border-radius: 8px;
+    background: #fff;
+  }
+  .pt-monthly-day-toggle {
+    display: flex;
+    width: 100%;
+    min-height: 36px;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 9px;
+    border: 0;
+    background: #f5f6f8;
+    color: var(--pt-text);
+    text-align: left;
+  }
+  .pt-monthly-day-chevron {
+    width: 10px;
+    color: #8b98a8;
+    font-size: 14px;
+  }
+  .pt-monthly-day-toggle > strong {
+    flex: 1;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .pt-monthly-day-meta,
+  .pt-monthly-day-hours {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: #6f7f93;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .pt-monthly-day-hours {
+    min-width: 43px;
+    justify-content: flex-end;
+    color: #8a98a9;
+  }
+  .pt-monthly-day-content {
+    padding: 7px 9px;
+    border-top: 1px solid #e8edf3;
+  }
+  .pt-monthly-day-record {
+    display: grid;
+    gap: 8px;
+    padding: 5px 0 9px;
+  }
+  .pt-monthly-day-record + .pt-monthly-day-record {
+    border-top: 1px solid #e8edf3;
+    padding-top: 10px;
+  }
+  .pt-monthly-day-record-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: #64758b;
+    font-size: 10px;
+  }
+  .pt-monthly-day-record-heading strong {
+    font-weight: 600;
+  }
+  .pt-monthly-day-record-heading span {
+    white-space: nowrap;
+  }
+  .pt-monthly-day-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px 5px;
+  }
+  .pt-monthly-day-fields > div {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .pt-monthly-day-fields span {
+    color: #929eac;
+    font-size: 9px;
+  }
+  .pt-monthly-day-fields strong {
+    min-width: 0;
+    color: #475569;
+    font-size: 10px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .pt-monthly-day-record > .pt-monthly-edit {
+    justify-self: start;
+  }
+  .pt-monthly-day-empty {
+    padding: 20px 10px;
+    color: var(--pt-muted);
+    text-align: center;
+    font-size: 12px;
+  }
+  .pt-monthly-days-total {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px;
+    border: 1px solid var(--pt-border);
+    border-radius: 8px;
+    background: #f7faff;
+    color: #65758a;
+    font-size: 10px;
+  }
+  .pt-monthly-table-card {
+    display: none;
+  }
+}
+@media (min-width: 641px) {
+  .pt-monthly-days {
+    display: none;
+  }
+}
