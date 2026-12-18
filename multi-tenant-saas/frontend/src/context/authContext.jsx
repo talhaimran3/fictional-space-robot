@@ -1,6 +1,6 @@
 // multi-tenant-saas/frontend/context/authContext.jsx
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { jwtDecode } from "jwt-decode";
 import apiClient from "../api/client.js";
 
@@ -11,9 +11,15 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // -----------------------------------------
-  // Initialize authentication
-  // -----------------------------------------
+  const clearSession = useCallback(() => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    delete apiClient.defaults.headers.common.Authorization;
+    setToken(null);
+    setUser(null);
+  }, []);
+
+  // Restore a valid session when the app starts.
   useEffect(() => {
     const storedToken = localStorage.getItem("token");
     const storedUser = localStorage.getItem("user");
@@ -26,44 +32,67 @@ export const AuthProvider = ({ children }) => {
     try {
       const decoded = jwtDecode(storedToken);
 
-      // Token expired
-      if (decoded.exp * 1000 < Date.now()) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        setLoading(false);
+      if (decoded.exp && decoded.exp * 1000 <= Date.now()) {
+        clearSession();
         return;
       }
 
-      // Restore authentication
       setToken(storedToken);
-
-      if (storedUser) {
-        setUser(JSON.parse(storedUser));
-      }
-
-      // Tell Axios to send token with requests
+      if (storedUser) setUser(JSON.parse(storedUser));
       apiClient.defaults.headers.common.Authorization = `Bearer ${storedToken}`;
     } catch (error) {
       console.error("Invalid authentication data:", error);
-
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
+      clearSession();
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [clearSession]);
 
-  // Clear an expired or invalid session when the API rejects its token.
+  // Clear the session as soon as its JWT expires, even without another API request.
+  useEffect(() => {
+    if (!token) return;
+
+    try {
+      const decoded = jwtDecode(token);
+      if (!decoded.exp) return;
+
+      const delay = decoded.exp * 1000 - Date.now();
+      if (delay <= 0) {
+        clearSession();
+        return;
+      }
+
+      const timeoutId = window.setTimeout(clearSession, delay);
+      return () => window.clearTimeout(timeoutId);
+    } catch {
+      clearSession();
+    }
+  }, [token, clearSession]);
+
+  // Keep other open tabs signed out after this tab clears the session.
+  useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.key === "token" && !event.newValue) {
+        clearSession();
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, [clearSession]);
+
+  // The API returns 403 for an invalid/expired JWT, so check its message as well as 401.
   useEffect(() => {
     const interceptorId = apiClient.interceptors.response.use(
       (response) => response,
       (error) => {
-        if (error.response?.status === 401) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
-          delete apiClient.defaults.headers.common.Authorization;
-          setToken(null);
-          setUser(null);
+        const status = error.response?.status;
+        const message = error.response?.data?.error || error.response?.data?.message || "";
+        const invalidExpiredToken =
+          status === 403 && /invalid or expired token/i.test(message);
+
+        if (status === 401 || invalidExpiredToken) {
+          clearSession();
         }
 
         return Promise.reject(error);
@@ -71,7 +100,7 @@ export const AuthProvider = ({ children }) => {
     );
 
     return () => apiClient.interceptors.response.eject(interceptorId);
-  }, []);
+  }, [clearSession]);
 
   // -----------------------------------------
   // Login
@@ -111,15 +140,7 @@ export const AuthProvider = ({ children }) => {
   // -----------------------------------------
   // Logout
   // -----------------------------------------
-  const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-
-    delete apiClient.defaults.headers.common.Authorization;
-
-    setToken(null);
-    setUser(null);
-  };
+  const logout = clearSession;
 
   // -----------------------------------------
   // Update user
