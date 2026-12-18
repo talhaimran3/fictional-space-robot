@@ -46,6 +46,7 @@ export default function BudgetPerformance() {
     amount: "",
     description: "",
   });
+  const [showExpenseForm, setShowExpenseForm] = useState(false);
 
   const loadCompanies = useCallback(async () => {
     const response = await apiClient.get("/budget-performance/companies");
@@ -133,6 +134,7 @@ export default function BudgetPerformance() {
         organization_id: organizationId,
       });
       setExpense({ category: "", amount: "", description: "" });
+      setShowExpenseForm(false);
       setNotice("Monthly expense added.");
       await loadSummary();
     } catch (requestError) {
@@ -165,6 +167,7 @@ export default function BudgetPerformance() {
   };
 
   const summary = data?.summary || {};
+  const budgetBarWidth = Math.min(100, Math.max(0, Number(summary.budget_utilization || 0)));
   const companyName =
     data?.company?.name ||
     companies.find((item) => item.id === organizationId)?.name ||
@@ -239,39 +242,43 @@ export default function BudgetPerformance() {
               value={summary.total_spending}
               detail={`Labour ${number(summary.labor_cost)} · Other ${number(summary.other_expenses)}`}
             />
-            <Metric
-              label="Budget remaining"
-              value={summary.budget_remaining}
-              detail={
-                summary.budget_utilization == null
-                  ? "No budget allocated"
-                  : `${summary.budget_utilization}% utilised`
-              }
-            />
+            <Metric label="Budget remaining" value={summary.budget_remaining} />
             <Metric label="Actual income" value={summary.income} />
-            <Metric
-              label="Profit"
-              value={summary.profit}
-              detail="Income minus labour and other expenses"
-            />
-            <Metric
-              label="Payroll awaiting approval"
-              value={summary.payroll_awaiting_approval}
-            />
+            <Metric label="Profit" value={summary.profit} />
           </div>
-          <div className="bp-grid">
-            <section className="bp-panel">
-              <div className="bp-panel-heading">
-                <Wallet size={18} />
-                <div>
-                  <h2>Monthly financial entries</h2>
-                  <p>
-                    One budget and one actual income total per company per
-                    month.
-                  </p>
-                </div>
+          <section className="bp-budget-usage" aria-label="Budget utilisation">
+            <div className="bp-budget-usage-heading">
+              <strong>Budget utilisation</strong>
+              <span>
+                {summary.budget_utilization == null
+                  ? "No budget allocated"
+                  : `${summary.budget_utilization}% utilised`}
+              </span>
+            </div>
+            <div
+              className="bp-progress-track"
+              role="progressbar"
+              aria-valuenow={budgetBarWidth}
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-label="Budget used"
+            >
+              <span style={{ width: `${budgetBarWidth}%` }} />
+            </div>
+            <small>
+              {number(summary.total_spending)} spent of {number(summary.budget)} allocated
+            </small>
+          </section>
+          <section className="bp-panel bp-financial-entries">
+            <div className="bp-panel-heading">
+              <Wallet size={18} />
+              <div>
+                <h2>Monthly figures</h2>
+                <p>Update the budget and actual income for this month.</p>
               </div>
-              <div className="bp-entry-row">
+            </div>
+            <div className="bp-entry-grid">
+              <div className="bp-entry-card">
                 <label>
                   Monthly budget
                   <input
@@ -290,7 +297,7 @@ export default function BudgetPerformance() {
                   Save budget
                 </button>
               </div>
-              <div className="bp-entry-row">
+              <div className="bp-entry-card">
                 <label>
                   Actual monthly income
                   <input
@@ -309,37 +316,52 @@ export default function BudgetPerformance() {
                   Save income
                 </button>
               </div>
-            </section>
-            <section className="bp-panel">
-              <div className="bp-panel-heading">
-                <CalendarDays size={18} />
-                <div>
-                  <h2>Monthly workforce</h2>
-                  <p>Based on shift and attendance records.</p>
-                </div>
-              </div>
-              <div className="bp-stat-row">
-                <span>Approved completed shifts</span>
-                <strong>{number(summary.approved_shifts)}</strong>
-              </div>
-              <div className="bp-stat-row">
-                <span>Employees with shifts</span>
-                <strong>{number(summary.employees_with_shifts)}</strong>
-              </div>
-              <div className="bp-stat-row">
-                <span>Clock records with both times</span>
-                <strong>{number(summary.completed_clock_records)}</strong>
-              </div>
-            </section>
-          </div>
-          <section className="bp-panel bp-expenses">
+            </div>
+          </section>
+          <section className="bp-panel bp-workforce">
             <div className="bp-panel-heading">
+              <CalendarDays size={18} />
+              <div>
+                <h2>Monthly workforce</h2>
+                <p>Shift, attendance and payroll activity.</p>
+              </div>
+              <span className="bp-pending-count">
+                {number(summary.payroll_awaiting_approval)} awaiting payroll
+              </span>
+            </div>
+            <div className="bp-workforce-stats">
+              <div>
+                <strong>{number(summary.approved_shifts)}</strong>
+                <span>Approved shifts</span>
+              </div>
+              <div>
+                <strong>{number(summary.employees_with_shifts)}</strong>
+                <span>Employees with shifts</span>
+              </div>
+              <div>
+                <strong>{number(summary.completed_clock_records)}</strong>
+                <span>Completed clock records</span>
+              </div>
+            </div>
+          </section>
+          <section className="bp-panel bp-expenses">
+            <div className="bp-panel-heading bp-expense-heading">
               <Plus size={18} />
               <div>
                 <h2>Other company expenses</h2>
-                <p>Add individual expense items against the selected month.</p>
+                <p>Individual expense items for the selected month.</p>
               </div>
+              <button
+                type="button"
+                className="bp-add-button"
+                onClick={() => setShowExpenseForm((current) => !current)}
+                aria-expanded={showExpenseForm}
+              >
+                <Plus size={15} />
+                {showExpenseForm ? "Cancel" : "Add expense"}
+              </button>
             </div>
+            {showExpenseForm && (
             <form className="bp-expense-form" onSubmit={addExpense}>
               <label>
                 Category
@@ -378,9 +400,10 @@ export default function BudgetPerformance() {
                 />
               </label>
               <button type="submit" disabled={saving}>
-                Add expense
+                {saving ? "Saving…" : "Save expense"}
               </button>
             </form>
+            )}
             <div className="bp-expense-list">
               {!data?.expenses?.length ? (
                 <p className="bp-muted">No expenses recorded for this month.</p>
@@ -410,13 +433,22 @@ export default function BudgetPerformance() {
             minus labour cost and recorded company expenses; budget remaining is
             calculated separately.
           </p>
-          <PayrollManagement
-            organizationId={organizationId}
-            month={month}
-            isDeveloper={isDeveloper}
-            onMonthChange={setMonth}
-            settingsOnly
-          />
+          <details className="bp-payroll-settings">
+            <summary>
+              <span>
+                <strong>Shared payroll settings</strong>
+                <small>Bonus catalogue and tax rules</small>
+              </span>
+              <span className="bp-settings-toggle">Configure</span>
+            </summary>
+            <PayrollManagement
+              organizationId={organizationId}
+              month={month}
+              isDeveloper={isDeveloper}
+              onMonthChange={setMonth}
+              settingsOnly
+            />
+          </details>
         </>
       )}
     </section>
