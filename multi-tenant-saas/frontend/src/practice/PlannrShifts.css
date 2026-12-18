@@ -2699,3 +2699,43 @@
 .pln-shifts__calendar-picker {
   z-index: 100;
 }
+
+/* Keep the anchored shift editor inside the usable viewport on phones. */
+.pln-shifts__popover {
+  z-index: 1200;
+  max-height: calc(100dvh - 24px);
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.pln-shifts__popover .pln-shifts__modal-header {
+  border-bottom: 1px solid #edf1f6;
+}
+.pln-shifts__popover .pln-shifts__modal-form {
+  min-width: 0;
+}
+.pln-shifts__popover .pln-shifts__modal-form input,
+.pln-shifts__popover .pln-shifts__modal-form select,
+.pln-shifts__popover .pln-shifts__modal-form textarea {
+  box-sizing: border-box;
+  min-width: 0;
+}
+@media (max-width: 420px) {
+  .pln-shifts__popover {
+    width: min(320px, calc(100vw - 20px));
+    max-height: calc(100dvh - 20px);
+  }
+  .pln-shifts__popover .pln-shifts__form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pln-shifts__popover .pln-shifts__modal-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .pln-shifts__popover .pln-shifts__modal-actions .pln-shifts__button {
+    min-width: 0;
+    white-space: normal;
+  }
+  .pln-shifts__popover .pln-shifts__modal-actions .pln-shifts__button--danger {
+    grid-column: 1 / -1;
+  }
+}
