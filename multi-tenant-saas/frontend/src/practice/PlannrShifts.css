@@ -2402,3 +2402,141 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+
+/* RotaCloud-inspired staff-by-day rota layout. */
+.pln-shifts__week-wrap {
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  border-radius: 10px;
+}
+.pln-shifts__week-grid {
+  min-width: 1209px;
+}
+.pln-shifts__week-staff-head,
+.pln-shifts__week-employee {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background: #fff;
+  box-shadow: 5px 0 8px -8px rgba(34, 54, 79, 0.45);
+}
+.pln-shifts__week-staff-head {
+  top: 0;
+  z-index: 6;
+  align-items: flex-start;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.pln-shifts__week-staff-head strong {
+  color: #334963;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pln-shifts__week-staff-head small {
+  color: #71839a;
+  font-size: 10px;
+  font-weight: 500;
+}
+.pln-shifts__week-day-head {
+  min-height: 54px;
+  gap: 2px;
+  padding: 5px 4px;
+  background: #fff;
+}
+.pln-shifts__week-day-head strong {
+  font-size: 14px;
+}
+.pln-shifts__week-day-head.is-today {
+  border-bottom: 2px solid #3478e5;
+  background: #f1f6ff;
+}
+.pln-shifts__week-day-head.is-today span,
+.pln-shifts__week-day-head.is-today strong {
+  color: #2869ca;
+}
+.pln-shifts__week-employee {
+  min-height: 94px;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 12px;
+}
+.pln-shifts__employee-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.pln-shifts__employee-avatar {
+  display: inline-flex;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #edf0f5;
+  color: #637187;
+  font-size: 9px;
+  font-weight: 700;
+}
+.pln-shifts__employee-identity strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #34445d;
+  font-size: 11px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pln-shifts__employee-hours {
+  margin-left: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #43536a;
+  font-size: 10px;
+  font-weight: 600;
+}
+.pln-shifts__employee-shift-count {
+  margin-left: 30px;
+  color: #74839a;
+  font-size: 9px;
+}
+.pln-shifts__week-cell {
+  min-height: 94px;
+  padding: 6px;
+  background: #fff;
+}
+.pln-shifts__week-grid--month .pln-shifts__week-staff-head,
+.pln-shifts__week-grid--month .pln-shifts__week-employee {
+  position: sticky;
+  left: 0;
+}
+@media (max-width: 720px) {
+  .pln-shifts__week-grid {
+    min-width: 1209px;
+  }
+  .pln-shifts__week-employee {
+    min-height: 90px;
+    padding: 8px 7px;
+  }
+  .pln-shifts__employee-identity {
+    gap: 5px;
+  }
+  .pln-shifts__employee-avatar {
+    flex-basis: 20px;
+    width: 20px;
+    height: 20px;
+  }
+  .pln-shifts__employee-hours,
+  .pln-shifts__employee-shift-count {
+    margin-left: 25px;
+  }
+}
