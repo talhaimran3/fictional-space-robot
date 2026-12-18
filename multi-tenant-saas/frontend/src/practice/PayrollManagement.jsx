@@ -48,7 +48,11 @@ function Modal({ title, onClose, children }) {
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
+    const mainScrollContainer = document.querySelector(".pln-layout-main");
+    const previousMainOverflow = mainScrollContainer?.style.overflowY;
+
     document.body.style.overflow = "hidden";
+    if (mainScrollContainer) mainScrollContainer.style.overflowY = "hidden";
 
     const handleEscape = (event) => {
       if (event.key !== "Escape") return;
@@ -59,6 +63,9 @@ function Modal({ title, onClose, children }) {
     document.addEventListener("keydown", handleEscape);
     return () => {
       document.body.style.overflow = previousOverflow;
+      if (mainScrollContainer) {
+        mainScrollContainer.style.overflowY = previousMainOverflow || "";
+      }
       document.removeEventListener("keydown", handleEscape);
     };
   }, []);
