@@ -4,6 +4,7 @@ import Sidebar from "./Sidebar/index.jsx";
 import TopBar from "./TopBar/index.jsx";
 import { useAuth } from "../context/authContext";
 import "./AdminLayout.css";
+import "./AdminTheme.css";
 
 const STAFF_PATHS = ["/admin2", "/admin2/my-schedule", "/admin2/my-hours", "/admin2/timesheets", "/admin2/team", "/admin2/profile"];
 
