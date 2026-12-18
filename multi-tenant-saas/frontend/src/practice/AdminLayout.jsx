@@ -10,7 +10,10 @@ const STAFF_PATHS = ["/admin2", "/admin2/my-schedule", "/admin2/my-hours", "/adm
 export default function AdminLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [theme, setTheme] = useState(() => localStorage.getItem("shiftpulse-theme") || "light");
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = localStorage.getItem("shiftpulse-theme");
+    return savedTheme === "dark" ? "dark" : "light";
+  });
   const location = useLocation();
   const { user, isAuthenticated, loading } = useAuth();
 
@@ -26,7 +29,11 @@ export default function AdminLayout() {
   const toggleTheme = useCallback(() => {
     setTheme((current) => {
       const next = current === "dark" ? "light" : "dark";
-      localStorage.setItem("shiftpulse-theme", next);
+      try {
+        localStorage.setItem("shiftpulse-theme", next);
+      } catch {
+        // Keep the current session theme if storage is unavailable.
+      }
       return next;
     });
   }, []);
@@ -34,6 +41,28 @@ export default function AdminLayout() {
   useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.body.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+  }, [theme]);
+
+  useEffect(() => {
+    const syncTheme = (event) => {
+      if (event.key === "shiftpulse-theme") {
+        setTheme(event.newValue === "dark" ? "dark" : "light");
+      }
+    };
+    window.addEventListener("storage", syncTheme);
+    return () => window.removeEventListener("storage", syncTheme);
+  }, []);
+
+  useEffect(() => () => {
+    delete document.documentElement.dataset.theme;
+    delete document.body.dataset.theme;
+    document.documentElement.style.colorScheme = "";
+  }, []);
 
   if (loading) return null;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
@@ -50,12 +79,15 @@ export default function AdminLayout() {
         isCollapsed={isSidebarCollapsed}
         onClose={closeMobileMenu}
         onToggleCollapse={toggleSidebar}
-        theme={theme}
-        onToggleTheme={toggleTheme}
       />
 
       <main className="pln-layout-main">
-        <TopBar onOpenMobileMenu={toggleMobileMenu} isMobileMenuOpen={isMobileMenuOpen} />
+        <TopBar
+          onOpenMobileMenu={toggleMobileMenu}
+          isMobileMenuOpen={isMobileMenuOpen}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+        />
         <div className="pln-layout-content">
           <Outlet />
         </div>
