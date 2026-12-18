@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   Printer,
@@ -75,6 +75,7 @@ export default function PlannrShifts() {
   const [view, setView] = useState("week");
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const calendarPickerRef = useRef(null);
   const [pickerMonth, setPickerMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   );
@@ -105,6 +106,26 @@ export default function PlannrShifts() {
     setPickerMonth(new Date(date.getFullYear(), date.getMonth(), 1));
     setCalendarOpen(false);
   };
+
+  useEffect(() => {
+    if (!calendarOpen) return;
+
+    const closeOnOutsideClick = (event) => {
+      if (!calendarPickerRef.current?.contains(event.target)) {
+        setCalendarOpen(false);
+      }
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setCalendarOpen(false);
+    };
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [calendarOpen]);
   const [modal, setModal] = useState(null);
   const [saving, setSaving] = useState(false);
   const [openingPrintPreview, setOpeningPrintPreview] = useState(false);
@@ -443,7 +464,7 @@ export default function PlannrShifts() {
             <ChevronLeft size={18} />
           </button>
 
-          <div className="pln-shifts__date-picker">
+          <div className="pln-shifts__date-picker" ref={calendarPickerRef}>
             <button
               type="button"
               className="pln-shifts__date-label"
