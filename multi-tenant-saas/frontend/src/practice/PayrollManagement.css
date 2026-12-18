@@ -283,3 +283,187 @@
 .pm-selected-bonuses{margin-top:14px;padding-top:11px;border-top:1px solid #e8eef5}
 .pm-selected-bonus-heading{display:block;margin-bottom:2px;color:#34465f;font-size:11px}
 .pm-adjustment-list>div .pm-icon-button:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* Compact payroll review summary and horizontally scrollable section tabs. */
+.pm-embedded .pm-review {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pm-embedded .pm-employee-header {
+  align-items: center;
+  margin: 0;
+}
+.pm-review-status {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #fff5df;
+  color: #936000;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pm-review-status.approved {
+  background: #e5f7ed;
+  color: #18734d;
+}
+.pm-financial-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pm-financial-summary article {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  padding: 11px 13px;
+  border: 1px solid #e3ebf5;
+  border-radius: 10px;
+  background: #fff;
+}
+.pm-financial-summary span {
+  color: #8291a5;
+  font-size: 10px;
+  font-weight: 600;
+}
+.pm-financial-summary strong {
+  color: #26364c;
+  font-size: clamp(15px, 1.8vw, 20px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.pm-financial-summary .pm-take-home-card {
+  border-color: #cfe0f6;
+  background: #f1f6fd;
+}
+.pm-financial-summary .pm-take-home-card strong {
+  color: #1d4ed8;
+}
+.pm-review-tabs {
+  position: sticky;
+  top: -1px;
+  z-index: 5;
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 4px 0 8px;
+  border-bottom: 1px solid #e6edf5;
+  background: #f8fbff;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.pm-review-tabs::-webkit-scrollbar {
+  display: none;
+}
+.pm-review-tabs button {
+  flex: 0 0 auto;
+  min-height: 33px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pm-review-tabs button:hover {
+  background: #eef5ff;
+  color: #2467c7;
+}
+.pm-review-tabs button.active {
+  border-color: #cfe0f6;
+  background: #eaf2ff;
+  color: #2467c7;
+}
+.pm-tab-panel {
+  min-width: 0;
+  animation: pm-tab-in .16s ease-out;
+}
+.pm-tab-panel > .pm-card,
+.pm-tab-panel > .pm-editor-card {
+  margin-top: 0;
+}
+.pm-approval-panel .pm-card {
+  max-width: 100%;
+}
+.pm-embedded .pm-approval-footer {
+  position: sticky;
+  bottom: -12px;
+  z-index: 6;
+  margin-top: 0;
+  padding: 11px 12px;
+  border-color: #d5e3f4;
+  background: rgba(248, 251, 255, .97);
+  box-shadow: 0 -5px 14px rgba(31, 52, 80, .06);
+  backdrop-filter: blur(8px);
+}
+@keyframes pm-tab-in {
+  from { opacity: .65; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 650px) {
+  .pm-embedded .pm-review {
+    gap: 8px;
+  }
+  .pm-embedded .pm-employee-header h3 {
+    font-size: 15px;
+  }
+  .pm-embedded .pm-employee-header p {
+    font-size: 10px;
+  }
+  .pm-financial-summary {
+    gap: 5px;
+  }
+  .pm-financial-summary article {
+    padding: 8px 7px;
+    gap: 4px;
+    border-radius: 8px;
+  }
+  .pm-financial-summary span {
+    font-size: 9px;
+    line-height: 1.2;
+  }
+  .pm-financial-summary strong {
+    font-size: clamp(11px, 3.3vw, 15px);
+  }
+  .pm-review-tabs {
+    gap: 3px;
+    margin-inline: -2px;
+  }
+  .pm-review-tabs button {
+    min-height: 32px;
+    padding: 0 9px;
+    font-size: 10px;
+  }
+  .pm-embedded .pm-approval-footer {
+    align-items: center;
+    flex-direction: row;
+    gap: 8px;
+    margin-inline: -12px;
+    padding: 9px 12px;
+  }
+  .pm-embedded .pm-approval-footer > div {
+    min-width: 0;
+    flex: 1;
+  }
+  .pm-embedded .pm-approval-footer strong {
+    font-size: 10px;
+  }
+  .pm-embedded .pm-approval-footer small {
+    display: block;
+    font-size: 9px;
+    line-height: 1.35;
+  }
+  .pm-embedded .pm-approval-footer button {
+    width: auto;
+    min-height: 34px;
+    flex: 0 0 auto;
+    padding-inline: 11px;
+    font-size: 10px;
+  }
+}
