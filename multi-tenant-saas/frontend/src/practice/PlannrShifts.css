@@ -2666,3 +2666,16 @@
     min-width: 78px;
   }
 }
+
+
+/* Override desktop grid sizing at phone widths, including after rotation. */
+@media (max-width: 720px) {
+  .pln-shifts__week-grid {
+    grid-template-columns: 140px repeat(var(--date-count), 88px) !important;
+  }
+}
+@media (max-width: 380px) {
+  .pln-shifts__week-grid {
+    grid-template-columns: 124px repeat(var(--date-count), 78px) !important;
+  }
+}
