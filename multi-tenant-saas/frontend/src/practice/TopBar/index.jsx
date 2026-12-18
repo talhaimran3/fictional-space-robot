@@ -1,4 +1,4 @@
-import { BarChart3, House } from "lucide-react";
+import { BarChart3, House, Moon, Sun } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
 import MobileMenuButton from "./MobileMenuButton";
@@ -7,9 +7,12 @@ import "./TopBar.css";
 export default function TopBar({
   onOpenMobileMenu,
   isMobileMenuOpen = false,
+  theme = "light",
+  onToggleTheme,
 }) {
   const { user } = useAuth();
   const canViewBudget = ["developer", "admin", "manager"].includes(user?.role);
+  const isDark = theme === "dark";
 
   return (
     <header className="pl-topbar">
@@ -19,24 +22,33 @@ export default function TopBar({
       />
 
       <div className="pl-header-actions">
-        <Link className="pl-budget-link" to="/" aria-label="Back to dashboard">
+        <Link className="pl-budget-link" to="/" aria-label="Home" title="Home">
           <House size={18} aria-hidden="true" />
           <span>Home</span>
         </Link>
-      {canViewBudget && (
-        <div className="pl-header-actions">
+
+        {canViewBudget && (
           <Link
             className="pl-budget-link"
             to="/admin2/budget-performance"
             aria-label="Open Budget and Performance"
+            title="Budget & Performance"
           >
             <BarChart3 size={18} aria-hidden="true" />
             <span>Budget &amp; Performance</span>
-            
           </Link>
+        )}
 
-        </div>
-      )}
+        <button
+          className="pl-theme-toggle"
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+          aria-pressed={isDark}
+          title={isDark ? "Switch to light theme" : "Switch to dark theme"}
+        >
+          {isDark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+        </button>
       </div>
     </header>
   );
