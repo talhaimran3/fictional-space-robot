@@ -19,7 +19,7 @@ export default function TopBar({
       />
 
       <div className="pl-header-actions">
-        <Link className="pl-budget-link" to="/" aria-label="Back to welcome screen">
+        <Link className="pl-budget-link" to="/admin2" aria-label="Back to dashboard">
           <House size={18} aria-hidden="true" />
           <span>Home</span>
         </Link>
