@@ -1264,9 +1264,9 @@ button {
   }
   .pt-monthly-controls {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     margin: 0 0 10px;
     padding: 8px;
   }
@@ -1292,9 +1292,10 @@ button {
     font-size: 11px;
   }
   .pt-monthly-employee {
-    grid-column: 1;
+    grid-column: 2;
     min-width: 0;
     display: block;
+    font-size: 0;
   }
   .pt-monthly-employee select {
     width: 100%;
@@ -1303,13 +1304,13 @@ button {
     font-size: 11px;
   }
   .pt-monthly-employee-name {
-    grid-column: 1;
+    grid-column: 2;
     min-width: 0;
-    font-size: 12px;
+    font-size: 11px;
   }
   .pt-monthly-controls > .pt-monthly-refresh {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-column: 3;
+    grid-row: 1;
     align-self: center;
     min-height: 34px;
     padding: 0 10px;
@@ -1317,7 +1318,7 @@ button {
   }
   .pt-monthly-summary {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
     align-items: center;
     gap: 5px;
     margin-bottom: 10px;
@@ -1337,8 +1338,8 @@ button {
     overflow-wrap: anywhere;
   }
   .pt-monthly-rate .pt-rate-input {
-    align-items: stretch;
-    flex-direction: column;
+    align-items: center;
+    flex-direction: row;
     gap: 4px;
   }
   .pt-rate-input input {
@@ -1347,7 +1348,8 @@ button {
     font-size: 11px;
   }
   .pt-rate-input button {
-    padding: 4px 6px;
+    flex: 0 0 auto;
+    padding: 5px 6px;
     font-size: 10px;
   }
   .pt-payroll-month-prompt,
