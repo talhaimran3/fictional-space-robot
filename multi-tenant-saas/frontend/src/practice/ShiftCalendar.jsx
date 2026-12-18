@@ -21,6 +21,13 @@ const dayKey = (value) => {
 const formatTime = (value) =>
   new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(value));
 
+const getIsoWeekNumber = (date) => {
+  const value = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  value.setUTCDate(value.getUTCDate() + 4 - (value.getUTCDay() || 7));
+  const yearStart = new Date(Date.UTC(value.getUTCFullYear(), 0, 1));
+  return Math.ceil(((value - yearStart) / 86400000 + 1) / 7);
+};
+
 const statusClass = (status = "scheduled") =>
   String(status).toLowerCase().replace(/[^a-z0-9-]/g, "-");
 
@@ -346,7 +353,7 @@ export default function ShiftCalendar({
   }
 
   const isMonth = view === "month";
-  const columns = `minmax(190px, 225px) repeat(${dates.length}, minmax(${isMonth ? "112px" : "145px"}, 1fr))`;
+  const columns = `minmax(164px, 190px) repeat(${dates.length}, minmax(${isMonth ? "112px" : "145px"}, 1fr))`;
 
   return (
     <div
@@ -362,35 +369,60 @@ export default function ShiftCalendar({
           className={`pln-shifts__week-grid ${isMonth ? "pln-shifts__week-grid--month" : ""}`}
           style={{ gridTemplateColumns: columns }}
         >
-          <div className="pln-shifts__week-staff-head">Staff member <small>Allocated in this {isMonth ? "month" : "week"}</small></div>
-          {dates.map((date) => (
-            <div className="pln-shifts__week-day-head" key={dayKey(date)}>
-              <span>{new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(date)}</span>
-              <strong>{date.getDate()}</strong>
-              <small className="pln-shifts__day-hours">
-                {formatAllocatedHours(dailyHours[dayKey(date)] || 0)} 
-              </small>
-            </div>
-          ))}
+          <div className="pln-shifts__week-staff-head">
+            <strong>{isMonth ? "Month summary" : `Week ${getIsoWeekNumber(dates[0])} summary`}</strong>
+            <small>{periodShifts.length} {periodShifts.length === 1 ? "shift" : "shifts"}</small>
+          </div>
+          {dates.map((date) => {
+            const isToday = dayKey(date) === dayKey(new Date());
+            return (
+              <div
+                className={`pln-shifts__week-day-head ${isToday ? "is-today" : ""}`}
+                key={dayKey(date)}
+              >
+                <span>{new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(date)}</span>
+                <strong>{date.getDate()}</strong>
+                <small className="pln-shifts__day-hours">
+                  {formatAllocatedHours(dailyHours[dayKey(date)] || 0)}
+                </small>
+              </div>
+            );
+          })}
 
           {rows.map((employee) => (
             <React.Fragment key={employee.id}>
               <div className="pln-shifts__week-employee">
-                <strong>
-                  {employee.id === "__unassigned__"
-                    ? "Unassigned"
-                    : employee.full_name || employee.name || employee.email}
-                </strong>
-                <span>
-                  {employee.role ||
-                    (employee.id === "__unassigned__" ? "Needs an assignee" : "Team member")}
-                </span>
+                <div className="pln-shifts__employee-identity">
+                  <span className="pln-shifts__employee-avatar" aria-hidden="true">
+                    {employee.id === "__unassigned__"
+                      ? "—"
+                      : String(employee.full_name || employee.name || employee.email || "S")
+                          .trim()
+                          .split(/\\s+/)
+                          .slice(0, 2)
+                          .map((part) => part[0])
+                          .join("")
+                          .toUpperCase()}
+                  </span>
+                  <strong title={employee.full_name || employee.name || employee.email || "Unassigned"}>
+                    {employee.id === "__unassigned__"
+                      ? "Unassigned"
+                      : employee.full_name || employee.name || employee.email}
+                  </strong>
+                </div>
                 <small className="pln-shifts__employee-hours">
                   {formatAllocatedHours(
                     employee.id === "__unassigned__"
                       ? unassignedHours
                       : employeeHours[String(employee.id)] || 0
-                  )} 
+                  )}
+                </small>
+                <small className="pln-shifts__employee-shift-count">
+                  {periodShifts.filter((shift) =>
+                    employee.id === "__unassigned__"
+                      ? !shift.employee_id
+                      : String(shift.employee_id) === String(employee.id)
+                  ).length} shifts
                 </small>
               </div>
 
