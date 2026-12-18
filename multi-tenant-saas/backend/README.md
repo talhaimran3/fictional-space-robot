@@ -23,6 +23,7 @@ gh auth setup-git
 cd /workspaces/codespaces-blank/fictional-space-robot
 
 git pull --ff-only origin main3
+git pull --rebase origin mobile-app
 
 
 node --input-type=module -e '
