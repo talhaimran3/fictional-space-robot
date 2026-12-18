@@ -99,6 +99,13 @@ export default function Timesheets() {
   const [notice, setNotice] = useState("");
   const [editingRecord, setEditingRecord] = useState(null);
   const [showPayrollReview, setShowPayrollReview] = useState(false);
+  const [expandedDays, setExpandedDays] = useState({});
+  const toggleDay = (dateKey) => {
+    setExpandedDays((current) => ({
+      ...current,
+      [dateKey]: !current[dateKey],
+    }));
+  };
 
   const [clockIn, setClockIn] = useState("");
   const [clockOut, setClockOut] = useState("");
@@ -453,14 +460,7 @@ export default function Timesheets() {
           <h1>Monthly Timesheet</h1>
           <p>Scheduled shifts, recorded attendance and monthly earnings.</p>
         </div>
-        <button
-          className="pt-monthly-refresh"
-          type="button"
-          onClick={fetchTimesheet}
-          disabled={loading}
-        >
-          <RefreshCw size={15} /> Refresh
-        </button>
+
       </header>
 
       <section className="pt-monthly-controls">
@@ -509,6 +509,16 @@ export default function Timesheets() {
             {user?.full_name || "My timesheet"}
           </div>
         )}
+        <button
+          className="pt-monthly-refresh"
+          type="button"
+          onClick={fetchTimesheet}
+          disabled={loading}
+          aria-label="Refresh timesheet"
+        >
+          <RefreshCw size={15} />
+          <span>Refresh</span>
+        </button>
       </section>
 
       {error && <p className="pt-monthly-message is-error">{error}</p>}
@@ -622,6 +632,111 @@ export default function Timesheets() {
           </section>
         </div>
       )}
+
+      <section className="pt-monthly-days" aria-label="Daily timesheets">
+        {loading ? (
+          <div className="pt-monthly-day-empty">Loading monthly timesheet…</div>
+        ) : !employeeId ? (
+          <div className="pt-monthly-day-empty">
+            {canManageTimesheets
+              ? "Select an employee to view the timesheet."
+              : "Your account could not be identified."}
+          </div>
+        ) : (
+          monthDays.map((day) => {
+            const dayRows = rows.filter((row) => row.dateKey === day.key);
+            const isExpanded = Boolean(expandedDays[day.key]);
+            const dayHours = dayRows.reduce((total, row) => {
+              const hours = getRowHours(row);
+              return total + (Number.isFinite(hours) ? hours : 0);
+            }, 0);
+            const firstRecord = dayRows.find((row) => row.shift || row.manual);
+            const firstAttendance = firstRecord
+              ? formatTime((firstRecord.shift || firstRecord.manual)?.clock_in_at)
+              : "—";
+
+            return (
+              <article className="pt-monthly-day" key={day.key}>
+                <button
+                  type="button"
+                  className="pt-monthly-day-toggle"
+                  onClick={() => toggleDay(day.key)}
+                  aria-expanded={isExpanded}
+                >
+                  <span className="pt-monthly-day-chevron">
+                    {isExpanded ? "▾" : "▸"}
+                  </span>
+                  <strong>{day.label}</strong>
+                  <span className="pt-monthly-day-meta">
+                    <Clock3 size={12} />
+                    {firstAttendance}
+                  </span>
+                  <span className="pt-monthly-day-hours">
+                    {dayHours > 0 ? `${dayHours.toFixed(2)} h` : "00:00"}
+                  </span>
+                </button>
+
+                {isExpanded && (
+                  <div className="pt-monthly-day-content">
+                    {dayRows.map((row) => {
+                      const record = row.shift || row.manual;
+                      const hours = getRowHours(row);
+                      const statusValue = getRowStatus(row);
+                      return (
+                        <div className="pt-monthly-day-record" key={row.key}>
+                          <div className="pt-monthly-day-record-heading">
+                            <strong>
+                              {row.shift
+                                ? row.shift.shift_name || "Scheduled shift"
+                                : row.manual
+                                  ? "Manual attendance"
+                                  : "No scheduled shift"}
+                            </strong>
+                            {row.shift && (
+                              <span>
+                                {formatTime(row.shift.start_time)} – {formatTime(row.shift.end_time)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="pt-monthly-day-fields">
+                            <div><span>In</span><strong>{formatTime(record?.clock_in_at)}</strong></div>
+                            <div><span>Out</span><strong>{formatTime(record?.clock_out_at)}</strong></div>
+                            <div><span>Break</span><strong>{record ? `${Number(record.break_minutes || 0)} min` : "—"}</strong></div>
+                            <div><span>Hrs paid</span><strong>{hours === null ? "—" : `${hours.toFixed(2)} h`}</strong></div>
+                            <div><span>Labor cost</span><strong>{getRowLaborCost(row)}</strong></div>
+                            <div><span>Status</span><strong className={"pt-monthly-status " + (statusValue || "empty")}>{statusValue || "—"}</strong></div>
+                          </div>
+                          {canManageTimesheets && (
+                            <button
+                              className="pt-monthly-edit"
+                              type="button"
+                              onClick={() => openEditor(row)}
+                            >
+                              {record ? "Edit details" : "Add attendance"}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {canManageTimesheets && dayRows.length === 1 && !dayRows[0].shift && !dayRows[0].manual && (
+                      <div className="pt-monthly-day-actions">
+                        <span>No attendance recorded</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </article>
+            );
+          })
+        )}
+        {!loading && employeeId && (
+          <div className="pt-monthly-days-total">
+            <span>Monthly total</span>
+            <strong>{totalHours.toFixed(2)} h</strong>
+            <span>Labor cost: {monthlyLaborCost.incomplete ? "Incomplete" : formatMoney(monthlyLaborCost.total)}</span>
+          </div>
+        )}
+      </section>
 
       <section className="pt-monthly-table-card">
         <div className="pt-monthly-table-scroll">
