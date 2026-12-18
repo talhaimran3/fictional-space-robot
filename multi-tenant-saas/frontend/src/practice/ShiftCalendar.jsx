@@ -95,7 +95,8 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
   const touchCard = useRef(null);
   const touchMoveHandler = useRef(null);
   const suppressClickUntil = useRef(0);
-  const [touchDragPreview, setTouchDragPreview] = useState(null);\n  const [noteOpen, setNoteOpen] = useState(false);
+  const [touchDragPreview, setTouchDragPreview] = useState(null);
+  const [noteOpen, setNoteOpen] = useState(false);
   const label = formatTime(shift.start_time) + "–" + formatTime(shift.end_time) + " " + (shift.name || "Scheduled Shift");
   const employee = shift.employee_name || "Unassigned";
   const supportsNativeDrag =
