@@ -300,9 +300,9 @@
 .pln-orgs__table-head,
 .pln-orgs__table-row {
   display: grid;
-  grid-template-columns: minmax(240px, 2.2fr) minmax(90px, 0.75fr) minmax(85px, 0.7fr) minmax(115px, 0.9fr) minmax(95px, 0.65fr);
+  grid-template-columns: minmax(220px, 2.1fr) minmax(78px, 0.65fr) minmax(78px, 0.65fr) minmax(105px, 0.85fr) minmax(85px, 0.7fr) minmax(125px, 1fr);
   align-items: center;
-  min-width: 760px;
+  min-width: 850px;
 }
 
 .pln-orgs__table-head {
@@ -406,8 +406,17 @@
 }
 
 .pln-orgs__date-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   color: #6f829a;
   font-size: 11px;
+}
+
+.pln-orgs__date-cell small {
+  display: none;
+  color: #9aa7b8;
+  font-size: 9px;
 }
 
 .pln-orgs__actions-cell {
@@ -435,6 +444,98 @@
   border-color: #bad2f4;
   background: #f3f8ff;
   color: #2874ef;
+}
+
+.pln-orgs__status-cell {
+  display: flex;
+  align-items: center;
+}
+
+.pln-orgs__status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 4px 9px;
+  border: 1px solid #dce8e1;
+  border-radius: 999px;
+  background: #eef8f1;
+  color: #28764c;
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.pln-orgs__status--inactive {
+  border-color: #e8e3d8;
+  background: #f7f5ef;
+  color: #88734c;
+}
+
+.pln-orgs__status--unknown {
+  border-color: #e0e7f0;
+  background: #f4f6f9;
+  color: #75849a;
+}
+
+.pln-orgs__menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.pln-orgs__menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 31px;
+  padding: 0;
+  border: 1px solid #dce7f4;
+  border-radius: 8px;
+  background: #fff;
+  color: #6d809a;
+}
+
+.pln-orgs__menu-trigger:hover:not(:disabled) {
+  border-color: #bad2f4;
+  background: #f3f8ff;
+  color: #2874ef;
+}
+
+.pln-orgs__menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  min-width: 165px;
+  padding: 5px;
+  border: 1px solid #e0e7f0;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(27, 48, 75, 0.15);
+}
+
+.pln-orgs__menu-list button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #536781;
+  font-size: 11px;
+  text-align: left;
+}
+
+.pln-orgs__menu-list button:hover:not(:disabled) {
+  background: #f3f7fc;
+  color: #2874ef;
+}
+
+.pln-orgs__menu-list button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .pln-orgs__read-only {
@@ -751,17 +852,51 @@
   }
 
   .pln-orgs__heading-meta {
-    justify-content: flex-start;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .pln-orgs__heading-meta .pln-orgs__button {
+    min-height: 36px;
+    padding: 0 11px;
+    font-size: 10px;
   }
 
   .pln-orgs__metrics {
-    grid-template-columns: 1fr;
-    gap: 9px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
   }
 
   .pln-orgs__metric {
-    min-height: 84px;
-    padding: 13px 15px;
+    min-height: 75px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 10px;
+  }
+
+  .pln-orgs__metric-icon {
+    flex-basis: 28px;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+
+  .pln-orgs__metric-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .pln-orgs__metric-copy strong {
+    font-size: 18px;
+  }
+
+  .pln-orgs__metric-copy > span {
+    font-size: 9px;
+  }
+
+  .pln-orgs__metric-copy small {
+    display: none;
   }
 
   .pln-orgs__panel-heading {
@@ -770,24 +905,135 @@
   }
 
   .pln-orgs__toolbar {
-    flex-direction: column;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
     margin-right: 12px;
     margin-left: 12px;
     padding: 10px;
   }
 
-  .pln-orgs__search,
+  .pln-orgs__search {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+  }
+
   .pln-orgs__select-wrap {
     width: 100%;
     min-width: 0;
     flex-basis: auto;
   }
 
-  .pln-orgs__table-head,
+  .pln-orgs__select-wrap > span:first-child {
+    font-size: 8px;
+  }
+
+  .pln-orgs__select-control select {
+    padding-left: 7px;
+    padding-right: 22px;
+    font-size: 10px;
+  }
+
+  .pln-orgs__select-control > svg {
+    right: 6px;
+    width: 12px;
+  }
+
+  .pln-orgs__table-wrap {
+    overflow: visible;
+  }
+
+  .pln-orgs__table-head {
+    display: none;
+  }
+
+  .pln-orgs__table-body {
+    display: grid;
+    gap: 10px;
+    padding: 0 12px 12px;
+  }
+
   .pln-orgs__table-row {
-    padding-right: 14px;
-    padding-left: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "organization organization status"
+      "members shifts created"
+      "actions actions actions";
+    gap: 13px 8px;
+    min-width: 0;
+    min-height: 0;
+    padding: 13px;
+    border: 1px solid #e5ebf3;
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .pln-orgs__table-row:hover {
+    background: #fff;
+  }
+
+  .pln-orgs__organization-cell {
+    grid-area: organization;
+    padding-right: 0;
+  }
+
+  .pln-orgs__organization-mark {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .pln-orgs__data-cell--members {
+    grid-area: members;
+  }
+
+  .pln-orgs__data-cell--shifts {
+    grid-area: shifts;
+  }
+
+  .pln-orgs__data-cell {
+    gap: 4px;
+  }
+
+  .pln-orgs__data-cell small {
+    font-size: 9px;
+  }
+
+  .pln-orgs__date-cell {
+    grid-area: created;
+    gap: 4px;
+    font-size: 10px;
+  }
+
+  .pln-orgs__date-cell small {
+    display: block;
+  }
+
+  .pln-orgs__status-cell {
+    grid-area: status;
+    justify-content: flex-end;
+    align-items: flex-start;
+  }
+
+  .pln-orgs__status {
+    min-height: 23px;
+    padding: 3px 7px;
+    font-size: 9px;
+  }
+
+  .pln-orgs__actions-cell {
+    grid-area: actions;
+    justify-content: flex-end;
+    gap: 7px;
+    padding-top: 10px;
+    border-top: 1px solid #edf1f6;
+  }
+
+  .pln-orgs__menu-list {
+    top: auto;
+    bottom: calc(100% + 6px);
   }
 
   .pln-orgs__panel-footer {
@@ -830,5 +1076,28 @@
   .pln-orgs *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+}
+
+
+@media (max-width: 380px) {
+  .pln-orgs__metrics {
+    gap: 5px;
+  }
+
+  .pln-orgs__metric {
+    padding: 8px;
+  }
+
+  .pln-orgs__metric-copy > span {
+    font-size: 8px;
+  }
+
+  .pln-orgs__toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pln-orgs__select-wrap:last-child {
+    grid-column: 1 / -1;
   }
 }
