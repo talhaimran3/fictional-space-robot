@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, RefreshCw, Save, X } from "lucide-react";
 import apiClient from "../api/client";
 import { useAuth } from "../context/authContext";
@@ -113,6 +114,30 @@ export default function Timesheets() {
   const [attendanceStatus, setAttendanceStatus] = useState("pending");
   const [additionalNotes, setAdditionalNotes] = useState("");
   const [laborCost, setLaborCost] = useState("");
+
+  useEffect(() => {
+    if (!editingRecord && !showPayrollReview) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleEscape = (event) => {
+      if (event.key !== "Escape") return;
+      if (document.querySelector(".pm-overlay")) return;
+
+      if (showPayrollReview) {
+        setShowPayrollReview(false);
+      } else {
+        setEditingRecord(null);
+      }
+    };
+
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [editingRecord, showPayrollReview]);
 
   const monthDays = useMemo(() => getMonthDays(month), [month]);
 
@@ -295,6 +320,7 @@ export default function Timesheets() {
   const openEditor = (row) => {
     if (!canManageTimesheets) return;
 
+    setShowPayrollReview(false);
     const record = row.shift || row.manual || {};
     setEditingRecord(row);
     setClockIn(toLocalDateTimeInput(record.clock_in_at));
@@ -429,6 +455,7 @@ export default function Timesheets() {
 
   const openPayrollReview = () => {
     if (!canManageTimesheets || !employeeId || !employee?.organization_id) return;
+    setEditingRecord(null);
     setShowPayrollReview(true);
   };
 
@@ -591,7 +618,7 @@ export default function Timesheets() {
         </div>
       )}
 
-      {showPayrollReview && canManageTimesheets && employee?.organization_id && (
+      {showPayrollReview && canManageTimesheets && employee?.organization_id && createPortal(
         <div
           className="pt-payroll-modal-overlay"
           role="presentation"
@@ -630,7 +657,8 @@ export default function Timesheets() {
               />
             </div>
           </section>
-        </div>
+        </div>,
+        document.body
       )}
 
       <section className="pt-monthly-days" aria-label="Daily timesheets">
@@ -869,20 +897,24 @@ export default function Timesheets() {
         </div>
       </section>
 
-      {editingRecord && (
+      {editingRecord && createPortal(
         <div
           className="pt-modal-backdrop"
+          role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) closeEditor();
           }}
         >
           <form
             className="pt-modal-card pt-monthly-editor"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pt-attendance-modal-title"
             onSubmit={saveAttendance}
           >
             <header className="pt-modal-header">
               <div>
-                <h2>{editingRecord.shift ? "Edit attendance" : "Manual attendance"}</h2>
+                <h2 id="pt-attendance-modal-title">{editingRecord.shift ? "Edit attendance" : "Manual attendance"}</h2>
                 <p>
                   {employee?.full_name || "Employee"} · {editingRecord.dateLabel}
                   {editingRecord.shift?.shift_name
@@ -1002,7 +1034,8 @@ export default function Timesheets() {
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
