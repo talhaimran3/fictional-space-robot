@@ -89,7 +89,7 @@ export default function PlannrPeoples() {
   return (
     <section className="pp-directory">
       <header className="pp-page-heading">
-        <div><p className="pp-eyebrow">Workforce</p><h1>People</h1><p>Manage your organization's staff accounts, details and access levels.</p></div>
+        <div className="pp-heading-copy"><p className="pp-eyebrow">Workforce</p><div className="pp-title-line"><h1>People</h1><span className="pp-staff-count">{people.length} staff</span></div><p>Manage your team and access.</p></div>
         {canManage && <button type="button" className="pp-primary-button" onClick={openCreate}><Plus size={16}/> Add staff</button>}
       </header>
       <div className="pp-directory-panel">
@@ -102,7 +102,7 @@ export default function PlannrPeoples() {
           {loading ? <div className="pp-empty-state">Loading staff…</div> : filtered.map((person) => (
             <article className="pp-live-staff-row" key={person.id}>
               <div className="pp-live-avatar">{person.profile_image_url ? <img src={person.profile_image_url} alt="" /> : (person.full_name || person.email || "U").split(/\s+/).slice(0,2).map((part) => part[0]).join("").toUpperCase()}</div>
-              <div className="pp-live-person"><strong>{person.full_name}</strong><span>{person.email}</span><small>{person.phone || "No phone number"} · {person.hourly_rate == null ? "Rate not set" : `Rate ${person.hourly_rate}/hr`}</small></div>
+              <div className="pp-live-person"><strong>{person.full_name || "Unnamed staff"}</strong><span>{person.email}</span></div><div className="pp-live-meta"><span>{person.phone || "No phone"}</span><span>{person.hourly_rate == null ? "Rate not set" : `${person.hourly_rate}/hr`}</span></div>
               <span className={`pp-live-role pp-live-role--${person.role}`}><ShieldCheck size={13}/> {person.role}</span>
               {canManage && person.role !== "developer" && <div className="pp-live-actions"><button type="button" onClick={() => openEdit(person)} aria-label="Edit staff"><Pencil size={15}/></button><button type="button" onClick={() => remove(person)} aria-label="Delete staff"><Trash2 size={15}/></button>{isDeveloper && <button type="button" onClick={() => openPasswordReset(person)} aria-label="Reset password" title="Reset password"><KeyRound size={15}/></button>}</div>}
             </article>
