@@ -1555,3 +1555,51 @@ body[data-theme="dark"] .pm-icon-button {
 .pln-layout[data-theme="dark"] .pt-monthly-day-chevron {
   color: #91a5bf;
 }
+
+
+/* Shifts date navigation and calendar picker theme. */
+.pln-layout[data-theme="dark"] .pln-shifts__date-label,
+.pln-layout[data-theme="dark"] .pln-shifts__calendar-picker {
+  border-color: #344b68;
+  background: #14243a;
+  color: #e7effb;
+}
+.pln-layout[data-theme="dark"] .pln-shifts__date-label:hover {
+  border-color: #4774a9;
+  background: #1b2d45;
+}
+.pln-layout[data-theme="dark"] .pln-shifts__date-label strong,
+.pln-layout[data-theme="dark"] .pln-shifts__calendar-picker-header {
+  color: #e7effb;
+}
+.pln-layout[data-theme="dark"] .pln-shifts__calendar-month-button {
+  border-color: #344b68;
+  background: #1b2d45;
+  color: #c6dcfb;
+}
+.pln-layout[data-theme="dark"] .pln-shifts__calendar-month-button:hover {
+  border-color: #4774a9;
+  background: #294361;
+  color: #fff;
+}
+.pln-layout[data-theme="dark"] .pln-shifts__calendar-weekday {
+  color: #91a5bf;
+}
+.pln-layout[data-theme="dark"] .pln-shifts__calendar-day {
+  color: #c6d8ef;
+}
+.pln-layout[data-theme="dark"] .pln-shifts__calendar-day:hover {
+  background: #203c60;
+  color: #fff;
+}
+.pln-layout[data-theme="dark"] .pln-shifts__calendar-day.is-outside-month {
+  color: #71849d;
+}
+.pln-layout[data-theme="dark"] .pln-shifts__calendar-day.is-today {
+  box-shadow: inset 0 0 0 1px #6597d4;
+}
+.pln-layout[data-theme="dark"] .pln-shifts__calendar-day.is-selected,
+.pln-layout[data-theme="dark"] .pln-shifts__calendar-day.is-selected:hover {
+  background: #2f6ed5;
+  color: #fff;
+}
