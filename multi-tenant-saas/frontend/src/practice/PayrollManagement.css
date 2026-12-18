@@ -605,3 +605,43 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+
+/* Salary slip PDF action beside payroll approval. */
+.pm-approval-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.pm-approval-footer .pm-approval-actions .pm-salary-slip-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #d8e2ef;
+  background: #fff;
+  color: #34465f;
+}
+.pm-approval-footer .pm-approval-actions .pm-salary-slip-button:hover {
+  border-color: #b8ccef;
+  background: #f4f8ff;
+  color: #245fbd;
+}
+@media (max-width: 600px) {
+  .pm-approval-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .pm-approval-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .pm-approval-actions button {
+    min-width: 0;
+    padding: 0 8px;
+    white-space: nowrap;
+  }
+}
