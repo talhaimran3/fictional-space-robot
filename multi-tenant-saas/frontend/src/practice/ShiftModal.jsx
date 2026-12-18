@@ -35,6 +35,7 @@ export default function ShiftModal({
   onClose,
   onSave,
   onDelete,
+  readOnly = false,
 }) {
   const [form, setForm] = useState(() => emptyForm(shift || initialValues));
   const [error, setError] = useState("");
@@ -178,7 +179,7 @@ export default function ShiftModal({
       <header className="pln-shifts__modal-header">
         <div>
           <span>{organizationName || "Organization"}</span>
-          <h2 id="pln-shift-modal-title">{shift ? "Open shift" : "Create shift"}</h2>
+          <h2 id="pln-shift-modal-title">{readOnly ? "Shift details" : shift ? "Edit shift" : "Create shift"}</h2>
         </div>
         <button type="button" className="pln-shifts__icon-button" onClick={onClose} aria-label="Close dialog">
           <X size={18} />
@@ -194,50 +195,65 @@ export default function ShiftModal({
         </div>
       )}
 
-      <form className="pln-shifts__modal-form" onSubmit={submit}>
-        <label>
-          Shift name
-          <input name="name" value={form.name} onChange={update} maxLength={255} required disabled={saving} />
-        </label>
-
-        <label>
-          Staff member
-          <select name="employee_id" value={form.employee_id} onChange={update} disabled={saving}>
-            <option value="">Unassigned</option>
-            {employees.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.full_name || item.name || item.email} — {formatAllocatedHours(employeeHours[String(item.id)] || 0)} allocated
-              </option>
-            ))}
-          </select>
-          <small className="pln-shifts__allocation-hint">Hours already assigned in {allocationPeriodLabel}.</small>
-        </label>
-
-        <div className="pln-shifts__form-row">
-          <label>Starts<input type="datetime-local" name="start_time" value={form.start_time} onChange={update} required disabled={saving} /></label>
-          <label>Ends<input type="datetime-local" name="end_time" value={form.end_time} onChange={update} required disabled={saving} /></label>
+      {readOnly ? (
+        <div className="pln-shifts__popover-details pln-shifts__popover-readonly">
+          <div><Clock3 size={15} /><span><small>Time</small><strong>{formatTime(shift.start_time)} – {formatTime(shift.end_time)}</strong></span></div>
+          <div><Hourglass size={15} /><span><small>Total hours</small><strong>{formatAllocatedHours(duration)}</strong></span></div>
+          <div><BriefcaseBusiness size={15} /><span><small>Role / department</small><strong>{role}</strong></span></div>
+          <div><UserRound size={15} /><span><small>Assigned to</small><strong>{employee?.full_name || employee?.name || shift.employee_name || "Unassigned"}</strong></span></div>
+          <div><span><small>Status</small><strong>{String(shift.status || "scheduled").replace(/_/g, " ")}</strong></span></div>
+          {String(shift.notes || "").trim() && (
+            <div className="pln-shifts__readonly-notes">
+              <span><small>Notes</small><strong>{shift.notes}</strong></span>
+            </div>
+          )}
         </div>
-
-        <label>
-          Status
-          <select name="status" value={form.status} onChange={update} disabled={saving}>
-            <option value="scheduled">Scheduled</option>
-            <option value="in_progress">In progress</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
-            <option value="no-show">No-show</option>
-          </select>
-        </label>
-
-        <label>Notes<textarea name="notes" value={form.notes} onChange={update} rows={2} maxLength={5000} disabled={saving} /></label>
-        {error && <p className="pln-shifts__form-error" role="alert">{error}</p>}
-        <footer className="pln-shifts__modal-actions">
-          {shift && <button type="button" className="pln-shifts__button pln-shifts__button--danger" disabled={saving} onClick={deleteShift}><Trash2 size={15} /> Delete</button>}
-          <span className="pln-shifts__actions-spacer" />
-          <button type="button" className="pln-shifts__button pln-shifts__button--quiet" onClick={onClose} disabled={saving}>Cancel</button>
-          <button type="submit" className="pln-shifts__button pln-shifts__button--primary" disabled={saving}>{saving ? "Saving…" : shift ? "Save changes" : "Create shift"}</button>
-        </footer>
-      </form>
+      ) : (
+        <form className="pln-shifts__modal-form" onSubmit={submit}>
+          <label>
+            Shift name
+            <input name="name" value={form.name} onChange={update} maxLength={255} required disabled={saving} />
+          </label>
+  
+          <label>
+            Staff member
+            <select name="employee_id" value={form.employee_id} onChange={update} disabled={saving}>
+              <option value="">Unassigned</option>
+              {employees.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.full_name || item.name || item.email} — {formatAllocatedHours(employeeHours[String(item.id)] || 0)} allocated
+                </option>
+              ))}
+            </select>
+            <small className="pln-shifts__allocation-hint">Hours already assigned in {allocationPeriodLabel}.</small>
+          </label>
+  
+          <div className="pln-shifts__form-row">
+            <label>Starts<input type="datetime-local" name="start_time" value={form.start_time} onChange={update} required disabled={saving} /></label>
+            <label>Ends<input type="datetime-local" name="end_time" value={form.end_time} onChange={update} required disabled={saving} /></label>
+          </div>
+  
+          <label>
+            Status
+            <select name="status" value={form.status} onChange={update} disabled={saving}>
+              <option value="scheduled">Scheduled</option>
+              <option value="in_progress">In progress</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="no-show">No-show</option>
+            </select>
+          </label>
+  
+          <label>Notes<textarea name="notes" value={form.notes} onChange={update} rows={2} maxLength={5000} disabled={saving} /></label>
+          {error && <p className="pln-shifts__form-error" role="alert">{error}</p>}
+          <footer className="pln-shifts__modal-actions">
+            {shift && <button type="button" className="pln-shifts__button pln-shifts__button--danger" disabled={saving} onClick={deleteShift}><Trash2 size={15} /> Delete</button>}
+            <span className="pln-shifts__actions-spacer" />
+            <button type="button" className="pln-shifts__button pln-shifts__button--quiet" onClick={onClose} disabled={saving}>Cancel</button>
+            <button type="submit" className="pln-shifts__button pln-shifts__button--primary" disabled={saving}>{saving ? "Saving…" : shift ? "Save changes" : "Create shift"}</button>
+          </footer>
+        </form>
+      )}
     </section>
     ),
     document.body
