@@ -42,9 +42,16 @@ function ShiftEventContent({ shift }) {
       </div>
       <span>{shift.name || "Scheduled Shift"}</span>
       {note && (
-        <small className="pln-shifts__event-note" title={note}>
-          {note}
-        </small>
+        <span
+          className="pln-shifts__note-indicator"
+          title={note}
+          aria-label={`Shift note: ${note}`}
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M5 2.75h7l3 3v11.5H5z" />
+            <path d="M12 2.75v3h3M7.5 9h5M7.5 12h5" />
+          </svg>
+        </span>
       )}
     </>
   );
