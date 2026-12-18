@@ -1564,3 +1564,57 @@ button {
     display: none;
   }
 }
+
+
+/* Payroll review modal: consistent desktop, tablet and phone spacing. */
+.pt-payroll-modal-overlay {
+  padding: 20px;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.pt-payroll-modal {
+  width: min(1080px, 100%);
+  max-height: min(900px, calc(100dvh - 40px));
+}
+.pt-payroll-modal > header {
+  min-height: 64px;
+  padding: 14px 20px;
+}
+.pt-payroll-modal-content {
+  overscroll-behavior: contain;
+  padding: 16px 20px 20px;
+}
+@media (max-width: 760px) {
+  .pt-payroll-modal-overlay {
+    padding: 10px;
+  }
+  .pt-payroll-modal {
+    max-height: calc(100dvh - 20px);
+    border-radius: 13px;
+  }
+  .pt-payroll-modal-content {
+    padding: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .pt-payroll-modal-overlay {
+    padding: 0;
+  }
+  .pt-payroll-modal {
+    min-height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .pt-payroll-modal > header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    min-height: 58px;
+    padding: 10px 14px;
+  }
+  .pt-payroll-modal > header h2 {
+    font-size: 15px;
+  }
+  .pt-payroll-modal-content {
+    padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
+  }
+}
