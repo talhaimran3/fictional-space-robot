@@ -596,7 +596,7 @@ export default function PlannrOrganization() {
                   openMenu={openMenuId === organization.id}
                   onToggleMenu={setOpenMenuId}
                   onStatusChange={handleStatusChange}
-                  statusUpdating={statusUpdatingId === organization.id}
+                  statusUpdating={Boolean(statusUpdatingId)}
                 />
               ))}
             </div>
