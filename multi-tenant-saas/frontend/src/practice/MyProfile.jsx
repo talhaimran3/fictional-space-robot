@@ -41,8 +41,11 @@ export default function MyProfile() {
         const upload = await apiClient.put("/employees/me/profile-picture", file, {
           headers: { Authorization: `Bearer ${token}`, "Content-Type": file.type },
         });
-        setImageUrl(upload.data?.employee?.profile_image_url || "");
-        updateUser({ ...user, profile_image_url: upload.data?.employee?.profile_image_url || "" });
+        const updatedImageUrl = upload.data?.employee?.profile_image_url || "";
+        setImageUrl(updatedImageUrl);
+        updateUser({ ...user, profile_image_url: updatedImageUrl });
+        window.dispatchEvent(new Event("people:profile-updated"));
+        localStorage.setItem("people-profile-updated", String(Date.now()));
         setFile(null);
       }
       setNotice("Your profile has been updated.");
