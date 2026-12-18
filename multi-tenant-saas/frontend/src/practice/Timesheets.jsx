@@ -882,9 +882,9 @@ export default function Timesheets() {
           >
             <header className="pt-modal-header">
               <div>
-                <h2>{editingRecord.shift ? "Edit shift attendance" : "Manual attendance"}</h2>
+                <h2>{editingRecord.shift ? "Edit attendance" : "Manual attendance"}</h2>
                 <p>
-                  {editingRecord.dateLabel}
+                  {employee?.full_name || "Employee"} · {editingRecord.dateLabel}
                   {editingRecord.shift?.shift_name
                     ? ` · ${editingRecord.shift.shift_name}`
                     : ""}
@@ -936,6 +936,18 @@ export default function Timesheets() {
                 />
               </label>
               <label>
+                Worked hours
+                <input
+                  type="text"
+                  readOnly
+                  value={
+                    calculateHours(clockIn, clockOut, breakMinutes) === null
+                      ? "—"
+                      : calculateHours(clockIn, clockOut, breakMinutes).toFixed(2)
+                  }
+                />
+              </label>
+              <label>
                 Attendance status
                 <select
                   value={attendanceStatus}
@@ -946,18 +958,6 @@ export default function Timesheets() {
                   <option value="rejected">Rejected</option>
                   <option value="absent">Absent</option>
                 </select>
-              </label>
-              <label>
-                Worked hours (calculated)
-                <input
-                  type="text"
-                  readOnly
-                  value={
-                    calculateHours(clockIn, clockOut, breakMinutes) === null
-                      ? "—"
-                      : calculateHours(clockIn, clockOut, breakMinutes).toFixed(2)
-                  }
-                />
               </label>
               <label>
                 Labor cost
@@ -971,12 +971,12 @@ export default function Timesheets() {
                 />
               </label>
               <label className="wide">
-                Additional notes
+                Notes
                 <textarea
-                  rows="3"
+                  rows="2"
                   value={additionalNotes}
                   onChange={(event) => setAdditionalNotes(event.target.value)}
-                  placeholder="Add attendance notes"
+                  placeholder="Add a note..."
                 />
               </label>
             </div>
