@@ -30,7 +30,19 @@ export default function PlannrPeoples() {
     } finally { setLoading(false); }
   }, [token]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+    const handleProfileUpdate = () => load();
+    const handleOtherTabProfileUpdate = (event) => {
+      if (event.key === "people-profile-updated") load();
+    };
+    window.addEventListener("people:profile-updated", handleProfileUpdate);
+    window.addEventListener("storage", handleOtherTabProfileUpdate);
+    return () => {
+      window.removeEventListener("people:profile-updated", handleProfileUpdate);
+      window.removeEventListener("storage", handleOtherTabProfileUpdate);
+    };
+  }, [load]);
 
   const openCreate = () => {
     setForm({ full_name: "", email: "", phone: "", role: "staff", password: "", confirm_password: "", hourly_rate: "25", organization_id: user?.organization_id || user?.organizationId || organizations[0]?.id || "" });
