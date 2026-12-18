@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { Moon, Sun } from "lucide-react";
 import { useAuth } from "../../context/authContext";
 import SidebarHeader from "./SidebarHeader";
 import SidebarNav from "./SidebarNav";
@@ -13,8 +12,6 @@ export default function Sidebar({
   isCollapsed = false,
   onClose,
   onToggleCollapse,
-  theme = "light",
-  onToggleTheme,
 }) {
   const { user } = useAuth();
   const { pathname } = useLocation();
@@ -43,10 +40,6 @@ export default function Sidebar({
         <SidebarHeader onClose={onClose} isCollapsed={isCollapsed} onToggleCollapse={onToggleCollapse} />
         <SidebarNav items={items} activePath={activePath} onNavigate={onClose} />
         <div className="pl-sidebar-spacer" />
-        <button className="sp-menu-theme-toggle" type="button" onClick={onToggleTheme}>
-          {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
-          <span>Switch to {theme === "dark" ? "light" : "dark"} mode</span>
-        </button>
         <SidebarProfile isCollapsed={isCollapsed} onNavigate={onClose} />
       </aside>
     </>
