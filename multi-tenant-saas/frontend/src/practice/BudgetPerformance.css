@@ -114,3 +114,20 @@
     padding: 0 10px 12px;
   }
 }
+
+@media (max-width: 760px) {
+  .bp-filters-single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bp-company-line {
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .bp-company-line strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .bp-company-line span {
+    flex: 0 0 auto;
+  }
+}
