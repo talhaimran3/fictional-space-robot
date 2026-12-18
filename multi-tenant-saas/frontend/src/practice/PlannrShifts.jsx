@@ -655,10 +655,6 @@ export default function PlannrShifts() {
           </div>
         )}
 
-      <footer className="pln-shifts__footer">
-        <span>Schedules are loaded from the selected organization.</span>
-        <span>Times are shown in your browser’s local time.</span>
-      </footer>
 
       {modal && canManage && (
         <ShiftModal
