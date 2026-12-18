@@ -958,3 +958,99 @@ body[data-theme="dark"] .pd-modal-header h2,
 body[data-theme="dark"] .pm-modal > header h3 {
   color: #e7effb;
 }
+
+/* Secondary controls, calendar surfaces and coloured role tags. */
+.pln-layout[data-theme="dark"] .pln-orgs__access,
+.pln-layout[data-theme="dark"] .pln-orgs__access.is-developer,
+.pln-layout[data-theme="dark"] .pln-orgs__button--quiet,
+.pln-layout[data-theme="dark"] .pln-shifts__button--quiet,
+.pln-layout[data-theme="dark"] .pln-shifts__message,
+.pln-layout[data-theme="dark"] .sw-button--light {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-soft);
+  color: #bfd6f6;
+}
+
+.pln-layout[data-theme="dark"] .pln-shifts__calendar-picker-header,
+.pln-layout[data-theme="dark"] .pln-shifts__calendar-grid,
+.pln-layout[data-theme="dark"] .pln-shifts__popover-details,
+.pln-layout[data-theme="dark"] .pln-shifts__event-note {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text);
+}
+
+.pln-layout[data-theme="dark"] .pln-shifts__calendar-weekday,
+.pln-layout[data-theme="dark"] .pln-shifts__popover-details span {
+  color: var(--ui-muted);
+}
+
+.pln-layout[data-theme="dark"] .pln-shifts__calendar-day.is-today {
+  border-color: #4774a9;
+  color: #c6dcfb;
+}
+
+.pln-layout[data-theme="dark"] .pp-live-role {
+  background: #203c60;
+  color: #c6dcfb;
+}
+
+.pln-layout[data-theme="dark"] .pp-live-role--admin {
+  background: #43321f;
+  color: #f4d58a;
+}
+
+.pln-layout[data-theme="dark"] .pp-live-role--manager {
+  background: #173d35;
+  color: #a4e4c5;
+}
+
+.pln-layout[data-theme="dark"] .bp-pending-count {
+  border: 1px solid #66552e;
+  background: #302a1d;
+  color: #f4d58a;
+}
+
+.pln-layout[data-theme="dark"] .sw-date-block,
+.pln-layout[data-theme="dark"] .sw-status {
+  background: #203c60;
+  color: #c6dcfb;
+}
+
+.pln-layout[data-theme="dark"] .sw-profile-avatar > img,
+.pln-layout[data-theme="dark"] .sw-profile-avatar > span {
+  background: #203c60;
+  color: #c6dcfb;
+}
+
+.pln-layout[data-theme="dark"] .sw-success {
+  border: 1px solid #285c49;
+  background: #173d35;
+  color: #a4e4c5;
+}
+
+.pln-layout[data-theme="dark"] .sw-error,
+.pln-layout[data-theme="dark"] .pp-error,
+.pln-layout[data-theme="dark"] .pln-orgs__error {
+  border-color: #613b4a;
+  background: #3c2634;
+  color: #ffc2ca;
+}
+
+.pln-layout[data-theme="dark"] .pln-orgs__notice {
+  border-color: #285c49;
+  background: #173d35;
+  color: #a4e4c5;
+}
+
+.pln-layout[data-theme="dark"] .bp-alert-error {
+  border: 1px solid #613b4a;
+  background: #3c2634;
+  color: #ffc2ca;
+}
+
+.pln-layout[data-theme="dark"] .bp-alert-success {
+  border: 1px solid #285c49;
+  background: #173d35;
+  color: #a4e4c5;
+}
