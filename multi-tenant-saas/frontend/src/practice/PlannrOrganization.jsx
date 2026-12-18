@@ -78,7 +78,7 @@ function OrganizationRow({
       : "Unknown";
   const initials = (organization.name || "O")
     .trim()
-    .split(/\\s+/)
+    .split(/\s+/)
     .slice(0, 2)
     .map((part) => part[0])
     .join("")
