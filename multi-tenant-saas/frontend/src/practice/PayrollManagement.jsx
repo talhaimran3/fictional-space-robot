@@ -956,7 +956,6 @@ export default function PayrollManagement({
               </>
             )}
           </div>
-}
         </div>
       )}
 
