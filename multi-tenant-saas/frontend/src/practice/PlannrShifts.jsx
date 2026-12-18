@@ -255,19 +255,49 @@ export default function PlannrShifts() {
 
   const moveShift = async (shift, employeeId, dateKey) => {
     if (!canManage || !organizationId || !shift) return;
-    if (String(shift.employee_id || "") === String(employeeId || "")) return;
-    const shiftDate = new Date(shift.start_time);
-    const shiftDateKey = `${shiftDate.getFullYear()}-${String(shiftDate.getMonth() + 1).padStart(2, "0")}-${String(shiftDate.getDate()).padStart(2, "0")}`;
-    if (dateKey !== shiftDateKey) return;
 
     const previousShift =
       shifts.find((item) => String(item.id) === String(shift.id)) || shift;
+    const originalStart = new Date(previousShift.start_time);
+    const originalEnd = new Date(previousShift.end_time);
+    const [year, month, day] = String(dateKey).split("-").map(Number);
+    const targetDate = new Date(year, month - 1, day);
+    const sourceDate = new Date(
+      originalStart.getFullYear(),
+      originalStart.getMonth(),
+      originalStart.getDate()
+    );
+
+    if (
+      !Number.isFinite(originalStart.getTime()) ||
+      !Number.isFinite(originalEnd.getTime()) ||
+      !Number.isFinite(targetDate.getTime())
+    ) {
+      return;
+    }
+
+    const dayOffset = Math.round((targetDate - sourceDate) / 86400000);
+    const sameEmployee =
+      String(previousShift.employee_id || "") === String(employeeId || "");
+
+    if (sameEmployee && dayOffset === 0) return;
+
+    const movedStart = new Date(originalStart);
+    const movedEnd = new Date(originalEnd);
+    movedStart.setDate(movedStart.getDate() + dayOffset);
+    movedEnd.setDate(movedEnd.getDate() + dayOffset);
+
+    const movedStartTime = movedStart.toISOString();
+    const movedEndTime = movedEnd.toISOString();
+
     const targetEmployee = employees.find(
       (item) => String(item.id) === String(employeeId)
     );
     const optimisticShift = {
       ...previousShift,
       employee_id: employeeId || null,
+      start_time: movedStartTime,
+      end_time: movedEndTime,
       employee_name:
         targetEmployee?.full_name ||
         targetEmployee?.name ||
@@ -289,8 +319,8 @@ export default function PlannrShifts() {
         {
           employee_id: employeeId || null,
           name: shift.name || "Scheduled Shift",
-          start_time: shift.start_time,
-          end_time: shift.end_time,
+          start_time: movedStartTime,
+          end_time: movedEndTime,
           status: shift.status || "scheduled",
           notes: shift.notes || null,
         },
