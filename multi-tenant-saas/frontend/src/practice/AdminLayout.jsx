@@ -12,8 +12,11 @@ export default function AdminLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [theme, setTheme] = useState(() => {
-    const savedTheme = localStorage.getItem("shiftpulse-theme");
-    return savedTheme === "dark" ? "dark" : "light";
+    try {
+      return localStorage.getItem("shiftpulse-theme") === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
   });
   const location = useLocation();
   const { user, isAuthenticated, loading } = useAuth();
