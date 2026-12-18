@@ -929,3 +929,32 @@ body[data-theme="dark"] .pm-modal {
     animation-duration: 0.01ms !important;
   }
 }
+
+body[data-theme="dark"] {
+  background: #0b1424;
+  color: #e7effb;
+  color-scheme: dark;
+}
+
+body[data-theme="dark"] .pln-shifts__modal input,
+body[data-theme="dark"] .pln-shifts__modal select,
+body[data-theme="dark"] .pln-shifts__modal textarea,
+body[data-theme="dark"] .pln-orgs__modal input,
+body[data-theme="dark"] .pln-orgs__modal select,
+body[data-theme="dark"] .pp-live-modal input,
+body[data-theme="dark"] .pp-live-modal select,
+body[data-theme="dark"] .pd-modal-card input,
+body[data-theme="dark"] .pd-modal-card select,
+body[data-theme="dark"] .pm-modal input {
+  border-color: #344b68;
+  background: #0f1e32;
+  color: #e7effb;
+}
+
+body[data-theme="dark"] .pln-shifts__modal-header h2,
+body[data-theme="dark"] .pln-orgs__modal-header h2,
+body[data-theme="dark"] .pp-live-modal header h2,
+body[data-theme="dark"] .pd-modal-header h2,
+body[data-theme="dark"] .pm-modal > header h3 {
+  color: #e7effb;
+}
