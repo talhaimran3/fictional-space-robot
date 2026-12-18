@@ -362,6 +362,10 @@ export default function PayrollManagement({
     const deductionsAndTax =
       Number(preview.deductions_total || 0) + Number(preview.income_tax || 0);
 
+    printWindow.onload = () => {
+      printWindow.focus();
+      printWindow.print();
+    };
     printWindow.document.write(`
       <!doctype html>
       <html>
@@ -429,8 +433,6 @@ export default function PayrollManagement({
       </html>
     `);
     printWindow.document.close();
-    printWindow.focus();
-    printWindow.print();
   };
 
   const approvePayroll = async () => {
