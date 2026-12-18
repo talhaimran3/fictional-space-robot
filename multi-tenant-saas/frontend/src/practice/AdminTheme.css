@@ -1317,3 +1317,170 @@ body[data-theme="dark"] .pt-monthly-editor .pt-save-error {
 body[data-theme="dark"] .pm-modal-form .pm-taxable-check {
   color: #9bacc3;
 }
+
+/* Payroll review is portalled as well, so theme its embedded cards at body level. */
+body[data-theme="dark"] .pm-section,
+body[data-theme="dark"] .pm-employee-list,
+body[data-theme="dark"] .pm-review,
+body[data-theme="dark"] .pm-card,
+body[data-theme="dark"] .pm-embedded .pm-desk-nav,
+body[data-theme="dark"] .pm-embedded .pm-desk-summary {
+  border-color: #293d58;
+  background: #14243a;
+  color: #e7effb;
+  box-shadow: none;
+}
+body[data-theme="dark"] .pm-embedded .pm-review {
+  border: 0;
+  background: transparent;
+}
+body[data-theme="dark"] .pm-section-heading h2,
+body[data-theme="dark"] .pm-employee-header h3,
+body[data-theme="dark"] .pm-card h4,
+body[data-theme="dark"] .pm-card-title h3,
+body[data-theme="dark"] .pm-card-title h4,
+body[data-theme="dark"] .pm-line strong,
+body[data-theme="dark"] .pm-list-heading,
+body[data-theme="dark"] .pm-employee-copy strong,
+body[data-theme="dark"] .pm-financial-summary strong,
+body[data-theme="dark"] .pm-adjustment-list strong,
+body[data-theme="dark"] .pm-config-list strong,
+body[data-theme="dark"] .pm-selected-bonus-heading {
+  color: #e7effb;
+}
+body[data-theme="dark"] .pm-section-heading p,
+body[data-theme="dark"] .pm-employee-header p,
+body[data-theme="dark"] .pm-card-title p,
+body[data-theme="dark"] .pm-line,
+body[data-theme="dark"] .pm-employee-copy small,
+body[data-theme="dark"] .pm-list-heading span,
+body[data-theme="dark"] .pm-check-list small,
+body[data-theme="dark"] .pm-adjustment-form label,
+body[data-theme="dark"] .pm-hourly-rate-editor > label,
+body[data-theme="dark"] .pm-hourly-rate-editor > small,
+body[data-theme="dark"] .pm-modal-form label,
+body[data-theme="dark"] .pm-config-list small,
+body[data-theme="dark"] .pm-adjustment-list small,
+body[data-theme="dark"] .pm-tax-table > div,
+body[data-theme="dark"] .pm-tax-table .pm-tax-head,
+body[data-theme="dark"] .pm-financial-summary span,
+body[data-theme="dark"] .pm-desk-nav-label,
+body[data-theme="dark"] .pm-desk-summary-heading span,
+body[data-theme="dark"] .pm-desk-total span,
+body[data-theme="dark"] .pm-desk-summary-warning span,
+body[data-theme="dark"] .pm-desk-summary-note {
+  color: #9bacc3;
+}
+body[data-theme="dark"] .pm-employee:hover,
+body[data-theme="dark"] .pm-employee.active,
+body[data-theme="dark"] .pm-check-list label,
+body[data-theme="dark"] .pm-financial-summary article,
+body[data-theme="dark"] .pm-review-tabs,
+body[data-theme="dark"] .pm-desk-nav a,
+body[data-theme="dark"] .pm-hourly-rate-editor {
+  border-color: #293d58;
+  background: #1b2d45;
+}
+body[data-theme="dark"] .pm-employee,
+body[data-theme="dark"] .pm-review-tabs button,
+body[data-theme="dark"] .pm-desk-nav a {
+  color: #b8c8dc;
+}
+body[data-theme="dark"] .pm-employee:hover,
+body[data-theme="dark"] .pm-employee.active,
+body[data-theme="dark"] .pm-review-tabs button.active,
+body[data-theme="dark"] .pm-desk-nav a:hover,
+body[data-theme="dark"] .pm-desk-nav a:focus-visible {
+  border-color: #315783;
+  background: #203c60;
+  color: #c6dcfb;
+}
+body[data-theme="dark"] .pm-employee .pm-avatar {
+  background: #203c60;
+  color: #a9ccff;
+}
+body[data-theme="dark"] .pm-line,
+body[data-theme="dark"] .pm-adjustment-list > div,
+body[data-theme="dark"] .pm-config-list > div,
+body[data-theme="dark"] .pm-hourly-rate-editor,
+body[data-theme="dark"] .pm-selected-bonuses {
+  border-color: #293d58;
+}
+body[data-theme="dark"] .pm-lock-note {
+  border: 1px solid #285c49;
+  background: #173d35;
+  color: #a4e4c5;
+}
+body[data-theme="dark"] .pm-blockers,
+body[data-theme="dark"] .pm-desk-summary-warning {
+  border-color: #66552e;
+  background: #302a1d;
+  color: #f4d58a;
+}
+body[data-theme="dark"] .pm-month-prompt,
+body[data-theme="dark"] .pm-desk-total {
+  border-color: #315783;
+  background: #1b2d45;
+  color: #c6dcfb;
+}
+body[data-theme="dark"] .pm-month-prompt strong,
+body[data-theme="dark"] .pm-desk-total strong {
+  color: #d4e5ff;
+}
+body[data-theme="dark"] .pm-review-status {
+  border: 1px solid #66552e;
+  background: #302a1d;
+  color: #f4d58a;
+}
+body[data-theme="dark"] .pm-review-status.approved {
+  border-color: #285c49;
+  background: #173d35;
+  color: #a4e4c5;
+}
+body[data-theme="dark"] .pm-financial-summary .pm-take-home-card {
+  border-color: #315783;
+  background: #203c60;
+}
+body[data-theme="dark"] .pm-financial-summary .pm-take-home-card strong {
+  color: #d4e5ff;
+}
+body[data-theme="dark"] .pm-review-tabs button:hover {
+  background: #203c60;
+  color: #c6dcfb;
+}
+body[data-theme="dark"] .pm-approval-footer {
+  border-color: #293d58;
+  background: rgba(20, 36, 58, .98);
+  box-shadow: 0 -5px 14px rgba(0, 0, 0, .18);
+}
+body[data-theme="dark"] .pm-approval-footer strong,
+body[data-theme="dark"] .pm-approval-actions small {
+  color: #e7effb;
+}
+body[data-theme="dark"] .pm-approval-footer small {
+  color: #9bacc3;
+}
+body[data-theme="dark"] .pm-approval-footer .pm-salary-slip-button {
+  border-color: #344b68;
+  background: #1b2d45;
+  color: #c6d8ef;
+}
+body[data-theme="dark"] .pm-secondary-button,
+body[data-theme="dark"] .pm-hourly-rate-editor button {
+  border-color: #344b68;
+  background: #203c60;
+  color: #c6dcfb;
+}
+body[data-theme="dark"] .pm-adjustment-form input,
+body[data-theme="dark"] .pm-adjustment-form select,
+body[data-theme="dark"] .pm-hourly-rate-editor input,
+body[data-theme="dark"] .pm-modal-form input {
+  border-color: #344b68;
+  background: #0f1e32;
+  color: #e7effb;
+}
+body[data-theme="dark"] .pm-icon-button {
+  border-color: #344b68;
+  background: #1b2d45;
+  color: #c6d8ef;
+}
