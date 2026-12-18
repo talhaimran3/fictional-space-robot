@@ -11,6 +11,9 @@ import {
   Users,
   X,
   Pencil,
+  MoreHorizontal,
+  Power,
+  RotateCcw,
 } from "lucide-react";
 import { useAuth } from "../context/authContext";
 import apiClient from "../api/client";
@@ -56,12 +59,26 @@ function MetricCard({ icon: Icon, label, value, detail, tone }) {
   );
 }
 
-function OrganizationRow({ organization, onEdit, canEdit }) {
+function OrganizationRow({
+  organization,
+  onEdit,
+  canEdit,
+  openMenu,
+  onToggleMenu,
+  onStatusChange,
+  statusUpdating,
+}) {
   const memberTotal = getMembers(organization).length;
   const shiftTotal = getShifts(organization).length;
+  const isActive = organization.status === "active";
+  const statusLabel = isActive
+    ? "Active"
+    : organization.status === "inactive"
+      ? "Inactive"
+      : "Unknown";
   const initials = (organization.name || "O")
     .trim()
-    .split(/\s+/)
+    .split(/\\s+/)
     .slice(0, 2)
     .map((part) => part[0])
     .join("")
@@ -76,34 +93,72 @@ function OrganizationRow({ organization, onEdit, canEdit }) {
           <span>{organization.slug ? `/${organization.slug}` : "No slug"}</span>
         </div>
       </div>
-      <div className="pln-orgs__data-cell">
+
+      <div className="pln-orgs__data-cell pln-orgs__data-cell--members">
         <span className="pln-orgs__count">
           <Users size={14} />
           {memberTotal}
         </span>
         <small>{memberTotal === 1 ? "member" : "members"}</small>
       </div>
-      <div className="pln-orgs__data-cell">
+
+      <div className="pln-orgs__data-cell pln-orgs__data-cell--shifts">
         <span className="pln-orgs__count">
           <Clock3 size={14} />
           {shiftTotal}
         </span>
         <small>{shiftTotal === 1 ? "shift" : "shifts"}</small>
       </div>
+
       <div className="pln-orgs__date-cell">
-        {formatDate(organization.created_at)}
+        <small>Created</small>
+        <span>{formatDate(organization.created_at)}</span>
       </div>
+
+      <div className="pln-orgs__status-cell">
+        <span className={`pln-orgs__status pln-orgs__status--${organization.status || "unknown"}`}>
+          {statusLabel}
+        </span>
+      </div>
+
       <div className="pln-orgs__actions-cell">
         {canEdit ? (
-          <button
-            type="button"
-            className="pln-orgs__edit-button"
-            onClick={() => onEdit(organization)}
-            aria-label={`Edit ${organization.name}`}
-          >
-            <Pencil size={14} />
-            Edit
-          </button>
+          <>
+            <button
+              type="button"
+              className="pln-orgs__edit-button"
+              onClick={() => onEdit(organization)}
+              aria-label={`Edit ${organization.name}`}
+            >
+              <Pencil size={14} />
+              Edit
+            </button>
+            <div className="pln-orgs__menu">
+              <button
+                type="button"
+                className="pln-orgs__menu-trigger"
+                onClick={() => onToggleMenu(openMenu ? null : organization.id)}
+                aria-label={`More actions for ${organization.name}`}
+                aria-expanded={openMenu}
+                disabled={statusUpdating}
+              >
+                <MoreHorizontal size={17} />
+              </button>
+              {openMenu && (
+                <div className="pln-orgs__menu-list" role="menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => onStatusChange(organization)}
+                    disabled={statusUpdating}
+                  >
+                    {isActive ? <Power size={14} /> : <RotateCcw size={14} />}
+                    {isActive ? "Deactivate" : "Reactivate"}
+                  </button>
+                </div>
+              )}
+            </div>
+          </>
         ) : (
           <span className="pln-orgs__read-only">Read only</span>
         )}
@@ -121,8 +176,11 @@ export default function PlannrOrganization() {
   } = useOrganizations();
   const [organizations, setOrganizations] = useState([]);
   const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [memberFilter, setMemberFilter] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
+  const [openMenuId, setOpenMenuId] = useState(null);
+  const [statusUpdatingId, setStatusUpdatingId] = useState(null);
   const [modalOrganization, setModalOrganization] = useState(undefined);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -132,6 +190,24 @@ export default function PlannrOrganization() {
   const [notice, setNotice] = useState("");
 
   const isDeveloper = user?.role === "developer";
+
+  useEffect(() => {
+    if (!openMenuId) return;
+
+    const closeMenu = (event) => {
+      if (!event.target.closest(".pln-orgs__menu")) setOpenMenuId(null);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setOpenMenuId(null);
+    };
+
+    document.addEventListener("mousedown", closeMenu);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeMenu);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [openMenuId]);
 
   useEffect(() => {
     const nextOrganizations = Array.isArray(fetchedOrganizations)
@@ -164,8 +240,10 @@ export default function PlannrOrganization() {
           memberFilter === "all" ||
           (memberFilter === "with-members" && memberTotal > 0) ||
           (memberFilter === "without-members" && memberTotal === 0);
+        const matchesStatus =
+          statusFilter === "all" || organization.status === statusFilter;
 
-        return matchesQuery && matchesMembers;
+        return matchesQuery && matchesMembers && matchesStatus;
       })
       .slice()
       .sort((a, b) => {
@@ -176,7 +254,7 @@ export default function PlannrOrganization() {
         const dateB = new Date(b.created_at || 0).getTime();
         return sortBy === "oldest" ? dateA - dateB : dateB - dateA;
       });
-  }, [organizations, query, memberFilter, sortBy]);
+  }, [organizations, query, statusFilter, memberFilter, sortBy]);
 
   const totalMembers = organizations.reduce(
     (total, organization) => total + getMembers(organization).length,
@@ -289,6 +367,50 @@ export default function PlannrOrganization() {
     }
   };
 
+  const handleStatusChange = async (organization) => {
+    if (!isDeveloper || statusUpdatingId) return;
+
+    const isActive = organization.status === "active";
+    const action = isActive ? "deactivate" : "reactivate";
+    const message = isActive
+      ? `Deactivate ${organization.name}? Members will lose access until it is reactivated.`
+      : `Reactivate ${organization.name}?`;
+
+    setOpenMenuId(null);
+    if (!window.confirm(message)) return;
+
+    setStatusUpdatingId(organization.id);
+    setNotice("");
+    try {
+      const response = await apiClient.patch(
+        `/admin/${action}-tenant/${encodeURIComponent(organization.id)}`,
+        {},
+        { headers: { Authorization: `Bearer ${token || ""}` } },
+      );
+      const updatedOrganization = response.data?.data;
+
+      setOrganizations((current) =>
+        current.map((item) =>
+          item.id === organization.id
+            ? { ...item, ...updatedOrganization, status: updatedOrganization?.status || (isActive ? "inactive" : "active") }
+            : item,
+        ),
+      );
+      setNotice(`${organization.name} was ${isActive ? "deactivated" : "reactivated"}.`);
+      window.dispatchEvent(new Event("plannr:organizations-updated"));
+    } catch (error) {
+      setNotice("");
+      setFormError(
+        error?.response?.data?.error ||
+          error?.response?.data?.message ||
+          error.message ||
+          `Unable to ${action} this organization.`,
+      );
+    } finally {
+      setStatusUpdatingId(null);
+    }
+  };
+
   return (
     <section className="pln-orgs">
       <header className="pln-orgs__heading">
@@ -375,6 +497,22 @@ export default function PlannrOrganization() {
             />
           </label>
 
+          <label className="pln-orgs__select-wrap">
+            <span>Status</span>
+            <span className="pln-orgs__select-control">
+              <select
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
+                aria-label="Filter organizations by status"
+              >
+                <option value="all">All statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+              <ChevronDown size={14} />
+            </span>
+          </label>
+
           {isDeveloper && (
             <>
               <label className="pln-orgs__select-wrap">
@@ -411,10 +549,10 @@ export default function PlannrOrganization() {
           )}
         </div>
 
-        {loadError && (
+        {(loadError || formError) && (
           <div className="pln-orgs__error" role="alert">
             <AlertCircle size={16} />
-            {loadError}
+            {loadError || formError}
           </div>
         )}
         {notice && (
@@ -437,6 +575,7 @@ export default function PlannrOrganization() {
             <span>MEMBERS</span>
             <span>SHIFTS</span>
             <span>CREATED</span>
+            <span>STATUS</span>
             <span>ACTIONS</span>
           </div>
 
@@ -454,6 +593,10 @@ export default function PlannrOrganization() {
                   organization={organization}
                   canEdit={isDeveloper}
                   onEdit={openEditModal}
+                  openMenu={openMenuId === organization.id}
+                  onToggleMenu={setOpenMenuId}
+                  onStatusChange={handleStatusChange}
+                  statusUpdating={statusUpdatingId === organization.id}
                 />
               ))}
             </div>
