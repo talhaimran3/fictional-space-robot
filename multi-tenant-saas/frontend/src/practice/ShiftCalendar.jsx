@@ -47,18 +47,17 @@ function ShiftEventContent({ shift, noteOpen, onToggleNote }) {
       className={`pln-shifts__note-indicator pln-shifts__note-indicator--${placement}`}
       role="button"
       tabIndex={0}
-      title={note}
       aria-label={noteOpen ? "Hide shift note" : "Read shift note"}
       aria-expanded={noteOpen}
       onClick={(event) => {
         event.stopPropagation();
-        onToggleNote();
+        onToggleNote(event.currentTarget);
       }}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           event.stopPropagation();
-          onToggleNote();
+          onToggleNote(event.currentTarget);
         }
       }}
       onTouchStart={(event) => event.stopPropagation()}
@@ -80,9 +79,6 @@ function ShiftEventContent({ shift, noteOpen, onToggleNote }) {
         <span>{shift.name || "Scheduled Shift"}</span>
         {noteIcon("mobile")}
       </div>
-      {noteOpen && note && (
-        <span className="pln-shifts__event-note-preview">{note}</span>
-      )}
     </>
   );
 }
@@ -97,6 +93,8 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
   const suppressClickUntil = useRef(0);
   const [touchDragPreview, setTouchDragPreview] = useState(null);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [noteAnchor, setNoteAnchor] = useState(null);
+  const [notePosition, setNotePosition] = useState({ top: 0, left: 0 });
   const label = formatTime(shift.start_time) + "–" + formatTime(shift.end_time) + " " + (shift.name || "Scheduled Shift");
   const employee = shift.employee_name || "Unassigned";
   const supportsNativeDrag =
@@ -116,6 +114,48 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
       touchCard.current.removeEventListener("touchmove", touchMoveHandler.current);
     }
   }, []);
+
+  useEffect(() => {
+    if (!noteOpen || !noteAnchor) return;
+
+    const updatePosition = () => {
+      const bounds = noteAnchor.getBoundingClientRect();
+      const width = Math.min(240, window.innerWidth - 24);
+      const left = Math.max(12, Math.min(bounds.left, window.innerWidth - width - 12));
+      const below = bounds.bottom + 8;
+      const top = below + 112 <= window.innerHeight
+        ? below
+        : Math.max(12, bounds.top - 112);
+      setNotePosition({ top, left });
+    };
+
+    const closeOnOutsideClick = (event) => {
+      if (!event.target.closest?.(".pln-shifts__note-popover") &&
+          !event.target.closest?.(".pln-shifts__note-indicator")) {
+        setNoteOpen(false);
+        setNoteAnchor(null);
+      }
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") {
+        setNoteOpen(false);
+        setNoteAnchor(null);
+      }
+    };
+
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    document.addEventListener("click", closeOnOutsideClick, true);
+    document.addEventListener("keydown", closeOnEscape);
+
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+      document.removeEventListener("click", closeOnOutsideClick, true);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [noteOpen, noteAnchor, shift.notes]);
 
   const finishTouchDrag = () => {
     window.clearTimeout(holdTimer.current);
@@ -277,8 +317,33 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
         }}
         onTouchCancel={finishTouchDrag}
       >
-        <ShiftEventContent shift={shift} noteOpen={noteOpen} onToggleNote={() => setNoteOpen((open) => !open)} />
+        <ShiftEventContent
+          shift={shift}
+          noteOpen={noteOpen}
+          onToggleNote={(anchor) => {
+            if (noteOpen) {
+              setNoteOpen(false);
+              setNoteAnchor(null);
+            } else {
+              setNoteAnchor(anchor);
+              setNoteOpen(true);
+            }
+          }}
+        />
       </button>
+
+      {noteOpen && noteAnchor && createPortal(
+        <div
+          className="pln-shifts__note-popover"
+          role="status"
+          style={{ top: notePosition.top, left: notePosition.left }}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <span className="pln-shifts__note-popover-title">Shift note</span>
+          <p>{String(shift.notes || "").trim()}</p>
+        </div>,
+        document.body
+      )}
 
       {touchDragPreview && createPortal(
         <div
@@ -376,7 +441,11 @@ export default function ShiftCalendar({
   }
 
   const isMonth = view === "month";
-  const columns = `minmax(164px, 190px) repeat(${dates.length}, minmax(${isMonth ? "112px" : "145px"}, 1fr))`;
+  const isNarrowScreen = typeof window !== "undefined" && window.matchMedia("(max-width: 720px)").matches;
+  const isVeryNarrowScreen = typeof window !== "undefined" && window.matchMedia("(max-width: 380px)").matches;
+  const columns = isNarrowScreen
+    ? `minmax(${isVeryNarrowScreen ? "124px" : "140px"}, ${isVeryNarrowScreen ? "124px" : "140px"}) repeat(${dates.length}, ${isVeryNarrowScreen ? "78px" : "88px"})`
+    : `minmax(164px, 190px) repeat(${dates.length}, minmax(${isMonth ? "112px" : "145px"}, 1fr))`;
 
   return (
     <div
