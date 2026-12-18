@@ -109,7 +109,7 @@ export default function PayrollManagement({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [hourlyRate, setHourlyRate] = useState("");
-  const [activeReviewTab, setActiveReviewTab] = useState("overview");
+  const [activeReviewTab, setActiveReviewTab] = useState("attendance");
 
   const loadConfig = useCallback(async () => {
     const response = await apiClient.get("/payroll-config");
@@ -609,7 +609,8 @@ export default function PayrollManagement({
                 <nav className="pm-review-tabs" aria-label="Payroll review sections">
                   {[
                     ["overview", "Overview"],
-                    ["hours", "Hours & wages"],
+                    ["attendance", "Attendance"],
+                    ["wages", "Wages"],
                     ["bonuses", "Bonuses"],
                     ["adjustments", "Adjustments"],
                     ["tax", "Tax"],
@@ -646,20 +647,22 @@ export default function PayrollManagement({
                   </article>
                   </div>
                 )}
-                {activeReviewTab === "hours" && (
+                {activeReviewTab === "attendance" && (
                   <div className="pm-tab-panel">
-                  <article className="pm-card" id="pm-desk-wages">
-                    <h4>Hours &amp; hourly rate</h4>
-                    {line(
-                      "Approved / reviewable shifts",
-                      preview.completed_shifts,
-                    )}
-                    {line(
-                      "Manual attendance records",
-                      preview.completed_manual_records,
-                    )}
-                    {line("Hours worked", preview.hours_worked)}
-                    {line("Hourly rate", preview.hourly_rate)}
+                    <article className="pm-card">
+                      <h4>Attendance summary</h4>
+                      {line("Approved / reviewable shifts", preview.completed_shifts)}
+                      {line("Manual attendance records", preview.completed_manual_records)}
+                      {line("Hours worked", preview.hours_worked)}
+                    </article>
+                  </div>
+                )}
+                {activeReviewTab === "wages" && (
+                  <div className="pm-tab-panel">
+                    <article className="pm-card">
+                      <h4>Hourly wages</h4>
+                      {line("Current month earned wages", preview.current_month_wages)}
+                      {line("Hourly rate", preview.hourly_rate)}
                     <div className="pm-hourly-rate-editor">
                       <label htmlFor="pm-hourly-wage">Hourly wage</label>
                       <div>
@@ -691,7 +694,7 @@ export default function PayrollManagement({
                         </small>
                       )}
                     </div>
-                  </article>
+                    </article>
                   </div>
                 )}
                 {activeReviewTab === "tax" && (
