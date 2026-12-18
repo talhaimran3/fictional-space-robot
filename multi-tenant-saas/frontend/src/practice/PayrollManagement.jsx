@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   CircleDollarSign,
   ClipboardCheck,
+  FileDown,
   Pencil,
   Plus,
   Settings2,
@@ -14,6 +15,16 @@ import "./PayrollManagement.css";
 
 const fmt = (value) =>
   Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+const escapeHtml = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+
 const todayMonth = () => new Date().toISOString().slice(0, 7);
 const previousMonth = (value) => {
   const [year, month] = value.split("-").map(Number);
@@ -325,6 +336,101 @@ export default function PayrollManagement({
     } catch (requestError) {
       setError(requestError.response?.data?.error || "Unable to remove this bonus.");
     } finally { setBusy(false); }
+  };
+
+  const downloadSalarySlip = () => {
+    if (!preview) return;
+
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      setError("Allow pop-ups to generate the salary slip PDF.");
+      return;
+    }
+
+    const money = (value) =>
+      new Intl.NumberFormat("en-GB", {
+        style: "currency",
+        currency: "GBP",
+      }).format(Number(value || 0));
+    const employeeName = escapeHtml(preview.employee?.full_name || "Employee");
+    const bonusRows = (preview.bonuses || [])
+      .map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${money(item.amount)}</td></tr>`)
+      .join("");
+    const adjustmentRows = (preview.adjustments || [])
+      .map((item) => `<tr><td>${escapeHtml(item.category)} — ${escapeHtml(item.reason || item.adjustment_type)}</td><td>${money(item.amount)}</td></tr>`)
+      .join("");
+    const deductionsAndTax =
+      Number(preview.deductions_total || 0) + Number(preview.income_tax || 0);
+
+    printWindow.document.write(`
+      <!doctype html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <title>Salary slip - ${employeeName} - ${escapeHtml(month)}</title>
+          <style>
+            * { box-sizing: border-box; }
+            body { margin: 0; padding: 36px; color: #26364c; font: 14px Arial, sans-serif; }
+            .slip { max-width: 760px; margin: 0 auto; }
+            header { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 22px; border-bottom: 2px solid #2563eb; }
+            h1 { margin: 0 0 6px; font-size: 25px; }
+            p { margin: 4px 0; color: #64748b; }
+            .status { align-self: flex-start; padding: 7px 11px; border-radius: 20px; background: #eff6ff; color: #1d4ed8; font-weight: 700; }
+            h2 { margin: 25px 0 10px; font-size: 15px; }
+            table { width: 100%; border-collapse: collapse; }
+            td { padding: 10px 8px; border-bottom: 1px solid #e5eaf1; }
+            td:last-child { text-align: right; font-weight: 600; white-space: nowrap; }
+            .total td { font-weight: 700; background: #f8fafc; }
+            .take-home { margin-top: 22px; padding: 18px; border-radius: 10px; background: #eff6ff; }
+            .take-home span { display: block; color: #475569; font-size: 12px; }
+            .take-home strong { display: block; margin-top: 5px; color: #1d4ed8; font-size: 27px; }
+            footer { margin-top: 30px; color: #94a3b8; font-size: 11px; text-align: center; }
+            @media print { body { padding: 0; } .slip { max-width: none; } }
+          </style>
+        </head>
+        <body>
+          <main class="slip">
+            <header>
+              <div>
+                <h1>Salary slip</h1>
+                <p>${employeeName}</p>
+                <p>Pay period: ${escapeHtml(month)}</p>
+                <p>Tax year: ${escapeHtml(preview.tax_year || "—")}</p>
+              </div>
+              <span class="status">${savedPayroll ? "Approved" : "Pending approval"}</span>
+            </header>
+            <h2>Earnings</h2>
+            <table>
+              <tr><td>Hourly wages</td><td>${money(preview.current_month_wages)}</td></tr>
+              <tr><td>Bonuses</td><td>${money(preview.bonuses_total)}</td></tr>
+              <tr><td>Other additions</td><td>${money(preview.additions_total)}</td></tr>
+              <tr class="total"><td>Gross earnings</td><td>${money(preview.gross_earnings)}</td></tr>
+            </table>
+            <h2>Deductions</h2>
+            <table>
+              <tr><td>Salary deductions</td><td>${money(preview.deductions_total)}</td></tr>
+              <tr><td>Income tax</td><td>${money(preview.income_tax)}</td></tr>
+              <tr class="total"><td>Total deductions and tax</td><td>${money(deductionsAndTax)}</td></tr>
+            </table>
+            ${bonusRows ? `<h2>Bonus details</h2><table>${bonusRows}</table>` : ""}
+            ${adjustmentRows ? `<h2>Adjustment details</h2><table>${adjustmentRows}</table>` : ""}
+            <h2>Payroll details</h2>
+            <table>
+              <tr><td>Hours worked</td><td>${escapeHtml(preview.hours_worked ?? "—")}</td></tr>
+              <tr><td>Hourly rate</td><td>${money(preview.hourly_rate)}</td></tr>
+            </table>
+            <section class="take-home">
+              <span>Take-home pay</span>
+              <strong>${money(preview.final_take_home)}</strong>
+            </section>
+            <footer>Generated from ShiftPulse payroll records.</footer>
+          </main>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
   };
 
   const approvePayroll = async () => {
@@ -932,6 +1038,10 @@ export default function PayrollManagement({
                             : " The approved calculation is read-only until editing is enabled."}
                         </small>
                       </div>
+                      <div className="pm-approval-actions">
+                      <button type="button" className="pm-salary-slip-button" onClick={downloadSalarySlip} aria-label="Generate salary slip PDF">
+                        <FileDown size={15} /> Salary slip PDF
+                      </button>
                       <button
                         type="button"
                         className={isEditingApproved ? "pm-secondary-button" : ""}
@@ -948,11 +1058,17 @@ export default function PayrollManagement({
                       >
                         {isEditingApproved ? "Finish editing" : "Edit approved payroll"}
                       </button>
+                      </div>
                     </>
                   ) : (
                     <>
                       <div><strong>Ready for approval?</strong><small>{monthHasEnded ? "Approving will approve completed attendance and lock this month calculation." : "Approval becomes available after the month has ended."}</small></div>
-                      <button type="button" disabled={busy || !monthHasEnded || !preview.can_approve} onClick={approvePayroll}>{busy ? "Approving…" : "Approve"}</button>
+                      <div className="pm-approval-actions">
+                        <button type="button" className="pm-salary-slip-button" onClick={downloadSalarySlip} aria-label="Generate salary slip PDF">
+                          <FileDown size={15} /> Salary slip PDF
+                        </button>
+                        <button type="button" disabled={busy || !monthHasEnded || !preview.can_approve} onClick={approvePayroll}>{busy ? "Approving…" : "Approve"}</button>
+                      </div>
                     </>
                   )}
                 </footer>
