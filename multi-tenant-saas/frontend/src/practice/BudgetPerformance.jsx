@@ -183,7 +183,7 @@ export default function BudgetPerformance() {
           <h1>Budget &amp; Performance</h1>
           <p>Monthly company spending, income and performance overview.</p>
         </div>
-        <div className="bp-filters">
+        <div className={`bp-filters${isDeveloper ? "" : " bp-filters-single"}`}>
           {isDeveloper && (
             <label>
               <span>Company</span>
