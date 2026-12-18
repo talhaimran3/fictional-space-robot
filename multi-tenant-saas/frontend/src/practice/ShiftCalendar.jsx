@@ -140,7 +140,6 @@ function ShiftEvent({ shift, canManage, onSelectShift, onMoveShift }) {
         type="button"
         className={eventClass}
         title={employee + " · " + label + " · " + shift.status}
-        disabled={!canManage}
         draggable={canManage && supportsNativeDrag}
         onClick={(event) => {
           if (
