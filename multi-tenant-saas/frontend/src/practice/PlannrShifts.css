@@ -1782,9 +1782,17 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.pln-shifts__event--has-notes {
+  padding-bottom: 22px;
+}
+
 .pln-shifts__event-note {
+  position: absolute;
+  right: 6px;
+  bottom: 5px;
   display: inline-flex;
-  flex: 0 0 auto;
+  width: auto !important;
+  height: 12px;
   align-items: center;
   justify-content: center;
   color: currentColor;
