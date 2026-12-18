@@ -2368,19 +2368,27 @@
 
 
 
-/* Note indicator sits in the top-right corner; hover reveals the full note. */
-.pln-shifts__event--has-notes {
-  padding-top: 22px;
+/* Note icon shares the time row, aligned to the right. */
+.pln-shifts__event-time-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+.pln-shifts__event-time-row strong {
+  min-width: 0;
+  white-space: nowrap;
 }
 .pln-shifts__note-indicator {
-  position: absolute;
-  top: 5px;
-  right: 5px;
   display: inline-flex;
+  flex: 0 0 15px;
   width: 15px;
   height: 15px;
   align-items: center;
   justify-content: center;
+  margin-left: auto;
   color: #5279aa;
   cursor: help;
 }
