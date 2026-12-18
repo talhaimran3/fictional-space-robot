@@ -2366,3 +2366,31 @@
   }
 }
 
+
+
+/* Note indicator sits in the top-right corner; hover reveals the full note. */
+.pln-shifts__event--has-notes {
+  padding-top: 22px;
+}
+.pln-shifts__note-indicator {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+  align-items: center;
+  justify-content: center;
+  color: #5279aa;
+  cursor: help;
+}
+.pln-shifts__note-indicator svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
