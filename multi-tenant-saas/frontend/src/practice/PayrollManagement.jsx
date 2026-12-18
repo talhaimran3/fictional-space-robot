@@ -109,6 +109,7 @@ export default function PayrollManagement({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [hourlyRate, setHourlyRate] = useState("");
+  const [activeReviewTab, setActiveReviewTab] = useState("overview");
 
   const loadConfig = useCallback(async () => {
     const response = await apiClient.get("/payroll-config");
@@ -564,16 +565,6 @@ export default function PayrollManagement({
             </aside>
           )}
 
-          {embedded && preview && (
-            <nav className="pm-desk-nav" aria-label="Payroll review sections">
-              <span className="pm-desk-nav-label">REVIEW SECTIONS</span>
-              <a href="#pm-desk-wages">Hourly wage</a>
-              <a href="#pm-desk-bonuses">Bonuses</a>
-              <a href="#pm-desk-adjustments">Adjustments</a>
-              <a href="#pm-desk-tax">Tax &amp; take-home</a>
-              <a href="#pm-desk-approval">Approval</a>
-            </nav>
-          )}
           <div className="pm-review">
             {!preview ? (
               <div className="bp-empty">
@@ -598,7 +589,63 @@ export default function PayrollManagement({
                       : `Approved on ${savedPayroll.approved_at ? new Date(savedPayroll.approved_at).toLocaleDateString() : "this month"}. Select “Edit approved payroll” below to make changes.`}
                   </div>
                 )}
-                <div className="pm-payroll-grid">
+                <div className="pm-financial-summary" aria-label="Payroll totals">
+                  <article>
+                    <span>Gross earnings</span>
+                    <strong>{fmt(preview.gross_earnings)}</strong>
+                  </article>
+                  <article>
+                    <span>Deductions &amp; tax</span>
+                    <strong>{fmt(Number(preview.deductions_total || 0) + Number(preview.income_tax || 0))}</strong>
+                  </article>
+                  <article className="pm-take-home-card">
+                    <span>Take-home</span>
+                    <strong>{fmt(preview.final_take_home)}</strong>
+                  </article>
+                </div>
+
+                <nav className="pm-review-tabs" aria-label="Payroll review sections">
+                  {[
+                    ["overview", "Overview"],
+                    ["hours", "Hours & wages"],
+                    ["bonuses", "Bonuses"],
+                    ["adjustments", "Adjustments"],
+                    ["tax", "Tax"],
+                    ["approval", "Approval"],
+                  ].map(([tab, label]) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      className={activeReviewTab === tab ? "active" : ""}
+                      aria-current={activeReviewTab === tab ? "page" : undefined}
+                      onClick={() => setActiveReviewTab(tab)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </nav>
+
+                {activeReviewTab === "overview" && (
+                  <div className="pm-tab-panel">
+                  <article className="pm-card">
+                    <h4>Earnings &amp; deductions</h4>
+                    {line(
+                      "Current month earned wages",
+                      preview.current_month_wages,
+                    )}
+                    {line("Bonuses", preview.bonuses_total)}
+                    {line("Other additions", preview.additions_total)}
+                    {line("Gross earnings", preview.gross_earnings, true)}
+                    {line(
+                      "Deductions / salary docks",
+                      preview.deductions_total,
+                    )}
+                    {line("Taxable salary", preview.taxable_salary)}
+                  </article>
+                  </div>
+                )}
+                {activeReviewTab === "hours" && (
+                  <div className="pm-tab-panel">
                   <article className="pm-card" id="pm-desk-wages">
                     <h4>Hours &amp; hourly rate</h4>
                     {line(
@@ -643,21 +690,10 @@ export default function PayrollManagement({
                       )}
                     </div>
                   </article>
-                  <article className="pm-card">
-                    <h4>Earnings &amp; deductions</h4>
-                    {line(
-                      "Current month earned wages",
-                      preview.current_month_wages,
-                    )}
-                    {line("Bonuses", preview.bonuses_total)}
-                    {line("Other additions", preview.additions_total)}
-                    {line("Gross earnings", preview.gross_earnings, true)}
-                    {line(
-                      "Deductions / salary docks",
-                      preview.deductions_total,
-                    )}
-                    {line("Taxable salary", preview.taxable_salary)}
-                  </article>
+                  </div>
+                )}
+                {activeReviewTab === "tax" && (
+                  <div className="pm-tab-panel">
                   <article className="pm-card" id="pm-desk-tax">
                     <h4>Income tax &amp; take-home</h4>
                     {line("Taxable income year-to-date", preview.taxable_ytd)}
@@ -674,16 +710,34 @@ export default function PayrollManagement({
                       true,
                     )}
                   </article>
-                </div>
+                  </div>
+                )}
 
-                {preview.approval_blockers?.length > 0 && (
-                  <div className="pm-blockers">
-                    <strong>Approval blocked</strong>
-                    <ul>
-                      {preview.approval_blockers.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
+                {activeReviewTab === "approval" && (
+                  <div className="pm-tab-panel pm-approval-panel">
+                    <div className="pm-card">
+                      <h4>Approval status</h4>
+                      <div className="pm-line">
+                        <span>Status</span>
+                        <strong>{savedPayroll ? "Approved" : "Pending review"}</strong>
+                       {activeReviewTab === "bonuses" && (
+                  <div className="pm-tab-panel">
+               </div>
+                      <div className="pm-line">
+                        <span>Tax year</span>
+                        <strong>{preview.tax_year}</strong>
+                      </div>
+                      {preview.approval_blockers?.length > 0 && (
+                                        <div className="pm-blockers">
+                                          <strong>Approval blocked</strong>
+                                          <ul>
+                                            {preview.approval_blockers.map((item) => (
+                                              <li key={item}>{item}</li>
+                                            ))}
+                                          </ul>
+                                        </div>
+                                      )}
+                    </div>
                   </div>
                 )}
 
@@ -724,6 +778,11 @@ export default function PayrollManagement({
                     </div>
                   )}
                 </div>
+                  </div>
+                )}
+
+                {activeReviewTab === "adjustments" && (
+                  <div className="pm-tab-panel">
                 <div
                   className="pm-card pm-editor-card"
                   id="pm-desk-adjustments"
@@ -853,6 +912,8 @@ export default function PayrollManagement({
                     ))}
                   </div>
                 </div>
+                  </div>
+                )}
 
                 <footer className="pm-approval-footer" id="pm-desk-approval">
                   {savedPayroll ? (
@@ -893,35 +954,7 @@ export default function PayrollManagement({
               </>
             )}
           </div>
-          {embedded && preview && (
-            <aside className="pm-desk-summary" aria-label="Live payroll summary">
-              <div className="pm-desk-summary-heading">
-                <span>PAYROLL SUMMARY</span>
-              </div>
-              <div className="pm-desk-summary-lines">
-                {line("Current month wages", preview.current_month_wages)}
-                {line("Bonuses", preview.bonuses_total)}
-                {line("Other additions", preview.additions_total)}
-                {line("Gross earnings", preview.gross_earnings, true)}
-                {line("Deductions", preview.deductions_total)}
-                {line("Income tax", preview.income_tax)}
-              </div>
-              <div className="pm-desk-total">
-                <span>FINAL TAKE-HOME · AFTER TAX</span>
-                <strong>{fmt(preview.final_take_home)}</strong>
-              </div>
-              {preview.approval_blockers?.length > 0 && (
-                <div className="pm-desk-summary-warning" role="status">
-                  <strong>
-                    {preview.approval_blockers.length} approval blocker
-                    {preview.approval_blockers.length === 1 ? "" : "s"}
-                  </strong>
-                  <span>Resolve the items listed in the review before approval.</span>
-                </div>
-              )}
-              <p className="pm-desk-summary-note">This summary reflects the selected month payroll entries.</p>
-            </aside>
-          )}
+}
         </div>
       )}
 
