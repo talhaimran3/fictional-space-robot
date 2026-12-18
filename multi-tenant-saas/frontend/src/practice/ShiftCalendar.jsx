@@ -398,7 +398,7 @@ export default function ShiftCalendar({
                       ? "—"
                       : String(employee.full_name || employee.name || employee.email || "S")
                           .trim()
-                          .split(/\\s+/)
+                          .split(/\s+/)
                           .slice(0, 2)
                           .map((part) => part[0])
                           .join("")
