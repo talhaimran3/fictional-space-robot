@@ -187,8 +187,7 @@ export default function PlannrShifts() {
   };
 
   const openEditShift = (shift, anchorElement) => {
-    if (!canManage) return;
-    setModal({ shift, anchorElement, initialValues: {} });
+    setModal({ shift, anchorElement, initialValues: {}, readOnly: !canManage });
   };
 
   const saveShift = async (payload) => {
@@ -656,7 +655,7 @@ export default function PlannrShifts() {
         )}
 
 
-      {modal && canManage && (
+      {modal && (canManage || modal.readOnly) && (
         <ShiftModal
           organizationName={selectedOrganization?.name}
           employees={employees}
@@ -669,6 +668,7 @@ export default function PlannrShifts() {
           onClose={() => !saving && setModal(null)}
           onSave={saveShift}
           onDelete={deleteShift}
+          readOnly={modal.readOnly}
         />
       )}
     </section>
