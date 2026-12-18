@@ -645,3 +645,59 @@
     white-space: nowrap;
   }
 }
+
+/* Payroll bonus, tax and adjustment dialogs are portalled above payroll review. */
+.pm-overlay {
+  z-index: 1600;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(14px, env(safe-area-inset-top))
+    max(14px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+}
+.pm-modal {
+  box-sizing: border-box;
+  width: min(440px, 100%);
+  max-height: min(90dvh, 760px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pm-modal > header {
+  position: sticky;
+  top: -19px;
+  z-index: 2;
+  padding: 4px 0 12px;
+  background: inherit;
+}
+.pm-modal-form,
+.pm-modal-form label {
+  min-width: 0;
+}
+.pm-modal-form input,
+.pm-modal-form select,
+.pm-modal-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+.pm-modal-form > button {
+  width: 100%;
+}
+@media (max-width: 520px) {
+  .pm-overlay {
+    padding: max(8px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
+  }
+  .pm-modal {
+    width: 100%;
+    max-height: calc(100dvh - 16px);
+    padding: 16px;
+    border-radius: 13px;
+  }
+  .pm-modal > header {
+    top: -16px;
+  }
+}
