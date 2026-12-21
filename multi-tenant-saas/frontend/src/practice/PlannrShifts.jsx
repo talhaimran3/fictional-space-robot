@@ -435,6 +435,7 @@ export default function PlannrShifts() {
       <header className="pln-shifts__heading">
         <div className="pln-shifts__heading-copy">
           <h1>Shifts</h1>
+          <p className="pln-shifts__heading-subtitle">Manage your team's schedule</p>
         </div>
         <div className="pln-shifts__heading-meta">
           <span className={`pln-shifts__access ${isDeveloper ? "is-developer" : ""}`}>
@@ -556,7 +557,7 @@ export default function PlannrShifts() {
           {canManage && (
             <button
               type="button"
-              className="pln-shifts__button pln-shifts__button--primary pln-shifts__new-shift-button"
+              className="pln-shifts__button pln-shifts__button--primary pln-shifts__new-shift-button pln-shifts__new-shift-button--mobile"
               onClick={(event) => openNewShift({ anchorElement: event.currentTarget })}
               disabled={!organizationId || organizationsLoading}
             >
@@ -565,6 +566,16 @@ export default function PlannrShifts() {
           )}
         </div>
 
+        {canManage && (
+          <button
+            type="button"
+            className="pln-shifts__button pln-shifts__button--primary pln-shifts__new-shift-button pln-shifts__new-shift-button--desktop"
+            onClick={(event) => openNewShift({ anchorElement: event.currentTarget })}
+            disabled={!organizationId || organizationsLoading}
+          >
+            <Plus size={16} /> New shift
+          </button>
+        )}
         </div>
 
         <div className="pln-shifts__toolbar-row pln-shifts__toolbar-row--options">
