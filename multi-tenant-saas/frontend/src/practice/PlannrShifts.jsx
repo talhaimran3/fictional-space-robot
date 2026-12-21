@@ -636,7 +636,7 @@ export default function PlannrShifts() {
             disabled={!selectedOrganization || shiftsLoading || openingPrintPreview}
           >
             <Printer size={16} />
-            <span className="pln-shifts__export-label">{openingPrintPreview ? "Preparing preview…" : "Print / Export"}</span>
+            <span className="pln-shifts__export-label">{openingPrintPreview ? "Preparing preview…" : "Print "}</span>
           </button>
           <button
             type="button"
