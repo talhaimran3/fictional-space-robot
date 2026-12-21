@@ -2814,3 +2814,63 @@
     display: contents;
   }
 }
+
+
+/* Desktop layout: heading, schedule navigation, then organization and actions. */
+@media (min-width: 721px) {
+  .pln-shifts__heading {
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .pln-shifts__heading-meta {
+    align-items: center;
+  }
+
+  .pln-shifts__count {
+    display: none;
+  }
+
+  .pln-shifts__toolbar {
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .pln-shifts__toolbar-row--schedule {
+    padding-bottom: 10px;
+    border-bottom: 1px solid #edf1f6;
+  }
+
+  .pln-shifts__toolbar-row--options {
+    padding-top: 1px;
+  }
+
+  .pln-shifts__toolbar-actions {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 9px;
+    margin: 0;
+  }
+
+  .pln-shifts__organization-field {
+    flex: 0 1 270px;
+    min-width: 190px;
+    margin-right: auto;
+  }
+
+  .pln-shifts__organization-field select {
+    width: 100%;
+    height: 38px;
+  }
+
+  .pln-shifts__view-toggle {
+    margin-left: auto;
+  }
+
+  .pln-shifts__export-button,
+  .pln-shifts__refresh {
+    flex: 0 0 auto;
+  }
+}
