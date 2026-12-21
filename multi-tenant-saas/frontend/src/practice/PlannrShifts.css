@@ -2739,3 +2739,78 @@
     grid-column: 1 / -1;
   }
 }
+
+
+/* Compact desktop heading and two-row toolbar. */
+@media (min-width: 721px) {
+  .pln-shifts__heading {
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+
+  .pln-shifts__heading h1 {
+    margin: 0;
+    font-size: 25px;
+    line-height: 1.2;
+  }
+
+  .pln-shifts__eyebrow,
+  .pln-shifts__description {
+    display: none;
+  }
+
+  .pln-shifts__toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .pln-shifts__toolbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .pln-shifts__date-controls {
+    min-height: 38px;
+    gap: 7px;
+  }
+
+  .pln-shifts__toolbar-actions {
+    gap: 8px;
+    margin-left: 0;
+  }
+
+  .pln-shifts__organization-field {
+    flex: 0 1 250px;
+    min-width: 190px;
+  }
+
+  .pln-shifts__organization-field > span {
+    display: none;
+  }
+
+  .pln-shifts__organization-field select {
+    height: 38px;
+  }
+
+  .pln-shifts__icon-button,
+  .pln-shifts__today-button,
+  .pln-shifts__date-label {
+    min-height: 38px;
+  }
+}
+
+/* Keep the existing compact mobile toolbar flow unchanged. */
+@media (max-width: 720px) {
+  .pln-shifts__toolbar-row {
+    display: contents;
+  }
+}
