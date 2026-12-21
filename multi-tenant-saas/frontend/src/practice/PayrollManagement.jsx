@@ -766,309 +766,303 @@ export default function PayrollManagement({
                   <div className="pm-lock-note">
                     <CheckCircle2 size={16} />
                     {isEditingApproved
-                      ? "Approved payroll edit mode is on. Every saved change recalculates and updates this approved r                <PayrollReviewTabs>
+                      ? "Approved payroll edit mode is on. Every saved change recalculates and updates this approved record."
+                      : `Approved on ${savedPayroll.approved_at ? new Date(savedPayroll.approved_at).toLocaleDateString() : "this month"}. Select “Edit approved payroll” below to make changes.`}
+                  </div>
+                )}
+                <div className="pm-financial-summary" aria-label="Payroll totals">
+                  <article>
+                    <span>Gross earnings</span>
+                    <strong>{fmt(preview.gross_earnings)}</strong>
+                  </article>
+                  <article>
+                    <span>Deductions &amp; tax</span>
+                    <strong>{fmt(Number(preview.deductions_total || 0) + Number(preview.income_tax || 0))}</strong>
+                  </article>
+                  <article className="pm-take-home-card">
+                    <span>Take-home</span>
+                    <strong>{fmt(preview.final_take_home)}</strong>
+                  </article>
+                </div>
+
+                <PayrollReviewTabs>
                   {(activeReviewTab) => (
                     <>
-                              </nav>
-                    
-                                    {activeReviewTab === "overview" && (
-                                      <div className="pm-tab-panel">
-                                      <article className="pm-card">
-                                        <h4>Earnings &amp; deductions</h4>
-                                        {line(
-                                          "Current month earned wages",
-                                          preview.current_month_wages,
-                                        )}
-                                        {line("Bonuses", preview.bonuses_total)}
-                                        {line("Other additions", preview.additions_total)}
-                                        {line("Gross earnings", preview.gross_earnings, true)}
-                                        {line(
-                                          "Deductions / salary docks",
-                                          preview.deductions_total,
-                                        )}
-                                        {line("Taxable salary", preview.taxable_salary)}
-                                      </article>
-                                      </div>
-                                    )}
-                                    {activeReviewTab === "attendance" && (
-                                      <div className="pm-tab-panel">
-                                        <article className="pm-card">
-                                          <h4>Attendance summary</h4>
-                                          {line("Approved / reviewable shifts", preview.completed_shifts)}
-                                          {line("Manual attendance records", preview.completed_manual_records)}
-                                          {line("Hours worked", preview.hours_worked)}
-                                        </article>
-                                      </div>
-                                    )}
-                                    {activeReviewTab === "wages" && (
-                                      <div className="pm-tab-panel">
-                                        <article className="pm-card">
-                                          <h4>Hourly wages</h4>
-                                          {line("Current month earned wages", preview.current_month_wages)}
-                                          {line("Hourly rate", preview.hourly_rate)}
-                                        <div className="pm-hourly-rate-editor">
-                                          <label htmlFor="pm-hourly-wage">Hourly wage</label>
-                                          <div>
-                                            <input
-                                              id="pm-hourly-wage"
-                                              type="number"
-                                              min="0"
-                                              step="0.01"
-                                              value={hourlyRate}
-                                              onChange={(event) =>
-                                                setHourlyRate(event.target.value)
-                                              }
-                                              placeholder="Enter hourly wage"
-                                              disabled={busy || isLocked}
-                                            />
-                                            {!isLocked && (
-                                              <button
-                                                type="button"
-                                                onClick={saveHourlyRate}
-                                                disabled={busy}
-                                              >
-                                                {busy ? "Saving…" : "Save wage"}
-                                              </button>
-                                            )}
-                                          </div>
-                                          {isLocked && (
-                                            <small>
-                                              Hourly wage is locked with this approved payroll.
-                                            </small>
-                                          )}
-                                        </div>
-                                        </article>
-                                      </div>
-                                    )}
-                                    {activeReviewTab === "tax" && (
-                                      <div className="pm-tab-panel">
-                                      <article className="pm-card" id="pm-desk-tax">
-                                        <h4>Income tax &amp; take-home</h4>
-                                        {line("Taxable income year-to-date", preview.taxable_ytd)}
-                                        {line(
-                                          "Projected annual taxable salary",
-                                          preview.projected_annual_taxable,
-                                        )}
-                                        {line("Estimated annual tax", preview.annual_tax_estimate)}
-                                        {line("Tax already deducted YTD", preview.tax_paid_ytd)}
-                                        {line("This month's income tax", preview.income_tax)}
-                                        {line(
-                                          "Final take-home amount due",
-                                          preview.final_take_home,
-                                          true,
-                                        )}
-                                      </article>
-                                      </div>
-                                    )}
-                    
-                                    {activeReviewTab === "approval" && (
-                                      <div className="pm-tab-panel pm-approval-panel">
-                                        <div className="pm-card">
-                                          <h4>Approval status</h4>
-                                          <div className="pm-line">
-                                            <span>Status</span>
-                                            <strong>{savedPayroll ? "Approved" : "Pending review"}</strong>
-                                          </div>
-                                          <div className="pm-line">
-                                            <span>Tax year</span>
-                                            <strong>{preview.tax_year}</strong>
-                                          </div>
-                                          {preview.approval_blockers?.length > 0 && (
-                                            <div className="pm-blockers">
-                                              <strong>Approval blocked</strong>
-                                              <ul>
-                                                {preview.approval_blockers.map((item) => (
-                                                  <li key={item}>{item}</li>
-                                                ))}
-                                              </ul>
-                                            </div>
-                                          )}
-                                        </div>
-                                      </div>
-                                    )}
-                    
-                                    {activeReviewTab === "bonuses" && (
-                                      <div className="pm-tab-panel">
-                                    <div className="pm-card pm-editor-card" id="pm-desk-bonuses">
-                                      <div className="pm-card-title"><div>
-                                        <h4>Bonuses for this month</h4>
-                                        <p>Select from the shared catalogue, then save the selection. The amount can be adjusted for this employee and month only.</p>
-                                      </div></div>
-                                      {activeBonuses.length ? (
-                                        <div className="pm-check-list">
-                                          {activeBonuses.map((bonus) => {
-                                            const bonusId = String(bonus.id);
-                                            return (
-                                              <label key={bonusId}>
-                                                <input type="checkbox" disabled={isLocked || busy} checked={selectedBonuses.includes(bonusId)}
-                                                  onChange={(event) => setSelectedBonuses((current) => event.target.checked ? (current.includes(bonusId) ? current : [...current, bonusId]) : current.filter((id) => id !== bonusId))}
-                                                />
-                                                <span><strong>{bonus.name}</strong><small>{bonus.category} · {fmt(bonus.amount)} · {bonus.is_taxable ? "Taxable" : "Non-taxable"}</small></span>
-                                              </label>
-                                            );
-                                          })}
-                                        </div>
-                                      ) : <p className="bp-muted">No active shared bonuses configured.</p>}
-                                      {!isLocked && <button type="button" className="pm-secondary-button" disabled={busy} onClick={saveBonusSelection}>Save selected bonuses</button>}
-                                      {appliedBonuses.length > 0 && (
-                                        <div className="pm-adjustment-list pm-selected-bonuses">
-                                          <strong className="pm-selected-bonus-heading">Applied to this month payroll</strong>
-                                          {appliedBonuses.map((item) => (
-                                            <div key={item.id}>
-                                              <span><strong>{item.name}</strong><small>{item.is_taxable ? "Taxable" : "Non-taxable"} · {month}</small></span>
-                                              <strong>{fmt(item.amount)}</strong>
-                                              {!isLocked && <>
-                                                <button type="button" className="pm-icon-button" onClick={() => openEmployeeBonusEdit(item)} aria-label="Edit bonus amount" disabled={busy}><Pencil size={14} /></button>
-                                                <button type="button" className="pm-icon-button danger" onClick={() => removeEmployeeBonus(item.id)} aria-label="Remove bonus" disabled={busy}><Trash2 size={14} /></button>
-                                              </>}
-                                            </div>
-                                          ))}
-                                        </div>
-                                      )}
-                                    </div>
-                                      </div>
-                                    )}
-                    
-                                    {activeReviewTab === "adjustments" && (
-                                      <div className="pm-tab-panel">
-                                    <div
-                                      className="pm-card pm-editor-card"
-                                      id="pm-desk-adjustments"
-                                    >
-                                      <h4>Monthly additions, deductions &amp; salary docks</h4>
-                                      <p>
-                                        These entries apply only to {month}; they do not carry into
-                                        another month.
-                                      </p>
-                                      {!isLocked && (
-                                        <form
-                                          className="pm-adjustment-form"
-                                          onSubmit={saveAdjustment}
-                                        >
-                                          <label>
-                                            Type
-                                            <select
-                                              value={adjustment.adjustment_type}
-                                              onChange={(event) =>
-                                                setAdjustment({
-                                                  ...adjustment,
-                                                  adjustment_type: event.target.value,
-                                                  is_taxable: event.target.value === "addition",
-                                                })
-                                              }
-                                            >
-                                              <option value="addition">Addition</option>
-                                              <option value="deduction">Deduction</option>
-                                              <option value="dock">Salary dock</option>
-                                            </select>
-                                          </label>
-                                          <label>
-                                            Category
-                                            <input
-                                              required
-                                              value={adjustment.category}
-                                              onChange={(event) =>
-                                                setAdjustment({
-                                                  ...adjustment,
-                                                  category: event.target.value,
-                                                })
-                                              }
-                                              placeholder="e.g. Travel allowance"
-                                            />
-                                          </label>
-                                          <label>
-                                            Amount
-                                            <input
-                                              required
-                                              type="number"
-                                              min="0.01"
-                                              step="0.01"
-                                              value={adjustment.amount}
-                                              onChange={(event) =>
-                                                setAdjustment({
-                                                  ...adjustment,
-                                                  amount: event.target.value,
-                                                })
-                                              }
-                                            />
-                                          </label>
-                                          <label>
-                                            Reason
-                                            <input
-                                              required
-                                              value={adjustment.reason}
-                                              onChange={(event) =>
-                                                setAdjustment({
-                                                  ...adjustment,
-                                                  reason: event.target.value,
-                                                })
-                                              }
-                                              placeholder="Reason for adjustment"
-                                            />
-                                          </label>
-                                          <label>
-                                            Notes
-                                            <input
-                                              value={adjustment.notes}
-                                              onChange={(event) =>
-                                                setAdjustment({
-                                                  ...adjustment,
-                                                  notes: event.target.value,
-                                                })
-                                              }
-                                              placeholder="Optional notes"
-                                            />
-                                          </label>
-                                          {adjustment.adjustment_type === "addition" && (
-                                            <label className="pm-taxable-check">
-                                              <input
-                                                type="checkbox"
-                                                checked={adjustment.is_taxable}
-                                                onChange={(event) =>
-                                                  setAdjustment({
-                                                    ...adjustment,
-                                                    is_taxable: event.target.checked,
-                                                  })
-                                                }
-                                              />{" "}
-                                              Taxable addition
-                                            </label>
-                                          )}
-                                          <button type="submit" disabled={busy}>
-                                            {busy ? "Saving…" : editingAdjustmentId ? "Save changes" : "Add entry"}
-                                          </button>
-                                          {editingAdjustmentId && <button type="button" className="pm-secondary-button" onClick={resetAdjustment} disabled={busy}>Cancel edit</button>}
-                                        </form>
-                                      )}
-                                      <div className="pm-adjustment-list">
-                                        {monthlyAdjustments.map((item) => (
-                                          <div key={item.id}>
-                                            <span>
-                                              <strong>{item.category}</strong>
-                                              <small>
-                                                {item.adjustment_type} · {item.reason}
-                                                {item.notes ? ` · ${item.notes}` : ""} ·{" "}
-                                                {item.is_taxable ? "Taxable" : "Non-taxable"}
-                                              </small>
-                                            </span>
-                                            <strong>{fmt(item.amount)}</strong>
-                                            {!isLocked && <>
-                                              <button type="button" className="pm-icon-button" onClick={() => editAdjustment(item)} aria-label="Edit adjustment" disabled={busy}><Pencil size={14} /></button>
-                                              <button type="button" className="pm-icon-button danger" onClick={() => removeAdjustment(item.id)} aria-label="Remove adjustment" disabled={busy}><Trash2 size={14} /></button>
-                                            </>}
-                                          </div>
-                                        ))}
-                                      </div>
-                                    </div>
-                                      </div>
-                                    )}
-                    
-                    
-                    </>
-                  )}
-                </PayrollReviewTabs>
+                {activeReviewTab === "overview" && (
+                  <div className="pm-tab-panel">
+                  <article className="pm-card">
+                    <h4>Earnings &amp; deductions</h4>
+                    {line(
+                      "Current month earned wages",
+                      preview.current_month_wages,
+                    )}
+                    {line("Bonuses", preview.bonuses_total)}
+                    {line("Other additions", preview.additions_total)}
+                    {line("Gross earnings", preview.gross_earnings, true)}
+                    {line(
+                      "Deductions / salary docks",
+                      preview.deductions_total,
+                    )}
+                    {line("Taxable salary", preview.taxable_salary)}
+                  </article>
+                  </div>
+                )}
+                {activeReviewTab === "attendance" && (
+                  <div className="pm-tab-panel">
+                    <article className="pm-card">
+                      <h4>Attendance summary</h4>
+                      {line("Approved / reviewable shifts", preview.completed_shifts)}
+                      {line("Manual attendance records", preview.completed_manual_records)}
+                      {line("Hours worked", preview.hours_worked)}
+                    </article>
+                  </div>
+                )}
+                {activeReviewTab === "wages" && (
+                  <div className="pm-tab-panel">
+                    <article className="pm-card">
+                      <h4>Hourly wages</h4>
+                      {line("Current month earned wages", preview.current_month_wages)}
+                      {line("Hourly rate", preview.hourly_rate)}
+                    <div className="pm-hourly-rate-editor">
+                      <label htmlFor="pm-hourly-wage">Hourly wage</label>
+                      <div>
+                        <input
+                          id="pm-hourly-wage"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={hourlyRate}
+                          onChange={(event) =>
+                            setHourlyRate(event.target.value)
+                          }
+                          placeholder="Enter hourly wage"
+                          disabled={busy || isLocked}
+                        />
+                        {!isLocked && (
+                          <button
+                            type="button"
+                            onClick={saveHourlyRate}
+                            disabled={busy}
+                          >
+                            {busy ? "Saving…" : "Save wage"}
+                          </button>
+                        )}
+                      </div>
+                      {isLocked && (
+                        <small>
+                          Hourly wage is locked with this approved payroll.
+                        </small>
+                      )}
+                    </div>
+                    </article>
+                  </div>
+                )}
+                {activeReviewTab === "tax" && (
+                  <div className="pm-tab-panel">
+                  <article className="pm-card" id="pm-desk-tax">
+                    <h4>Income tax &amp; take-home</h4>
+                    {line("Taxable income year-to-date", preview.taxable_ytd)}
+                    {line(
+                      "Projected annual taxable salary",
+                      preview.projected_annual_taxable,
+                    )}
+                    {line("Estimated annual tax", preview.annual_tax_estimate)}
+                    {line("Tax already deducted YTD", preview.tax_paid_ytd)}
+                    {line("This month's income tax", preview.income_tax)}
+                    {line(
+                      "Final take-home amount due",
+                      preview.final_take_home,
+                      true,
+                    )}
+                  </article>
+                  </div>
+                )}
 
-all>
+                {activeReviewTab === "approval" && (
+                  <div className="pm-tab-panel pm-approval-panel">
+                    <div className="pm-card">
+                      <h4>Approval status</h4>
+                      <div className="pm-line">
+                        <span>Status</span>
+                        <strong>{savedPayroll ? "Approved" : "Pending review"}</strong>
+                      </div>
+                      <div className="pm-line">
+                        <span>Tax year</span>
+                        <strong>{preview.tax_year}</strong>
+                      </div>
+                      {preview.approval_blockers?.length > 0 && (
+                        <div className="pm-blockers">
+                          <strong>Approval blocked</strong>
+                          <ul>
+                            {preview.approval_blockers.map((item) => (
+                              <li key={item}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {activeReviewTab === "bonuses" && (
+                  <div className="pm-tab-panel">
+                <div className="pm-card pm-editor-card" id="pm-desk-bonuses">
+                  <div className="pm-card-title"><div>
+                    <h4>Bonuses for this month</h4>
+                    <p>Select from the shared catalogue, then save the selection. The amount can be adjusted for this employee and month only.</p>
+                  </div></div>
+                  {activeBonuses.length ? (
+                    <div className="pm-check-list">
+                      {activeBonuses.map((bonus) => {
+                        const bonusId = String(bonus.id);
+                        return (
+                          <label key={bonusId}>
+                            <input type="checkbox" disabled={isLocked || busy} checked={selectedBonuses.includes(bonusId)}
+                              onChange={(event) => setSelectedBonuses((current) => event.target.checked ? (current.includes(bonusId) ? current : [...current, bonusId]) : current.filter((id) => id !== bonusId))}
+                            />
+                            <span><strong>{bonus.name}</strong><small>{bonus.category} · {fmt(bonus.amount)} · {bonus.is_taxable ? "Taxable" : "Non-taxable"}</small></span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  ) : <p className="bp-muted">No active shared bonuses configured.</p>}
+                  {!isLocked && <button type="button" className="pm-secondary-button" disabled={busy} onClick={saveBonusSelection}>Save selected bonuses</button>}
+                  {appliedBonuses.length > 0 && (
+                    <div className="pm-adjustment-list pm-selected-bonuses">
+                      <strong className="pm-selected-bonus-heading">Applied to this month payroll</strong>
+                      {appliedBonuses.map((item) => (
+                        <div key={item.id}>
+                          <span><strong>{item.name}</strong><small>{item.is_taxable ? "Taxable" : "Non-taxable"} · {month}</small></span>
+                          <strong>{fmt(item.amount)}</strong>
+                          {!isLocked && <>
+                            <button type="button" className="pm-icon-button" onClick={() => openEmployeeBonusEdit(item)} aria-label="Edit bonus amount" disabled={busy}><Pencil size={14} /></button>
+                            <button type="button" className="pm-icon-button danger" onClick={() => removeEmployeeBonus(item.id)} aria-label="Remove bonus" disabled={busy}><Trash2 size={14} /></button>
+                          </>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                  </div>
+                )}
+
+                {activeReviewTab === "adjustments" && (
+                  <div className="pm-tab-panel">
+                <div
+                  className="pm-card pm-editor-card"
+                  id="pm-desk-adjustments"
+                >
+                  <h4>Monthly additions, deductions &amp; salary docks</h4>
+                  <p>
+                    These entries apply only to {month}; they do not carry into
+                    another month.
+                  </p>
+                  {!isLocked && (
+                    <form
+                      className="pm-adjustment-form"
+                      onSubmit={saveAdjustment}
+                    >
+                      <label>
+                        Type
+                        <select
+                          value={adjustment.adjustment_type}
+                          onChange={(event) =>
+                            setAdjustment({
+                              ...adjustment,
+                              adjustment_type: event.target.value,
+                              is_taxable: event.target.value === "addition",
+                            })
+                          }
+                        >
+                          <option value="addition">Addition</option>
+                          <option value="deduction">Deduction</option>
+                          <option value="dock">Salary dock</option>
+                        </select>
+                      </label>
+                      <label>
+                        Category
+                        <input
+                          required
+                          value={adjustment.category}
+                          onChange={(event) =>
+                            setAdjustment({
+                              ...adjustment,
+                              category: event.target.value,
+                            })
+                          }
+                          placeholder="e.g. Travel allowance"
+                        />
+                      </label>
+                      <label>
+                        Amount
+                        <input
+                          required
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          value={adjustment.amount}
+                          onChange={(event) =>
+                            setAdjustment({
+                              ...adjustment,
+                              amount: event.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                      <label>
+                        Reason
+                        <input
+                          required
+                          value={adjustment.reason}
+                          onChange={(event) =>
+                            setAdjustment({
+                              ...adjustment,
+                              reason: event.target.value,
+                            })
+                          }
+                          placeholder="Reason for adjustment"
+                        />
+                      </label>
+                      <label>
+                        Notes
+                        <input
+                          value={adjustment.notes}
+                          onChange={(event) =>
+                            setAdjustment({
+                              ...adjustment,
+                              notes: event.target.value,
+                            })
+                          }
+                          placeholder="Optional notes"
+                        />
+                      </label>
+                      {adjustment.adjustment_type === "addition" && (
+                        <label className="pm-taxable-check">
+                          <input
+                            type="checkbox"
+                            checked={adjustment.is_taxable}
+                            onChange={(event) =>
+                              setAdjustment({
+                                ...adjustment,
+                                is_taxable: event.target.checked,
+                              })
+                            }
+                          />{" "}
+                          Taxable addition
+                        </label>
+                      )}
+                      <button type="submit" disabled={busy}>
+                        {busy ? "Saving…" : editingAdjustmentId ? "Save changes" : "Add entry"}
+                      </button>
+                      {editingAdjustmentId && <button type="button" className="pm-secondary-button" onClick={resetAdjustment} disabled={busy}>Cancel edit</button>}
+                    </form>
+                  )}
+                  <div className="pm-adjustment-list">
+                    {monthlyAdjustments.map((item) => (
+                      <div key={item.id}>
+                        <span>
+                          <strong>{item.category}</strong>
+                          <small>
                             {item.adjustment_type} · {item.reason}
                             {item.notes ? ` · ${item.notes}` : ""} ·{" "}
                             {item.is_taxable ? "Taxable" : "Non-taxable"}
@@ -1085,6 +1079,11 @@ all>
                 </div>
                   </div>
                 )}
+
+
+                    </>
+                  )}
+                </PayrollReviewTabs>
 
                 <footer className="pm-approval-footer" id="pm-desk-approval">
                   {savedPayroll ? (
