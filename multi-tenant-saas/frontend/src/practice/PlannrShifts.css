@@ -2874,3 +2874,48 @@
     flex: 0 0 auto;
   }
 }
+
+
+/* Desktop three-section shifts toolbar. */
+@media (min-width: 721px) {
+  .pln-shifts__heading-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .pln-shifts__heading-subtitle {
+    margin: 0;
+    color: #71839a;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .pln-shifts__toolbar-row--schedule {
+    align-items: center;
+  }
+
+  .pln-shifts__new-shift-button--mobile {
+    display: none !important;
+  }
+
+  .pln-shifts__new-shift-button--desktop {
+    display: inline-flex;
+    margin-left: auto;
+    min-height: 40px;
+  }
+
+  .pln-shifts__date-controls {
+    flex: 0 1 auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .pln-shifts__heading-subtitle {
+    display: none;
+  }
+
+  .pln-shifts__new-shift-button--desktop {
+    display: none !important;
+  }
+}
