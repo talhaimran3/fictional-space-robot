@@ -434,13 +434,7 @@ export default function PlannrShifts() {
     <section className="pln-shifts">
       <header className="pln-shifts__heading">
         <div className="pln-shifts__heading-copy">
-          <p className="pln-shifts__eyebrow">Workforce management</p>
           <h1>Shifts</h1>
-          <p className="pln-shifts__description">
-            {selectedOrganization
-              ? `Manage team coverage and schedules for ${selectedOrganization.name}.`
-              : "Choose an organization to view its schedule."}
-          </p>
         </div>
         <div className="pln-shifts__heading-meta">
           <span className={`pln-shifts__access ${isDeveloper ? "is-developer" : ""}`}>
@@ -454,6 +448,7 @@ export default function PlannrShifts() {
       </header>
 
       <div className="pln-shifts__toolbar">
+        <div className="pln-shifts__toolbar-row pln-shifts__toolbar-row--schedule">
         <div className="pln-shifts__date-controls">
           <button
             type="button"
@@ -570,6 +565,9 @@ export default function PlannrShifts() {
           )}
         </div>
 
+        </div>
+
+        <div className="pln-shifts__toolbar-row pln-shifts__toolbar-row--options">
         <div className="pln-shifts__toolbar-actions">
         <label className="pln-shifts__organization-field">
           <span>Organization</span>
@@ -639,6 +637,7 @@ export default function PlannrShifts() {
           >
             <RefreshCw size={17} />
           </button>
+        </div>
         </div>
       </div>
 
