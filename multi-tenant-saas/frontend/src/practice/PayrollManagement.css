@@ -27,6 +27,14 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .pm-review-tabs *,
+  .pm-tab-panel {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 @media (max-width: 650px) {
   .pm-embedded .pm-payroll-grid {
     grid-template-columns: 1fr;
@@ -382,7 +390,6 @@
 }
 .pm-tab-panel {
   min-width: 0;
-  animation: pm-tab-in .16s ease-out;
 }
 .pm-tab-panel > .pm-card,
 .pm-tab-panel > .pm-editor-card {
@@ -401,10 +408,6 @@
   background: rgba(248, 251, 255, .97);
   box-shadow: 0 -5px 14px rgba(31, 52, 80, .06);
   backdrop-filter: blur(8px);
-}
-@keyframes pm-tab-in {
-  from { opacity: .65; transform: translateY(3px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 @media (max-width: 650px) {
   .pm-embedded .pm-review {
