@@ -169,7 +169,14 @@ export default function PlannrShifts() {
   ]);
 
   const employees = useMemo(
-    () => selectedOrganization?.members || [],
+    () =>
+      [...(selectedOrganization?.members || [])].sort((a, b) =>
+        String(a.full_name || a.name || a.email || "").localeCompare(
+          String(b.full_name || b.name || b.email || ""),
+          undefined,
+          { sensitivity: "base", numeric: true },
+        ),
+      ),
     [selectedOrganization],
   );
   const periodShifts = useMemo(
