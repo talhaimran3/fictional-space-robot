@@ -114,6 +114,9 @@ export function StaffOverview({
   const [employeesError, setEmployeesError] = useState("");
   const [employeeReload, setEmployeeReload] = useState(0);
   const [attendanceTab, setAttendanceTab] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState(() => parseDateKey(dateKey(new Date())));
+  const calendarRef = useRef(null);
 
 
   useEffect(() => {
@@ -150,6 +153,23 @@ export function StaffOverview({
 
     return () => { active = false; };
   }, [token, employeeReload]);
+
+  useEffect(() => {
+    if (!calendarOpen) return;
+    const closeCalendar = (event) => {
+      if (event.type === "keydown" && event.key === "Escape") {
+        setCalendarOpen(false);
+      } else if (event.type === "pointerdown" && !calendarRef.current?.contains(event.target)) {
+        setCalendarOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", closeCalendar);
+    document.addEventListener("keydown", closeCalendar);
+    return () => {
+      document.removeEventListener("pointerdown", closeCalendar);
+      document.removeEventListener("keydown", closeCalendar);
+    };
+  }, [calendarOpen]);
 
   const selectedDay = parseDateKey(selectedDate);
   const nextDay = new Date(selectedDay);
@@ -271,17 +291,48 @@ export function StaffOverview({
               )}
             </div>
             <button type="button" className="pd-activity-date-arrow" onClick={() => changeDate(1)} aria-label="Next day"><ChevronRight size={18}/></button>
-            <label className="pd-activity-calendar" title="Pick a date">
-              <CalendarDays size={16}/>
-              <span>Pick a date</span>
-              <input
-                className="pd-activity-date-input"
-                type="date"
-                value={selectedDate}
-                onChange={(event) => event.target.value && setSelectedDate(event.target.value)}
-                aria-label="Pick a date"
-              />
-            </label>
+            <div className="pd-activity-calendar-wrap" ref={calendarRef}>
+              <button type="button" className="pd-activity-calendar" title="Pick a date" aria-expanded={calendarOpen} onClick={() => {
+                setCalendarMonth(new Date(selectedDay.getFullYear(), selectedDay.getMonth(), 1));
+                setCalendarOpen((open) => !open);
+              }}>
+                <CalendarDays size={16}/>
+                <span>Pick a date</span>
+              </button>
+              {calendarOpen && (
+                <div className="pd-activity-calendar-popover" role="dialog" aria-label="Choose a date">
+                  <div className="pd-activity-calendar-heading">
+                    <strong>{calendarMonth.toLocaleDateString([], { month: "long", year: "numeric" })}</strong>
+                    <div>
+                      <button type="button" aria-label="Previous month" onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1))}><ChevronLeft size={16}/></button>
+                      <button type="button" aria-label="Next month" onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1))}><ChevronRight size={16}/></button>
+                    </div>
+                  </div>
+                  <div className="pd-activity-calendar-grid">
+                    {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => <span className="weekday" key={day}>{day}</span>)}
+                    {Array.from({ length: 42 }, (_, index) => {
+                      const firstDay = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
+                      const offset = (firstDay.getDay() + 6) % 7;
+                      const day = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1 - offset + index);
+                      const key = dateKey(day);
+                      const outsideMonth = day.getMonth() !== calendarMonth.getMonth();
+                      return <button type="button" key={key} className={`day ${key === selectedDate ? "selected" : ""} ${outsideMonth ? "outside" : ""}`} onClick={() => {
+                        setSelectedDate(key);
+                        setCalendarOpen(false);
+                      }}>{day.getDate()}</button>;
+                    })}
+                  </div>
+                  <div className="pd-activity-calendar-footer">
+                    <button type="button" onClick={() => {
+                      const today = new Date();
+                      setSelectedDate(dateKey(today));
+                      setCalendarMonth(new Date(today.getFullYear(), today.getMonth(), 1));
+                      setCalendarOpen(false);
+                    }}>Today</button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
           <div className="pd-activity-filter-tabs" role="tablist" aria-label="Filter staff by activity">
             {[
