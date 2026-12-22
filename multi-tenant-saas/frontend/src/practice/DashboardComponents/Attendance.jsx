@@ -215,7 +215,8 @@ export function StaffOverview({
   const statusRows = Object.fromEntries(
     statusOrder.map((status) => [status, staffRows.filter((person) => person.status === status)])
   );
-  const visibleRows = statusRows[activeTab] || statusRows.Working;
+  const activeStatus = { working: "Working", "not-clocked-in": "Not clocked in", upcoming: "Upcoming", off: "Off", completed: "Completed" }[activeTab];
+  const visibleRows = statusRows[activeStatus] || statusRows.Working;
 
   const shiftDates = [-2, -1, 0, 1, 2].map((offset) => {
     const date = new Date(selectedDay);
