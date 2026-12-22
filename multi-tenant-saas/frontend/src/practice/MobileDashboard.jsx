@@ -1,11 +1,12 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight, CalendarDays, Clock3, MapPin, RefreshCw, Users,
   ClipboardList, UserPlus, CalendarPlus, Building2, House, UserRound,
 } from "lucide-react";
 import { useAuth } from "../context/authContext";
-import apiClient from "../api/client";
+import { useAttendance } from "../hooks/useAttendance";
+import { StaffOverview } from "./DashboardComponents/Attendance";
 
 const time = (value) => new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const dateLabel = (value) => new Date(value).toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
@@ -20,24 +21,8 @@ const QUICK_ACCESS = [
 
 export default function MobileDashboard() {
   const { user } = useAuth();
-  const [records, setRecords] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const load = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const response = await apiClient.get("/attendance/all");
-      setRecords(response.data?.records || []);
-    } catch (err) {
-      setError(err.response?.data?.error || "Unable to load your shifts. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => { load(); }, []);
+  const { records, summary, loading, error, refresh } = useAttendance();
+  const load = refresh;
 
   const shiftSelection = useMemo(() => {
     const now = new Date();
@@ -127,6 +112,16 @@ export default function MobileDashboard() {
           )}
         <Link className="sp-mobile-view-schedule" to="/admin2/my-schedule">View full schedule <ArrowUpRight size={15}/></Link>
       </section>
+
+      {!isStaff && (
+        <StaffOverview
+          records={records}
+          summary={summary}
+          loading={loading}
+          error={error}
+          onRefresh={refresh}
+        />
+      )}
 
       <section className="sp-mobile-section">
         <div className="sp-mobile-section-heading"><h2>Quick Access</h2></div>
