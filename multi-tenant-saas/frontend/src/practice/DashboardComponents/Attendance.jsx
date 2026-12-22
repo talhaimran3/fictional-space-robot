@@ -275,7 +275,7 @@ export function StaffOverview({
           <div className="pd-activity-filter-tabs" role="tablist" aria-label="Filter staff by activity">
             <button type="button" className={activeTab === "working" ? "active" : ""} onClick={() => setActiveTab("working")}>Working <span>{workingRows.length}</span></button>
             <button type="button" className={activeTab === "not-working" ? "active" : ""} onClick={() => setActiveTab("not-working")}>Not working <span>{notWorkingRows.length}</span></button>
-            <button type="button" className={activeTab === "scheduled" ? "active" : ""} onClick={() => setActiveTab("scheduled")}>Scheduled <span>{dayShifts.length}</span></button>
+            <button type="button" className={activeTab === "scheduled" ? "active" : ""} onClick={() => setActiveTab("scheduled")}>Scheduled <span>{staffRows.length}</span></button>
           </div>
 
           {loading || employeesLoading ? (
