@@ -78,3 +78,10 @@
   .pd-activity-calendar{min-width:36px;width:36px;padding:0}
   .pd-activity-calendar span{display:none}
 }
+
+
+/* Native date input is triggered by the visible Pick a date button. */
+.pd-activity-date-input{position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+button.pd-activity-calendar{font-family:inherit}
+button.pd-activity-calendar:hover{border-color:#c7d8eb;background:#f5f9ff;color:#2869ad}
+.pln-layout[data-theme="dark"] button.pd-activity-calendar:hover{border-color:#426184;background:#243d5c;color:#d4e5fb}
