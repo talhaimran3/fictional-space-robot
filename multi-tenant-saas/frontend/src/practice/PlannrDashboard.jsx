@@ -2,14 +2,14 @@ import React, { useState } from "react";
 import { Clock3, TrendingUp, DollarSign, TriangleAlert, X } from "lucide-react";
 import "./PlannrDashboard.css";
 import { KpiCard } from "./DashboardComponents/KpiCard";
-import { Attendance } from "./DashboardComponents/Attendance";
+import { StaffOverview } from "./DashboardComponents/Attendance";
 import { useShifts } from "../hooks/useShifts";
 import { useAttendance } from "../hooks/useAttendance";
 
 export default function PlannrDashboard() {
   const [isQuickShiftOpen, setIsQuickShiftOpen] = useState(false);
   const { shifts, shiftsCounts } = useShifts();
-  const { summary } = useAttendance();
+  const { summary, records, loading: attendanceLoading, error: attendanceError, refresh: refreshAttendance } = useAttendance();
 
   const today = new Date();
 
@@ -83,7 +83,13 @@ export default function PlannrDashboard() {
         </div>
 
         <div className="pd-dashboard-grid">
-          <Attendance />
+          <StaffOverview
+            records={records}
+            summary={summary}
+            loading={attendanceLoading}
+            error={attendanceError}
+            onRefresh={refreshAttendance}
+          />
         </div>
       </div>
 
