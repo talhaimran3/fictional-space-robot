@@ -115,6 +115,7 @@ export function StaffOverview({
   const [employeeReload, setEmployeeReload] = useState(0);
   const [attendanceTab, setAttendanceTab] = useState(false);
   const dateInputRef = useRef(null);
+  const calendarButtonRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -229,7 +230,15 @@ export function StaffOverview({
 
   const openDatePicker = () => {
     const input = dateInputRef.current;
-    if (!input) return;
+    const button = calendarButtonRef.current;
+    if (!input || !button) return;
+
+    // Anchor the native picker to the visible button, not the page's top-left.
+    const rect = button.getBoundingClientRect();
+    input.style.top = `${rect.top}px`;
+    input.style.left = `${rect.left}px`;
+    input.style.width = `${rect.width}px`;
+    input.style.height = `${rect.height}px`;
 
     if (typeof input.showPicker === "function") {
       input.showPicker();
@@ -283,7 +292,7 @@ export function StaffOverview({
               )}
             </div>
             <button type="button" className="pd-activity-date-arrow" onClick={() => changeDate(1)} aria-label="Next day"><ChevronRight size={18}/></button>
-            <button type="button" className="pd-activity-calendar" onClick={openDatePicker} title="Pick a date">
+            <button ref={calendarButtonRef} type="button" className="pd-activity-calendar" onClick={openDatePicker} title="Pick a date">
               <CalendarDays size={16}/>
               <span>Pick a date</span>
             </button>
