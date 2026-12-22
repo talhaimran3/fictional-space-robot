@@ -96,7 +96,15 @@ export default function PlannrPeoples() {
     }
   };
 
-  const filtered = people.filter((person) => [person.full_name, person.email, person.role].some((value) => String(value || "").toLowerCase().includes(query.toLowerCase())));
+  const filtered = people
+    .filter((person) => [person.full_name, person.email, person.role].some((value) => String(value || "").toLowerCase().includes(query.toLowerCase())))
+    .sort((a, b) =>
+      String(a.full_name || a.email || "").localeCompare(
+        String(b.full_name || b.email || ""),
+        undefined,
+        { sensitivity: "base", numeric: true },
+      ),
+    );
 
   return (
     <section className="pp-directory">

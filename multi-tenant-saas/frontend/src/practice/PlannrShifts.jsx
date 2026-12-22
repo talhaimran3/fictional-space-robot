@@ -15,7 +15,12 @@ import { useOrganizations } from "../hooks/useOrganizations";
 import { useShifts } from "../hooks/useShifts";
 import ShiftCalendar from "./ShiftCalendar";
 import ShiftModal from "./ShiftModal";
-import { getEmployeeAllocatedHours, getRotaPeriodShifts } from "./shiftHours";
+import {
+  formatAllocatedHours,
+  getEmployeeAllocatedHours,
+  getRotaPeriodShifts,
+  getShiftDurationHours,
+} from "./shiftHours";
 import { printRotaPreview } from "./rotaPdf.js";
 import "./PlannrShifts.css";
 
@@ -164,7 +169,14 @@ export default function PlannrShifts() {
   ]);
 
   const employees = useMemo(
-    () => selectedOrganization?.members || [],
+    () =>
+      [...(selectedOrganization?.members || [])].sort((a, b) =>
+        String(a.full_name || a.name || a.email || "").localeCompare(
+          String(b.full_name || b.name || b.email || ""),
+          undefined,
+          { sensitivity: "base", numeric: true },
+        ),
+      ),
     [selectedOrganization],
   );
   const periodShifts = useMemo(
@@ -173,6 +185,10 @@ export default function PlannrShifts() {
   );
   const employeeHours = useMemo(
     () => getEmployeeAllocatedHours(periodShifts),
+    [periodShifts],
+  );
+  const periodHours = useMemo(
+    () => periodShifts.reduce((total, shift) => total + getShiftDurationHours(shift), 0),
     [periodShifts],
   );
   const allocationPeriodLabel = view === "month" ? "this month" : "this week";
@@ -434,13 +450,8 @@ export default function PlannrShifts() {
     <section className="pln-shifts">
       <header className="pln-shifts__heading">
         <div className="pln-shifts__heading-copy">
-          <p className="pln-shifts__eyebrow">Workforce management</p>
           <h1>Shifts</h1>
-          <p className="pln-shifts__description">
-            {selectedOrganization
-              ? `Manage team coverage and schedules for ${selectedOrganization.name}.`
-              : "Choose an organization to view its schedule."}
-          </p>
+          <p className="pln-shifts__heading-subtitle">Manage your team's schedule</p>
         </div>
         <div className="pln-shifts__heading-meta">
           <span className={`pln-shifts__access ${isDeveloper ? "is-developer" : ""}`}>
@@ -448,12 +459,15 @@ export default function PlannrShifts() {
             {canManage ? (isDeveloper ? "Developer access" : "Schedule manager") : "Read-only access"}
           </span>
           <span className="pln-shifts__count">
-            <strong>{shifts.length}</strong> {shifts.length === 1 ? "shift" : "shifts"} in this organization
+            <strong>{periodShifts.length}</strong> {periodShifts.length === 1 ? "shift" : "shifts"}
+            <span aria-hidden="true"> · </span>
+            <strong>{formatAllocatedHours(periodHours)}</strong> {allocationPeriodLabel}
           </span>
         </div>
       </header>
 
       <div className="pln-shifts__toolbar">
+        <div className="pln-shifts__toolbar-row pln-shifts__toolbar-row--schedule">
         <div className="pln-shifts__date-controls">
           <button
             type="button"
@@ -561,7 +575,7 @@ export default function PlannrShifts() {
           {canManage && (
             <button
               type="button"
-              className="pln-shifts__button pln-shifts__button--primary pln-shifts__new-shift-button"
+              className="pln-shifts__button pln-shifts__button--primary pln-shifts__new-shift-button pln-shifts__new-shift-button--mobile"
               onClick={(event) => openNewShift({ anchorElement: event.currentTarget })}
               disabled={!organizationId || organizationsLoading}
             >
@@ -570,6 +584,19 @@ export default function PlannrShifts() {
           )}
         </div>
 
+        {canManage && (
+          <button
+            type="button"
+            className="pln-shifts__button pln-shifts__button--primary pln-shifts__new-shift-button pln-shifts__new-shift-button--desktop"
+            onClick={(event) => openNewShift({ anchorElement: event.currentTarget })}
+            disabled={!organizationId || organizationsLoading}
+          >
+            <Plus size={16} /> New shift
+          </button>
+        )}
+        </div>
+
+        <div className="pln-shifts__toolbar-row pln-shifts__toolbar-row--options">
         <div className="pln-shifts__toolbar-actions">
         <label className="pln-shifts__organization-field">
           <span>Organization</span>
@@ -592,7 +619,7 @@ export default function PlannrShifts() {
             )}
             {organizations.map((organization) => (
               <option key={organization.id} value={organization.id}>
-                {organization.name}{organization.id === organizationId ? ` · ${shifts.length} ${shifts.length === 1 ? "shift" : "shifts"}` : ""}
+                {organization.name}{organization.id === organizationId ? ` · ${periodShifts.length} ${periodShifts.length === 1 ? "shift" : "shifts"}` : ""}
               </option>
             ))}
           </select>
@@ -627,7 +654,7 @@ export default function PlannrShifts() {
             disabled={!selectedOrganization || shiftsLoading || openingPrintPreview}
           >
             <Printer size={16} />
-            <span className="pln-shifts__export-label">{openingPrintPreview ? "Preparing preview…" : "Print / Export"}</span>
+            <span className="pln-shifts__export-label">{openingPrintPreview ? "Preparing preview…" : "Print "}</span>
           </button>
           <button
             type="button"
@@ -639,6 +666,7 @@ export default function PlannrShifts() {
           >
             <RefreshCw size={17} />
           </button>
+        </div>
         </div>
       </div>
 

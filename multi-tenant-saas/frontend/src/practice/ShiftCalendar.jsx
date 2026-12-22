@@ -436,6 +436,14 @@ export default function ShiftCalendar({
     }
   });
 
+  rows.sort((a, b) =>
+    String(a.full_name || a.name || a.email || "").localeCompare(
+      String(b.full_name || b.name || b.email || ""),
+      undefined,
+      { sensitivity: "base", numeric: true },
+    ),
+  );
+
   if (canManage || periodShifts.some((shift) => !shift.employee_id)) {
     rows.push({ id: "__unassigned__", full_name: "Unassigned shifts", role: "" });
   }

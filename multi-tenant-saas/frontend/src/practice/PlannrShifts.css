@@ -2739,3 +2739,183 @@
     grid-column: 1 / -1;
   }
 }
+
+
+/* Compact desktop heading and two-row toolbar. */
+@media (min-width: 721px) {
+  .pln-shifts__heading {
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+
+  .pln-shifts__heading h1 {
+    margin: 0;
+    font-size: 25px;
+    line-height: 1.2;
+  }
+
+  .pln-shifts__eyebrow,
+  .pln-shifts__description {
+    display: none;
+  }
+
+  .pln-shifts__toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .pln-shifts__toolbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .pln-shifts__date-controls {
+    min-height: 38px;
+    gap: 7px;
+  }
+
+  .pln-shifts__toolbar-actions {
+    gap: 8px;
+    margin-left: 0;
+  }
+
+  .pln-shifts__organization-field {
+    flex: 0 1 250px;
+    min-width: 190px;
+  }
+
+  .pln-shifts__organization-field > span {
+    display: none;
+  }
+
+  .pln-shifts__organization-field select {
+    height: 38px;
+  }
+
+  .pln-shifts__icon-button,
+  .pln-shifts__today-button,
+  .pln-shifts__date-label {
+    min-height: 38px;
+  }
+}
+
+/* Keep the existing compact mobile toolbar flow unchanged. */
+@media (max-width: 720px) {
+  .pln-shifts__toolbar-row {
+    display: contents;
+  }
+}
+
+
+/* Desktop layout: heading, schedule navigation, then organization and actions. */
+@media (min-width: 721px) {
+  .pln-shifts__heading {
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .pln-shifts__heading-meta {
+    align-items: center;
+  }
+
+  .pln-shifts__count {
+    display: none;
+  }
+
+  .pln-shifts__toolbar {
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .pln-shifts__toolbar-row--schedule {
+    padding-bottom: 10px;
+    border-bottom: 1px solid #edf1f6;
+  }
+
+  .pln-shifts__toolbar-row--options {
+    padding-top: 1px;
+  }
+
+  .pln-shifts__toolbar-actions {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 9px;
+    margin: 0;
+  }
+
+  .pln-shifts__organization-field {
+    flex: 0 1 270px;
+    min-width: 190px;
+    margin-right: auto;
+  }
+
+  .pln-shifts__organization-field select {
+    width: 100%;
+    height: 38px;
+  }
+
+  .pln-shifts__view-toggle {
+    margin-left: auto;
+  }
+
+  .pln-shifts__export-button,
+  .pln-shifts__refresh {
+    flex: 0 0 auto;
+  }
+}
+
+
+/* Desktop three-section shifts toolbar. */
+@media (min-width: 721px) {
+  .pln-shifts__heading-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .pln-shifts__heading-subtitle {
+    margin: 0;
+    color: #71839a;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .pln-shifts__toolbar-row--schedule {
+    align-items: center;
+  }
+
+  .pln-shifts__new-shift-button--mobile {
+    display: none !important;
+  }
+
+  .pln-shifts__new-shift-button--desktop {
+    display: inline-flex;
+    margin-left: auto;
+    min-height: 40px;
+  }
+
+  .pln-shifts__date-controls {
+    flex: 0 1 auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .pln-shifts__heading-subtitle {
+    display: none;
+  }
+
+  .pln-shifts__new-shift-button--desktop {
+    display: none !important;
+  }
+}

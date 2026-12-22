@@ -102,6 +102,38 @@ function Modal({ title, onClose, children }) {
   );
 }
 
+function PayrollReviewTabs({ children }) {
+  const [activeTab, setActiveTab] = useState("attendance");
+  const tabs = [
+    ["overview", "Overview"],
+    ["attendance", "Attendance"],
+    ["wages", "Wages"],
+    ["bonuses", "Bonuses"],
+    ["adjustments", "Adjustments"],
+    ["tax", "Tax"],
+    ["approval", "Approval"],
+  ];
+
+  return (
+    <>
+      <nav className="pm-review-tabs" aria-label="Payroll review sections">
+        {tabs.map(([tab, label]) => (
+          <button
+            key={tab}
+            type="button"
+            className={activeTab === tab ? "active" : ""}
+            aria-current={activeTab === tab ? "page" : undefined}
+            onClick={() => setActiveTab(tab)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      {children(activeTab)}
+    </>
+  );
+}
+
 export default function PayrollManagement({
   organizationId,
   month,
@@ -152,7 +184,6 @@ export default function PayrollManagement({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [hourlyRate, setHourlyRate] = useState("");
-  const [activeReviewTab, setActiveReviewTab] = useState("attendance");
 
   const loadConfig = useCallback(async () => {
     const response = await apiClient.get("/payroll-config");
@@ -243,6 +274,14 @@ export default function PayrollManagement({
   const activeBonuses = useMemo(
     () => (config.bonuses || []).filter((bonus) => bonus.is_active),
     [config.bonuses],
+  );
+  const appliedBonuses = useMemo(
+    () => preview?.bonuses || [],
+    [preview?.bonuses],
+  );
+  const monthlyAdjustments = useMemo(
+    () => preview?.adjustments || [],
+    [preview?.adjustments],
   );
   const isApproved = Boolean(savedPayroll);
   const isLocked = isApproved && !isEditingApproved;
@@ -746,28 +785,9 @@ export default function PayrollManagement({
                   </article>
                 </div>
 
-                <nav className="pm-review-tabs" aria-label="Payroll review sections">
-                  {[
-                    ["overview", "Overview"],
-                    ["attendance", "Attendance"],
-                    ["wages", "Wages"],
-                    ["bonuses", "Bonuses"],
-                    ["adjustments", "Adjustments"],
-                    ["tax", "Tax"],
-                    ["approval", "Approval"],
-                  ].map(([tab, label]) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      className={activeReviewTab === tab ? "active" : ""}
-                      aria-current={activeReviewTab === tab ? "page" : undefined}
-                      onClick={() => setActiveReviewTab(tab)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </nav>
-
+                <PayrollReviewTabs>
+                  {(activeReviewTab) => (
+                    <>
                 {activeReviewTab === "overview" && (
                   <div className="pm-tab-panel">
                   <article className="pm-card">
@@ -907,10 +927,10 @@ export default function PayrollManagement({
                     </div>
                   ) : <p className="bp-muted">No active shared bonuses configured.</p>}
                   {!isLocked && <button type="button" className="pm-secondary-button" disabled={busy} onClick={saveBonusSelection}>Save selected bonuses</button>}
-                  {(preview.bonuses || []).length > 0 && (
+                  {appliedBonuses.length > 0 && (
                     <div className="pm-adjustment-list pm-selected-bonuses">
                       <strong className="pm-selected-bonus-heading">Applied to this month payroll</strong>
-                      {preview.bonuses.map((item) => (
+                      {appliedBonuses.map((item) => (
                         <div key={item.id}>
                           <span><strong>{item.name}</strong><small>{item.is_taxable ? "Taxable" : "Non-taxable"} · {month}</small></span>
                           <strong>{fmt(item.amount)}</strong>
@@ -1038,7 +1058,7 @@ export default function PayrollManagement({
                     </form>
                   )}
                   <div className="pm-adjustment-list">
-                    {preview.adjustments.map((item) => (
+                    {monthlyAdjustments.map((item) => (
                       <div key={item.id}>
                         <span>
                           <strong>{item.category}</strong>
@@ -1059,6 +1079,11 @@ export default function PayrollManagement({
                 </div>
                   </div>
                 )}
+
+
+                    </>
+                  )}
+                </PayrollReviewTabs>
 
                 <footer className="pm-approval-footer" id="pm-desk-approval">
                   {savedPayroll ? (

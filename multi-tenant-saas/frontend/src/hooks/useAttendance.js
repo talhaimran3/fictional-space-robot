@@ -8,6 +8,7 @@ const EMPTY_SUMMARY = {
   awaiting_clock_in: 0,
   evaluated: 0,
   total_labor_cost: 0,
+  scheduled_labor_cost: 0,
   percentages: {
     punctual: 0,
     late: 0,
@@ -17,8 +18,10 @@ const EMPTY_SUMMARY = {
 
 export function useAttendance() {
   const [summary, setSummary] = useState(EMPTY_SUMMARY);
+  const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -28,22 +31,23 @@ export function useAttendance() {
         setLoading(true);
         setError(null);
 
-        // Fetch overall attendance, not just today's attendance.
         const response = await apiClient.get("/attendance/all");
-        console.log("response useAttendance : ", response);
         if (!active) return;
 
+        const data = response.data?.data || {};
         setSummary({
           ...EMPTY_SUMMARY,
-          ...(response.data?.data || {}),
+          ...data,
           percentages: {
             ...EMPTY_SUMMARY.percentages,
-            ...(response.data?.data?.percentages || {}),
+            ...(data.percentages || {}),
           },
         });
+        setRecords(Array.isArray(response.data?.records) ? response.data.records : []);
       } catch (requestError) {
         if (!active) return;
 
+        setRecords([]);
         setError(
           requestError?.response?.data?.error ||
             requestError?.response?.data?.message ||
@@ -51,9 +55,7 @@ export function useAttendance() {
             "Unable to load attendance data.",
         );
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     }
 
@@ -62,7 +64,9 @@ export function useAttendance() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
-  return { summary, loading, error };
+  const refresh = () => setReloadKey((value) => value + 1);
+
+  return { summary, records, loading, error, refresh };
 }
