@@ -119,9 +119,7 @@ export function StaffOverview({
   const todayRows = records
     .filter((shift) => {
       if (!shift.employee_id) return false;
-      if (["cancelled", "no-show", "no_show"].includes(String(shift.status || "").toLowerCase())) {
-        return !["cancelled"].includes(String(shift.status || "").toLowerCase());
-      }
+      if (String(shift.status || "").toLowerCase() === "cancelled") return false;
 
       const start = new Date(shift.start_time);
       const end = new Date(shift.end_time);
