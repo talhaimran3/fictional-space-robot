@@ -1160,3 +1160,18 @@ button {
 .pln-layout[data-theme="dark"] .pd-staff-empty {
   color: #9bacc3;
 }
+
+
+@media (max-width: 760px) {
+  .sp-mobile-home .pd-staff-overview {
+    margin-top: 18px;
+  }
+}
+
+.pln-layout[data-theme="dark"] .pd-donut::before {
+  background: #14243a;
+}
+
+.pln-layout[data-theme="dark"] .pd-donut-hole {
+  background: #20344e;
+}
