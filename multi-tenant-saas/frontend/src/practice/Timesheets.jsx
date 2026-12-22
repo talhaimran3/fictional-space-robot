@@ -153,7 +153,13 @@ export default function Timesheets() {
 
     try {
       const response = await apiClient.get("/employees/all");
-      const list = response.data?.employees || [];
+      const list = [...(response.data?.employees || [])].sort((a, b) =>
+        String(a.full_name || a.email || "").localeCompare(
+          String(b.full_name || b.email || ""),
+          undefined,
+          { sensitivity: "base", numeric: true },
+        ),
+      );
       setEmployees(list);
       setEmployeeId((currentId) => {
         if (currentId && list.some((item) => item.id === currentId)) {
