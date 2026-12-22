@@ -132,8 +132,8 @@ export function StaffOverview({
     .sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
 
   const scheduledCount = todayRows.length;
-  const clockedInCount = todayRows.filter(
-    (shift) => shift.attendance?.clock_in_at && shift.activityStatus !== "Absent"
+  const activeNowCount = todayRows.filter(
+    (shift) => shift.activityStatus === "Working"
   ).length;
   const awaitingCount = todayRows.filter(
     (shift) => shift.activityStatus === "Not clocked in"
@@ -196,8 +196,8 @@ export function StaffOverview({
               <span>Scheduled</span>
             </div>
             <div className="pd-staff-stat is-success">
-              <strong>{clockedInCount}</strong>
-              <span>Clocked in</span>
+              <strong>{activeNowCount}</strong>
+              <span>Working now</span>
             </div>
             <div className="pd-staff-stat is-warning">
               <strong>{awaitingCount}</strong>
