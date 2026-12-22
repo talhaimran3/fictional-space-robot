@@ -1,5 +1,8 @@
-import { useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CalendarDays, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { useAuth } from "../../context/authContext";
+import apiClient from "../../api/client";
+import "./Attendance.css";
 
 const COLORS = {
   punctual: "#63a8dc",
@@ -16,6 +19,18 @@ const EMPTY_SUMMARY = {
   percentages: { punctual: 0, late: 0, absent: 0 },
 };
 
+const dateKey = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const parseDateKey = (value) => {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day);
+};
+
 const formatTime = (value) => {
   if (!value) return "—";
   return new Date(value).toLocaleTimeString([], {
@@ -25,19 +40,11 @@ const formatTime = (value) => {
   });
 };
 
-const getActivityStatus = (shift, now) => {
-  const attendance = shift.attendance || {};
-  const attendanceStatus = String(attendance.status || "").toLowerCase();
-  const shiftStatus = String(shift.status || "").toLowerCase();
-
-  if (attendanceStatus === "absent" || ["no-show", "no_show"].includes(shiftStatus)) {
-    return "Absent";
-  }
-  if (attendanceStatus === "rejected") return "Rejected";
-  if (attendance.clock_out_at) return "Completed";
-  if (attendance.clock_in_at) return "Working";
-  if (new Date(shift.start_time) <= now) return "Not clocked in";
-  return "Upcoming";
+const formatShiftTime = (shifts) => {
+  if (!shifts.length) return "—";
+  return shifts
+    .map((shift) => `${formatTime(shift.start_time)} – ${formatTime(shift.end_time)}`)
+    .join(", ");
 };
 
 function AttendanceContent({ summary = EMPTY_SUMMARY, loading, error }) {
@@ -75,21 +82,9 @@ function AttendanceContent({ summary = EMPTY_SUMMARY, loading, error }) {
           <div className="pd-donut-hole" />
         </div>
         <div className="pd-donut-labels">
-          <div>
-            <i className="blue" />
-            <strong>{punctualPct}%</strong>
-            <span>Punctual ({summary.punctual || 0})</span>
-          </div>
-          <div>
-            <i className="orange" />
-            <strong>{latePct}%</strong>
-            <span>Late ({summary.late || 0})</span>
-          </div>
-          <div>
-            <i className="orange2" />
-            <strong>{absentPct}%</strong>
-            <span>Absent ({summary.absent || 0})</span>
-          </div>
+          <div><i className="blue" /><strong>{punctualPct}%</strong><span>Punctual ({summary.punctual || 0})</span></div>
+          <div><i className="orange" /><strong>{latePct}%</strong><span>Late ({summary.late || 0})</span></div>
+          <div><i className="orange2" /><strong>{absentPct}%</strong><span>Absent ({summary.absent || 0})</span></div>
         </div>
       </div>
       <p className="pd-attendance-footnote">
@@ -111,55 +106,134 @@ export function StaffOverview({
   error = "",
   onRefresh,
 }) {
-  const [activeTab, setActiveTab] = useState("activity");
-  const now = new Date();
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const startOfTomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const { token } = useAuth();
+  const [activeTab, setActiveTab] = useState("scheduled");
+  const [selectedDate, setSelectedDate] = useState(() => dateKey(new Date()));
+  const [employees, setEmployees] = useState([]);
+  const [employeesLoading, setEmployeesLoading] = useState(true);
+  const [employeesError, setEmployeesError] = useState("");
+  const [employeeReload, setEmployeeReload] = useState(0);
+  const [attendanceTab, setAttendanceTab] = useState(false);
 
-  const todayRows = records
-    .filter((shift) => {
-      if (!shift.employee_id) return false;
-      if (String(shift.status || "").toLowerCase() === "cancelled") return false;
+  useEffect(() => {
+    let active = true;
 
-      const start = new Date(shift.start_time);
-      const end = new Date(shift.end_time);
-      return start < startOfTomorrow && end > startOfToday;
-    })
-    .map((shift) => ({
-      ...shift,
-      activityStatus: getActivityStatus(shift, now),
-    }))
-    .sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+    async function loadEmployees() {
+      try {
+        setEmployeesLoading(true);
+        setEmployeesError("");
+        const response = await apiClient.get("/employees/all", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!active) return;
+        setEmployees(Array.isArray(response.data?.employees) ? response.data.employees : []);
+      } catch (requestError) {
+        if (!active) return;
+        setEmployees([]);
+        setEmployeesError(
+          requestError?.response?.data?.message ||
+          requestError?.response?.data?.error ||
+          requestError.message ||
+          "Unable to load staff."
+        );
+      } finally {
+        if (active) setEmployeesLoading(false);
+      }
+    }
 
-  const scheduledCount = todayRows.length;
-  const activeNowCount = todayRows.filter(
-    (shift) => shift.activityStatus === "Working"
-  ).length;
-  const awaitingCount = todayRows.filter(
-    (shift) => shift.activityStatus === "Not clocked in"
-  ).length;
-  const upcomingCount = todayRows.filter(
-    (shift) => shift.activityStatus === "Upcoming"
-  ).length;
+    if (token) loadEmployees();
+    else {
+      setEmployees([]);
+      setEmployeesLoading(false);
+    }
 
-  const todayLabel = now.toLocaleDateString([], {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
+    return () => { active = false; };
+  }, [token, employeeReload]);
+
+  const selectedDay = parseDateKey(selectedDate);
+  const nextDay = new Date(selectedDay);
+  nextDay.setDate(nextDay.getDate() + 1);
+
+  const dayShifts = useMemo(() => records.filter((shift) => {
+    if (!shift.employee_id || String(shift.status || "").toLowerCase() === "cancelled") return false;
+    const start = new Date(shift.start_time);
+    const end = new Date(shift.end_time);
+    return start < nextDay && end > selectedDay;
+  }), [records, selectedDate]);
+
+  const staffRows = useMemo(() => {
+    const shiftsByEmployee = new Map();
+    dayShifts.forEach((shift) => {
+      const key = String(shift.employee_id);
+      if (!shiftsByEmployee.has(key)) shiftsByEmployee.set(key, []);
+      shiftsByEmployee.get(key).push(shift);
+    });
+
+    return employees
+      .filter((employee) => employee.role !== "developer")
+      .map((employee) => {
+        const shifts = (shiftsByEmployee.get(String(employee.id)) || [])
+          .sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+        const activeShift = shifts.find((shift) => shift.attendance?.clock_in_at && !shift.attendance?.clock_out_at);
+        const completedShift = shifts.find((shift) => shift.attendance?.clock_in_at && shift.attendance?.clock_out_at);
+        const status = activeShift
+          ? "Working"
+          : shifts.length === 0
+            ? "Off"
+            : completedShift
+              ? "Completed"
+              : "Not clocked in";
+
+        return {
+          id: employee.id,
+          name: employee.full_name || employee.name || employee.email || "Staff member",
+          shifts,
+          status,
+          clockIn: activeShift?.attendance?.clock_in_at || completedShift?.attendance?.clock_in_at || null,
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true }));
+  }, [employees, dayShifts]);
+
+  const workingRows = staffRows.filter((person) => person.status === "Working");
+  const notWorkingRows = staffRows.filter((person) =>
+    person.shifts.length > 0 && !person.shifts.some((shift) => shift.attendance?.clock_in_at)
+  );
+  const visibleRows = activeTab === "working"
+    ? workingRows
+    : activeTab === "not-working"
+      ? notWorkingRows
+      : staffRows;
+
+  const shiftDates = [-2, -1, 0, 1, 2].map((offset) => {
+    const date = new Date(selectedDay);
+    date.setDate(date.getDate() + offset);
+    return date;
   });
+
+  const changeDate = (offset) => {
+    const date = new Date(selectedDay);
+    date.setDate(date.getDate() + offset);
+    setSelectedDate(dateKey(date));
+  };
+
+  const isToday = selectedDate === dateKey(new Date());
 
   return (
     <section className="pd-card pd-staff-overview">
       <div className="pd-staff-overview-heading">
         <div>
-          <h2>{activeTab === "activity" ? "Staff Activity" : "Staff Attendance Overview"}</h2>
-          <p>{activeTab === "activity" ? `Today · ${todayLabel}` : "All recorded shifts"}</p>
+          <h2>{attendanceTab ? "Staff Attendance Overview" : "Staff Activity"}</h2>
+          <p>{attendanceTab ? "All recorded shifts" : "Select a date to view your team"}</p>
         </div>
         <button
           type="button"
           className="pd-staff-refresh"
-          onClick={onRefresh}
-          disabled={loading || !onRefresh}
+          onClick={() => {
+            onRefresh?.();
+            setEmployeeReload((value) => value + 1);
+          }}
+          disabled={loading || employeesLoading}
           aria-label="Refresh staff overview"
           title="Refresh"
         >
@@ -168,53 +242,48 @@ export function StaffOverview({
       </div>
 
       <div className="pd-staff-tabs" role="tablist" aria-label="Staff overview">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "activity"}
-          className={activeTab === "activity" ? "active" : ""}
-          onClick={() => setActiveTab("activity")}
-        >
-          Staff Activity
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "attendance"}
-          className={activeTab === "attendance" ? "active" : ""}
-          onClick={() => setActiveTab("attendance")}
-        >
-          Staff Attendance
-        </button>
+        <button type="button" role="tab" aria-selected={!attendanceTab} className={!attendanceTab ? "active" : ""} onClick={() => setAttendanceTab(false)}>Staff Activity</button>
+        <button type="button" role="tab" aria-selected={attendanceTab} className={attendanceTab ? "active" : ""} onClick={() => setAttendanceTab(true)}>Staff Attendance</button>
       </div>
 
-      {activeTab === "activity" ? (
+      {attendanceTab ? (
         <div role="tabpanel" className="pd-staff-panel">
-          <div className="pd-staff-stats">
-            <div className="pd-staff-stat">
-              <strong>{scheduledCount}</strong>
-              <span>Scheduled</span>
+          <AttendanceContent summary={summary} loading={loading} error={error} />
+        </div>
+      ) : (
+        <div role="tabpanel" className="pd-staff-panel">
+          <div className="pd-activity-date-row">
+            <button type="button" className="pd-activity-date-arrow" onClick={() => changeDate(-1)} aria-label="Previous day"><ChevronLeft size={17}/></button>
+            <div className="pd-activity-date-strip">
+              {shiftDates.map((date) => {
+                const key = dateKey(date);
+                const selected = key === selectedDate;
+                return (
+                  <button type="button" key={key} className={`pd-activity-date ${selected ? "active" : ""}`} onClick={() => setSelectedDate(key)}>
+                    <span>{date.toLocaleDateString([], { weekday: "short" })}</span>
+                    <strong>{date.toLocaleDateString([], { day: "numeric" })}</strong>
+                  </button>
+                );
+              })}
             </div>
-            <div className="pd-staff-stat is-success">
-              <strong>{activeNowCount}</strong>
-              <span>Working now</span>
-            </div>
-            <div className="pd-staff-stat is-warning">
-              <strong>{awaitingCount}</strong>
-              <span>Not clocked in</span>
-            </div>
-            <div className="pd-staff-stat">
-              <strong>{upcomingCount}</strong>
-              <span>Upcoming</span>
-            </div>
+            <button type="button" className="pd-activity-date-arrow" onClick={() => changeDate(1)} aria-label="Next day"><ChevronRight size={17}/></button>
+            <label className="pd-activity-calendar" title="Choose date">
+              <CalendarDays size={17}/>
+              <input type="date" value={selectedDate} onChange={(event) => event.target.value && setSelectedDate(event.target.value)} aria-label="Choose activity date"/>
+            </label>
+          </div>
+          <div className="pd-activity-filter-tabs" role="tablist" aria-label="Filter staff by activity">
+            <button type="button" className={activeTab === "working" ? "active" : ""} onClick={() => setActiveTab("working")}>Working <span>{workingRows.length}</span></button>
+            <button type="button" className={activeTab === "not-working" ? "active" : ""} onClick={() => setActiveTab("not-working")}>Not working <span>{notWorkingRows.length}</span></button>
+            <button type="button" className={activeTab === "scheduled" ? "active" : ""} onClick={() => setActiveTab("scheduled")}>Scheduled <span>{dayShifts.length}</span></button>
           </div>
 
-          {loading ? (
-            <p role="status" className="pd-attendance-message">Loading today's staff…</p>
-          ) : error ? (
-            <p role="alert" className="pd-attendance-message">{error}</p>
-          ) : todayRows.length === 0 ? (
-            <p className="pd-staff-empty">No assigned staff shifts scheduled today.</p>
+          {loading || employeesLoading ? (
+            <p role="status" className="pd-attendance-message">Loading staff activity…</p>
+          ) : error || employeesError ? (
+            <p role="alert" className="pd-attendance-message">{error || employeesError}</p>
+          ) : visibleRows.length === 0 ? (
+            <p className="pd-staff-empty">No staff in this view for the selected date.</p>
           ) : (
             <div className="pd-staff-list">
               <div className="pd-staff-row pd-staff-list-head">
@@ -223,28 +292,20 @@ export function StaffOverview({
                 <span>Clock-in</span>
                 <span>Status</span>
               </div>
-              {todayRows.map((shift) => (
-                <div className="pd-staff-row" key={shift.id}>
-                  <strong className="pd-staff-name">
-                    {shift.employee_name || shift.employee_email || "Staff member"}
-                  </strong>
-                  <span className="pd-staff-shift">
-                    {formatTime(shift.start_time)} – {formatTime(shift.end_time)}
-                  </span>
-                  <span className="pd-staff-clock">
-                    {formatTime(shift.attendance?.clock_in_at)}
-                  </span>
-                  <span className={`pd-staff-status ${shift.activityStatus.toLowerCase().replace(/ /g, "-")}`}>
-                    {shift.activityStatus}
-                  </span>
+              {visibleRows.map((person) => (
+                <div className="pd-staff-row" key={person.id}>
+                  <strong className="pd-staff-name">{person.name}</strong>
+                  <span className="pd-staff-shift">{formatShiftTime(person.shifts)}</span>
+                  <span className="pd-staff-clock">{formatTime(person.clockIn)}</span>
+                  <span className={`pd-staff-status ${person.status.toLowerCase().replace(/ /g, "-")}`}>{person.status}</span>
                 </div>
               ))}
             </div>
           )}
-        </div>
-      ) : (
-        <div role="tabpanel" className="pd-staff-panel">
-          <AttendanceContent summary={summary} loading={loading} error={error} />
+          <p className="pd-activity-date-caption">
+            {selectedDay.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+            {isToday ? " · Today" : ""}
+          </p>
         </div>
       )}
     </section>
