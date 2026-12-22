@@ -354,31 +354,102 @@
   }
 }
 
-/* The native date input overlays the visible control so its picker anchors here. */
-.pd-activity-calendar {
+
+/* Anchored calendar dropdown for Staff Activity */
+.pd-activity-calendar-wrap {
   position: relative;
-  overflow: hidden;
-  font-family: inherit;
-  cursor: pointer;
+  flex: 0 0 auto;
 }
-.pd-activity-date-input {
+.pd-activity-calendar-popover {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 100;
+  width: 276px;
+  padding: 12px;
+  border: 1px solid #e1e8f0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(25, 45, 70, 0.18);
+  color: #27364a;
+}
+.pd-activity-calendar-heading,
+.pd-activity-calendar-heading > div,
+.pd-activity-calendar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pd-activity-calendar-heading {
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.pd-activity-calendar-heading > div { gap: 4px; }
+.pd-activity-calendar-heading button,
+.pd-activity-calendar-footer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
-  opacity: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #42617f;
   cursor: pointer;
 }
-button.pd-activity-calendar:hover {
-  border-color: #c7d8eb;
-  background: #f5f9ff;
-  color: #2869ad;
+.pd-activity-calendar-heading button { width: 28px; height: 28px; }
+.pd-activity-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
 }
-.pln-layout[data-theme="dark"] button.pd-activity-calendar:hover {
-  border-color: #426184;
-  background: #243d5c;
-  color: #d4e5fb;
+.pd-activity-calendar-grid > span,
+.pd-activity-calendar-grid > button {
+  display: grid;
+  height: 30px;
+  place-items: center;
+  font-size: 11px;
+}
+.pd-activity-calendar-grid .weekday { color: #8190a2; font-weight: 600; }
+.pd-activity-calendar-grid .day {
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #34465b;
+  cursor: pointer;
+}
+.pd-activity-calendar-grid .day:hover { background: #edf4fc; }
+.pd-activity-calendar-grid .day.outside { color: #aab5c2; }
+.pd-activity-calendar-grid .day.selected {
+  background: #2874c8;
+  color: #fff;
+  font-weight: 700;
+}
+.pd-activity-calendar-footer {
+  justify-content: flex-end;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #edf1f5;
+}
+.pd-activity-calendar-footer button {
+  padding: 5px 8px;
+  color: #246dbb;
+  font-size: 11px;
+  font-weight: 600;
+}
+.pln-layout[data-theme="dark"] .pd-activity-calendar-popover {
+  border-color: #314965;
+  background: #17283d;
+  color: #e3edf8;
+}
+.pln-layout[data-theme="dark"] .pd-activity-calendar-grid .day { color: #d5e1ef; }
+.pln-layout[data-theme="dark"] .pd-activity-calendar-grid .day.outside { color: #71839a; }
+.pln-layout[data-theme="dark"] .pd-activity-calendar-grid .day:hover { background: #263d59; }
+.pln-layout[data-theme="dark"] .pd-activity-calendar-grid .day.selected { background: #2874c8; color: #fff; }
+.pln-layout[data-theme="dark"] .pd-activity-calendar-heading button,
+.pln-layout[data-theme="dark"] .pd-activity-calendar-footer button { color: #b9d5f5; }
+@media (max-width: 600px) {
+  .pd-activity-calendar-popover {
+    right: 0;
+    width: min(276px, calc(100vw - 32px));
+  }
 }
