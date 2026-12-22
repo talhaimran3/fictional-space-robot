@@ -218,12 +218,6 @@ export function StaffOverview({
   const activeStatus = { working: "Working", "not-clocked-in": "Not clocked in", upcoming: "Upcoming", off: "Off", completed: "Completed" }[activeTab];
   const visibleRows = statusRows[activeStatus] || statusRows.Working;
 
-  const shiftDates = [-2, -1, 0, 1, 2].map((offset) => {
-    const date = new Date(selectedDay);
-    date.setDate(date.getDate() + offset);
-    return date;
-  });
-
   const changeDate = (offset) => {
     const date = new Date(selectedDay);
     date.setDate(date.getDate() + offset);
@@ -266,23 +260,20 @@ export function StaffOverview({
       ) : (
         <div role="tabpanel" className="pd-staff-panel">
           <div className="pd-activity-date-row">
-            <button type="button" className="pd-activity-date-arrow" onClick={() => changeDate(-1)} aria-label="Previous day"><ChevronLeft size={17}/></button>
-            <div className="pd-activity-date-strip">
-              {shiftDates.map((date) => {
-                const key = dateKey(date);
-                const selected = key === selectedDate;
-                return (
-                  <button type="button" key={key} className={`pd-activity-date ${selected ? "active" : ""}`} onClick={() => setSelectedDate(key)}>
-                    <span>{date.toLocaleDateString([], { weekday: "short" })}</span>
-                    <strong>{date.toLocaleDateString([], { day: "numeric" })}</strong>
-                  </button>
-                );
-              })}
+            <button type="button" className="pd-activity-date-arrow" onClick={() => changeDate(-1)} aria-label="Previous day"><ChevronLeft size={18}/></button>
+            <div className="pd-activity-date-current" aria-live="polite">
+              <strong>{selectedDay.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</strong>
+              {isToday ? (
+                <span className="pd-activity-today">Today</span>
+              ) : (
+                <button type="button" className="pd-activity-today pd-activity-today-button" onClick={() => setSelectedDate(dateKey(new Date()))}>Today</button>
+              )}
             </div>
-            <button type="button" className="pd-activity-date-arrow" onClick={() => changeDate(1)} aria-label="Next day"><ChevronRight size={17}/></button>
-            <label className="pd-activity-calendar" title="Choose date">
-              <CalendarDays size={17}/>
-              <input type="date" value={selectedDate} onChange={(event) => event.target.value && setSelectedDate(event.target.value)} aria-label="Choose activity date"/>
+            <button type="button" className="pd-activity-date-arrow" onClick={() => changeDate(1)} aria-label="Next day"><ChevronRight size={18}/></button>
+            <label className="pd-activity-calendar" title="Pick a date">
+              <CalendarDays size={16}/>
+              <span>Pick a date</span>
+              <input type="date" value={selectedDate} onChange={(event) => event.target.value && setSelectedDate(event.target.value)} aria-label="Pick a date"/>
             </label>
           </div>
           <div className="pd-activity-filter-tabs" role="tablist" aria-label="Filter staff by activity">
@@ -330,10 +321,6 @@ export function StaffOverview({
               ))}
             </div>
           )}
-          <p className="pd-activity-date-caption">
-            {selectedDay.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-            {isToday ? " · Today" : ""}
-          </p>
         </div>
       )}
     </section>
