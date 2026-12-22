@@ -56,3 +56,25 @@
   .pd-activity-filter-tabs{gap:5px}
   .pd-activity-filter-tabs button{flex:0 0 auto;padding:7px 9px;font-size:10px}
 }
+
+
+/* Compact single-day navigator */
+.pd-activity-date-row{display:grid;grid-template-columns:36px minmax(0,1fr) 36px auto;align-items:center;gap:10px;margin:0 0 16px}
+.pd-activity-date-current{display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;text-align:center}
+.pd-activity-date-current strong{color:#263b57;font-size:14px;font-weight:650;white-space:nowrap}
+.pd-activity-today{display:inline-flex;align-items:center;justify-content:center;padding:4px 9px;border-radius:99px;background:#eaf3ff;color:#2869ad;font-size:11px;font-weight:650;white-space:nowrap}
+.pd-activity-today-button{border:0;cursor:pointer}
+.pd-activity-date-arrow{width:36px;height:36px}
+.pd-activity-calendar{display:flex;width:auto;min-width:112px;height:36px;flex:0 0 auto;flex-direction:row;align-items:center;justify-content:center;gap:7px;padding:0 10px;font-size:11px;font-weight:600;white-space:nowrap}
+.pd-activity-calendar input{z-index:1}
+.pd-activity-date-caption{display:none}
+.pln-layout[data-theme="dark"] .pd-activity-date-current strong{color:#e5edf8}
+.pln-layout[data-theme="dark"] .pd-activity-today{background:#203c60;color:#b7d2f6}
+@media(max-width:600px){
+  .pd-activity-date-row{grid-template-columns:32px minmax(0,1fr) 32px auto;gap:5px}
+  .pd-activity-date-current{flex-direction:column;gap:3px}
+  .pd-activity-date-current strong{font-size:12px}
+  .pd-activity-date-arrow{width:32px;height:34px}
+  .pd-activity-calendar{min-width:36px;width:36px;padding:0}
+  .pd-activity-calendar span{display:none}
+}
