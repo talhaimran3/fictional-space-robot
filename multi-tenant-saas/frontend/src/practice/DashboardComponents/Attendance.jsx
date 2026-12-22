@@ -114,8 +114,7 @@ export function StaffOverview({
   const [employeesError, setEmployeesError] = useState("");
   const [employeeReload, setEmployeeReload] = useState(0);
   const [attendanceTab, setAttendanceTab] = useState(false);
-  const dateInputRef = useRef(null);
-  const calendarButtonRef = useRef(null);
+
 
   useEffect(() => {
     let active = true;
@@ -228,26 +227,6 @@ export function StaffOverview({
 
   const isToday = selectedDate === dateKey(new Date());
 
-  const openDatePicker = () => {
-    const input = dateInputRef.current;
-    const button = calendarButtonRef.current;
-    if (!input || !button) return;
-
-    // Anchor the native picker to the visible button, not the page's top-left.
-    const rect = button.getBoundingClientRect();
-    input.style.top = `${rect.top}px`;
-    input.style.left = `${rect.left}px`;
-    input.style.width = `${rect.width}px`;
-    input.style.height = `${rect.height}px`;
-
-    if (typeof input.showPicker === "function") {
-      input.showPicker();
-    } else {
-      input.focus();
-      input.click();
-    }
-  };
-
   return (
     <section className="pd-card pd-staff-overview">
       <div className="pd-staff-overview-heading">
@@ -292,19 +271,17 @@ export function StaffOverview({
               )}
             </div>
             <button type="button" className="pd-activity-date-arrow" onClick={() => changeDate(1)} aria-label="Next day"><ChevronRight size={18}/></button>
-            <button ref={calendarButtonRef} type="button" className="pd-activity-calendar" onClick={openDatePicker} title="Pick a date">
+            <label className="pd-activity-calendar" title="Pick a date">
               <CalendarDays size={16}/>
               <span>Pick a date</span>
-            </button>
-            <input
-              ref={dateInputRef}
-              className="pd-activity-date-input"
-              type="date"
-              value={selectedDate}
-              onChange={(event) => event.target.value && setSelectedDate(event.target.value)}
-              aria-label="Pick a date"
-              tabIndex={-1}
-            />
+              <input
+                className="pd-activity-date-input"
+                type="date"
+                value={selectedDate}
+                onChange={(event) => event.target.value && setSelectedDate(event.target.value)}
+                aria-label="Pick a date"
+              />
+            </label>
           </div>
           <div className="pd-activity-filter-tabs" role="tablist" aria-label="Filter staff by activity">
             {[
