@@ -15,7 +15,12 @@ import { useOrganizations } from "../hooks/useOrganizations";
 import { useShifts } from "../hooks/useShifts";
 import ShiftCalendar from "./ShiftCalendar";
 import ShiftModal from "./ShiftModal";
-import { getEmployeeAllocatedHours, getRotaPeriodShifts } from "./shiftHours";
+import {
+  formatAllocatedHours,
+  getEmployeeAllocatedHours,
+  getRotaPeriodShifts,
+  getShiftDurationHours,
+} from "./shiftHours";
 import { printRotaPreview } from "./rotaPdf.js";
 import "./PlannrShifts.css";
 
@@ -173,6 +178,10 @@ export default function PlannrShifts() {
   );
   const employeeHours = useMemo(
     () => getEmployeeAllocatedHours(periodShifts),
+    [periodShifts],
+  );
+  const periodHours = useMemo(
+    () => periodShifts.reduce((total, shift) => total + getShiftDurationHours(shift), 0),
     [periodShifts],
   );
   const allocationPeriodLabel = view === "month" ? "this month" : "this week";
@@ -443,7 +452,9 @@ export default function PlannrShifts() {
             {canManage ? (isDeveloper ? "Developer access" : "Schedule manager") : "Read-only access"}
           </span>
           <span className="pln-shifts__count">
-            <strong>{shifts.length}</strong> {shifts.length === 1 ? "shift" : "shifts"} in this organization
+            <strong>{periodShifts.length}</strong> {periodShifts.length === 1 ? "shift" : "shifts"}
+            <span aria-hidden="true"> · </span>
+            <strong>{formatAllocatedHours(periodHours)}</strong> {allocationPeriodLabel}
           </span>
         </div>
       </header>
@@ -601,7 +612,7 @@ export default function PlannrShifts() {
             )}
             {organizations.map((organization) => (
               <option key={organization.id} value={organization.id}>
-                {organization.name}{organization.id === organizationId ? ` · ${shifts.length} ${shifts.length === 1 ? "shift" : "shifts"}` : ""}
+                {organization.name}{organization.id === organizationId ? ` · ${periodShifts.length} ${periodShifts.length === 1 ? "shift" : "shifts"}` : ""}
               </option>
             ))}
           </select>
