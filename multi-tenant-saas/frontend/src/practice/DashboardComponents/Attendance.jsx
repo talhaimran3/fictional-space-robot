@@ -107,7 +107,7 @@ export function StaffOverview({
   onRefresh,
 }) {
   const { token } = useAuth();
-  const [activeTab, setActiveTab] = useState("scheduled");
+  const [activeTab, setActiveTab] = useState("working");
   const [selectedDate, setSelectedDate] = useState(() => dateKey(new Date()));
   const [employees, setEmployees] = useState([]);
   const [employeesLoading, setEmployeesLoading] = useState(true);
@@ -174,36 +174,48 @@ export function StaffOverview({
       .map((employee) => {
         const shifts = (shiftsByEmployee.get(String(employee.id)) || [])
           .sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
-        const activeShift = shifts.find((shift) => shift.attendance?.clock_in_at && !shift.attendance?.clock_out_at);
-        const completedShift = shifts.find((shift) => shift.attendance?.clock_in_at && shift.attendance?.clock_out_at);
+        const now = new Date();
+        const activeShift = shifts.find((shift) =>
+          shift.attendance?.clock_in_at && !shift.attendance?.clock_out_at
+        );
+        const notClockedShift = shifts.find((shift) =>
+          !shift.attendance?.clock_in_at && new Date(shift.start_time) <= now
+        );
+        const upcomingShift = shifts.find((shift) =>
+          !shift.attendance?.clock_in_at && new Date(shift.start_time) > now
+        );
+        const completedShift = shifts.find((shift) =>
+          shift.attendance?.clock_in_at && shift.attendance?.clock_out_at
+        );
         const status = activeShift
           ? "Working"
-          : shifts.length === 0
-            ? "Off"
-            : completedShift
-              ? "Completed"
-              : "Not clocked in";
+          : notClockedShift
+            ? "Not clocked in"
+            : upcomingShift
+              ? "Upcoming"
+              : completedShift
+                ? "Completed"
+                : shifts.length === 0
+                  ? "Off"
+                  : "Not clocked in";
+        const statusShift = activeShift || notClockedShift || upcomingShift || completedShift || shifts[0];
 
         return {
           id: employee.id,
           name: employee.full_name || employee.name || employee.email || "Staff member",
           shifts,
           status,
-          clockIn: activeShift?.attendance?.clock_in_at || completedShift?.attendance?.clock_in_at || null,
+          clockIn: statusShift?.attendance?.clock_in_at || null,
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true }));
   }, [employees, dayShifts]);
 
-  const workingRows = staffRows.filter((person) => person.status === "Working");
-  const notWorkingRows = staffRows.filter((person) =>
-    person.shifts.length > 0 && !person.shifts.some((shift) => shift.attendance?.clock_in_at)
+  const statusOrder = ["Working", "Not clocked in", "Upcoming", "Off", "Completed"];
+  const statusRows = Object.fromEntries(
+    statusOrder.map((status) => [status, staffRows.filter((person) => person.status === status)])
   );
-  const visibleRows = activeTab === "working"
-    ? workingRows
-    : activeTab === "not-working"
-      ? notWorkingRows
-      : staffRows;
+  const visibleRows = statusRows[activeTab] || statusRows.Working;
 
   const shiftDates = [-2, -1, 0, 1, 2].map((offset) => {
     const date = new Date(selectedDay);
@@ -273,9 +285,24 @@ export function StaffOverview({
             </label>
           </div>
           <div className="pd-activity-filter-tabs" role="tablist" aria-label="Filter staff by activity">
-            <button type="button" className={activeTab === "working" ? "active" : ""} onClick={() => setActiveTab("working")}>Working <span>{workingRows.length}</span></button>
-            <button type="button" className={activeTab === "not-working" ? "active" : ""} onClick={() => setActiveTab("not-working")}>Not working <span>{notWorkingRows.length}</span></button>
-            <button type="button" className={activeTab === "scheduled" ? "active" : ""} onClick={() => setActiveTab("scheduled")}>Scheduled <span>{staffRows.length}</span></button>
+            {[
+              ["Working", "working"],
+              ["Not clocked in", "not-clocked-in"],
+              ["Upcoming", "upcoming"],
+              ["Off", "off"],
+              ["Completed", "completed"],
+            ].map(([label, status]) => (
+              <button
+                type="button"
+                key={status}
+                role="tab"
+                aria-selected={activeTab === status}
+                className={activeTab === status ? "active" : ""}
+                onClick={() => setActiveTab(status)}
+              >
+                {label} <span>{statusRows[label].length}</span>
+              </button>
+            ))}
           </div>
 
           {loading || employeesLoading ? (
