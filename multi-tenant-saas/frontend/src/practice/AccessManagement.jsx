@@ -95,7 +95,7 @@ export default function AccessManagement() {
     setSelectedUser(null);
   };
 
-  if (user?.role !== "developer") return null;
+  if (user?.role !== "developer") return <div className="am-page"><div className="am-message am-error">Developer access is required to view this page.</div></div>;
 
   return (
     <section className="am-page">
