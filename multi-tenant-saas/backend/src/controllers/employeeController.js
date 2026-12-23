@@ -43,6 +43,7 @@ const safeEmployee = async (row, req) => ({
   full_name: row.full_name,
   role: row.role,
   organization_id: row.organization_id,
+  organization: row.organization || null,
   phone: row.phone || null,
   hourly_rate: row.hourly_rate ?? null,
   status: row.status,
