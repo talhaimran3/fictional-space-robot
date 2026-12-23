@@ -1,4 +1,4 @@
-import { BarChart3, House, Moon, Sun } from "lucide-react";
+import { BarChart3, House, Moon, ShieldCheck, Sun } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
 import MobileMenuButton from "./MobileMenuButton";
@@ -12,6 +12,7 @@ export default function TopBar({
 }) {
   const { user } = useAuth();
   const canViewBudget = ["developer", "admin", "manager"].includes(user?.role);
+  const isDeveloper = user?.role === "developer";
   const isDark = theme === "dark";
 
   return (
@@ -26,6 +27,18 @@ export default function TopBar({
           <House size={18} aria-hidden="true" />
           <span>Home</span>
         </Link>
+
+        {isDeveloper && (
+          <Link
+            className="pl-budget-link pl-access-link"
+            to="/admin2/access-management"
+            aria-label="Open Access Management"
+            title="Access Management"
+          >
+            <ShieldCheck size={18} aria-hidden="true" />
+            <span>Access Management</span>
+          </Link>
+        )}
 
         {canViewBudget && (
           <Link
