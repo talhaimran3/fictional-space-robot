@@ -1,4 +1,4 @@
-Devise an option to select an organization to a person from people page 
+Devise an option to select an organization to a person from people page people forum
 
 
 git add .
