@@ -78,7 +78,8 @@ export default function PlannrPeoples() {
       } else {
         await apiClient.put(`/employees/update/${encodeURIComponent(modal.person.id)}`, {
           full_name: form.full_name, email: form.email, phone: form.phone,
-          role: form.role, hourly_rate: form.hourly_rate === "" ? null : Number(form.hourly_rate),
+          role: form.role, organization_id: isDeveloper ? form.organization_id : undefined,
+          hourly_rate: form.hourly_rate === "" ? null : Number(form.hourly_rate),
         }, { headers: { Authorization: `Bearer ${token}` } });
       }
       setModal(null); await load();
@@ -144,7 +145,7 @@ export default function PlannrPeoples() {
           <label>Access level<select value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>{(isDeveloper ? [...roles, "developer"] : roles).map((role) => <option key={role} value={role}>{role[0].toUpperCase() + role.slice(1)}</option>)}</select></label>
           <label>Hourly rate<input type="number" min="0" step="0.01" value={form.hourly_rate} onChange={(event) => setForm({ ...form, hourly_rate: event.target.value })}/></label>
           {modal.mode === "create" && <label>Temporary password<input type="password" minLength="8" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required/></label>}
-          {isDeveloper && modal.mode === "create" && <label>Organization<select value={form.organization_id} onChange={(event) => setForm({ ...form, organization_id: event.target.value })} required>{organizations.map((organization) => <option value={organization.id} key={organization.id}>{organization.name}</option>)}</select></label>}
+          {isDeveloper && <label>Organization<select value={form.organization_id} onChange={(event) => setForm({ ...form, organization_id: event.target.value })} required><option value="">Select organization</option>{organizations.filter((organization) => organization.status === "active").map((organization) => <option value={organization.id} key={organization.id}>{organization.name}</option>)}</select></label>}
           </>}
           {error && <div className="pp-error" role="alert">{error}</div>}
           <footer><button type="button" className="pp-outline-button" onClick={() => setModal(null)} disabled={saving}>Cancel</button><button type="submit" className="pp-primary-button" disabled={saving}>{saving ? "Saving…" : modal.mode === "password" ? "Update password" : "Save staff"}</button></footer>
