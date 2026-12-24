@@ -619,7 +619,7 @@ export default function PlannrShifts() {
             )}
             {organizations.map((organization) => (
               <option key={organization.id} value={organization.id}>
-                {organization.name}{organization.id === organizationId ? ` · ${periodShifts.length} ${periodShifts.length === 1 ? "shift" : "shifts"}` : ""}
+                {organization.name}{organization.status === "inactive" ? " (Inactive)" : ""}{organization.id === organizationId ? ` · ${periodShifts.length} ${periodShifts.length === 1 ? "shift" : "shifts"}` : ""}
               </option>
             ))}
           </select>
