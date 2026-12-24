@@ -72,11 +72,6 @@ function OrganizationRow({
   const memberTotal = getMembers(organization).length;
   const shiftTotal = getShifts(organization).length;
   const isActive = organization.status === "active";
-  const statusLabel = isActive
-    ? "Active"
-    : organization.status === "inactive"
-      ? "Inactive"
-      : "Unknown";
   const initials = (organization.name || "O")
     .trim()
     .split(/\s+/)
@@ -96,7 +91,7 @@ function OrganizationRow({
           )}
         </div>
         <div className="pln-orgs__organization-copy">
-          <strong>{organization.name}</strong>
+          <strong>{organization.name}{organization.status === "inactive" ? " (Inactive)" : ""}</strong>
           <span>{organization.slug ? `/${organization.slug}` : "No slug"}</span>
         </div>
       </div>
@@ -120,12 +115,6 @@ function OrganizationRow({
       <div className="pln-orgs__date-cell">
         <small>Created</small>
         <span>{formatDate(organization.created_at)}</span>
-      </div>
-
-      <div className="pln-orgs__status-cell">
-        <span className={`pln-orgs__status pln-orgs__status--${organization.status || "unknown"}`}>
-          {statusLabel}
-        </span>
       </div>
 
       <div className="pln-orgs__actions-cell">
@@ -637,7 +626,6 @@ export default function PlannrOrganization() {
             <span>MEMBERS</span>
             <span>SHIFTS</span>
             <span>CREATED</span>
-            <span>STATUS</span>
             <span>ACTIONS</span>
           </div>
 
