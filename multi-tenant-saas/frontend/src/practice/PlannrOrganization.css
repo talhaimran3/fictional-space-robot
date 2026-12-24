@@ -300,9 +300,9 @@
 .pln-orgs__table-head,
 .pln-orgs__table-row {
   display: grid;
-  grid-template-columns: minmax(220px, 2.1fr) minmax(78px, 0.65fr) minmax(78px, 0.65fr) minmax(105px, 0.85fr) minmax(85px, 0.7fr) minmax(125px, 1fr);
+  grid-template-columns: minmax(220px, 2.1fr) minmax(78px, 0.65fr) minmax(78px, 0.65fr) minmax(105px, 0.85fr) minmax(125px, 1fr);
   align-items: center;
-  min-width: 850px;
+  min-width: 760px;
 }
 
 .pln-orgs__table-head {
@@ -973,7 +973,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
-      "organization organization status"
+      "organization organization organization"
       "members shifts created"
       "actions actions actions";
     gap: 13px 8px;
