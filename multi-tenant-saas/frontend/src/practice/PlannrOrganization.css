@@ -1107,3 +1107,17 @@
     border-bottom: 1px solid #e5ebf3;
   }
 }
+
+
+/* Organization profile form */
+.pln-orgs__organization-mark img{width:100%;height:100%;object-fit:contain;border-radius:inherit;background:#fff}
+.pln-orgs__logo-field{display:flex;flex-direction:column;gap:8px;color:#536982;font-size:11px;font-weight:650}
+.pln-orgs__logo-field>span small,.pln-orgs__modal-form label>span small{display:block;margin-top:3px;color:#8a9bb0;font-size:10px;font-weight:400}
+.pln-orgs__logo-control{display:flex;align-items:center;gap:12px}
+.pln-orgs__logo-preview{display:grid;width:58px;height:58px;place-items:center;overflow:hidden;border:1px dashed #cbd8e6;border-radius:11px;background:#f7faff;color:#8a9bb0}
+.pln-orgs__logo-preview img{width:100%;height:100%;object-fit:contain}
+.pln-orgs__logo-upload{display:inline-flex;align-items:center;gap:7px;width:max-content;padding:9px 12px;border:1px solid #d9e5f1;border-radius:8px;background:#fff;color:#426eab;font-size:11px;cursor:pointer}
+.pln-orgs__logo-upload input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.pln-orgs__form-section-title{padding-top:5px;border-top:1px solid #edf1f6;color:#26364c;font-size:12px;font-weight:750}
+.pln-orgs__regional-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){.pln-orgs__regional-grid{grid-template-columns:1fr}.pln-orgs__modal{max-height:94dvh;overflow:auto}.pln-orgs__modal-form{padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
