@@ -786,9 +786,24 @@
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.pln-orgs__modal-form input:focus {
+.pln-orgs__modal-form input:focus,
+.pln-orgs__modal-form select:focus {
   border-color: #6ba1f7;
+  outline: none;
   box-shadow: 0 0 0 3px rgba(40, 116, 239, 0.11);
+}
+
+.pln-orgs__modal-form select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #dbe4ef;
+  border-radius: 9px;
+  background: #fff;
+  color: #283a52;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .pln-orgs__modal-form input::placeholder {
