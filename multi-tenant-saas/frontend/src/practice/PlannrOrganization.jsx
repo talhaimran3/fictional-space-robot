@@ -14,6 +14,7 @@ import {
   MoreHorizontal,
   Power,
   RotateCcw,
+  ImagePlus,
 } from "lucide-react";
 import { useAuth } from "../context/authContext";
 import apiClient from "../api/client";
@@ -87,7 +88,13 @@ function OrganizationRow({
   return (
     <div className="pln-orgs__table-row">
       <div className="pln-orgs__organization-cell">
-        <div className="pln-orgs__organization-mark">{initials || "O"}</div>
+        <div className="pln-orgs__organization-mark">
+          {organization.logo_url ? (
+            <img src={organization.logo_url} alt="" />
+          ) : (
+            initials || "O"
+          )}
+        </div>
         <div className="pln-orgs__organization-copy">
           <strong>{organization.name}</strong>
           <span>{organization.slug ? `/${organization.slug}` : "No slug"}</span>
@@ -184,6 +191,12 @@ export default function PlannrOrganization() {
   const [modalOrganization, setModalOrganization] = useState(undefined);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
+  const [country, setCountry] = useState("");
+  const [timeZone, setTimeZone] = useState("");
+  const [currency, setCurrency] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [logoFile, setLogoFile] = useState(null);
+  const [logoPreview, setLogoPreview] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -269,6 +282,12 @@ export default function PlannrOrganization() {
     setModalOrganization(null);
     setName("");
     setSlug("");
+    setCountry("");
+    setTimeZone("");
+    setCurrency("");
+    setContactEmail("");
+    setLogoFile(null);
+    setLogoPreview("");
     setSlugEdited(false);
     setFormError("");
     setNotice("");
@@ -278,6 +297,12 @@ export default function PlannrOrganization() {
     setModalOrganization(organization);
     setName(organization.name || "");
     setSlug(organization.slug || "");
+    setCountry(organization.country || "");
+    setTimeZone(organization.time_zone || "");
+    setCurrency(organization.currency || "");
+    setContactEmail(organization.contact_email || "");
+    setLogoFile(null);
+    setLogoPreview(organization.logo_url || "");
     // Keep an existing tenant slug stable when its display name is edited.
     setSlugEdited(true);
     setFormError("");
@@ -321,7 +346,14 @@ export default function PlannrOrganization() {
     setFormError("");
     try {
       const headers = { Authorization: `Bearer ${token || ""}` };
-      const payload = { name: cleanName, slug: cleanSlug };
+      const payload = {
+        name: cleanName,
+        slug: cleanSlug,
+        country,
+        time_zone: timeZone,
+        currency,
+        contact_email: contactEmail.trim() || null,
+      };
       const response = modalOrganization
         ? await apiClient.put(
             `/admin/update-tenant/${encodeURIComponent(modalOrganization.id)}`,
@@ -330,9 +362,31 @@ export default function PlannrOrganization() {
           )
         : await apiClient.post("/admin/create-tenant", payload, { headers });
 
-      const savedOrganization = response.data?.data;
+      let savedOrganization = response.data?.data;
       if (!savedOrganization?.id) {
         throw new Error("The server did not return the saved organization.");
+      }
+
+      let logoUploadError = "";
+      if (logoFile) {
+        try {
+          const logoResponse = await apiClient.put(
+            `/admin/organizations/${encodeURIComponent(savedOrganization.id)}/logo`,
+            logoFile,
+            {
+              headers: {
+                Authorization: `Bearer ${token || ""}`,
+                "Content-Type": logoFile.type,
+              },
+            },
+          );
+          savedOrganization = logoResponse.data?.data || savedOrganization;
+        } catch (uploadError) {
+          logoUploadError =
+            uploadError?.response?.data?.error ||
+            uploadError.message ||
+            "Logo upload failed.";
+        }
       }
 
       if (modalOrganization) {
@@ -343,13 +397,21 @@ export default function PlannrOrganization() {
               : organization,
           ),
         );
-        setNotice(`${cleanName} was updated successfully.`);
+        setNotice(
+          logoUploadError
+            ? `${cleanName} was updated, but the logo could not be uploaded: ${logoUploadError}`
+            : `${cleanName} was updated successfully.`,
+        );
       } else {
         setOrganizations((current) => [
           { ...savedOrganization, members: [], shifts: [] },
           ...current,
         ]);
-        setNotice(`${cleanName} was created successfully.`);
+        setNotice(
+          logoUploadError
+            ? `${cleanName} was created, but the logo could not be uploaded: ${logoUploadError}`
+            : `${cleanName} was created successfully.`,
+        );
       }
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event("plannr:organizations-updated"));
@@ -714,6 +776,101 @@ export default function PlannrOrganization() {
                   Used as a unique identifier. Use lowercase letters, numbers,
                   and hyphens.
                 </small>
+              </label>
+              <div className="pln-orgs__logo-field">
+                <span>Organization logo <small>Optional · PNG, JPG or WebP · Max 5 MB</small></span>
+                <div className="pln-orgs__logo-control">
+                  <div className="pln-orgs__logo-preview">
+                    {logoPreview ? <img src={logoPreview} alt="Organization logo preview" /> : <ImagePlus size={22} />}
+                  </div>
+                  <label className="pln-orgs__logo-upload">
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (!file) return;
+                        if (file.size > 5 * 1024 * 1024) {
+                          setFormError("Logo must be 5 MB or smaller.");
+                          event.target.value = "";
+                          return;
+                        }
+                        setFormError("");
+                        setLogoFile(file);
+                        setLogoPreview(URL.createObjectURL(file));
+                      }}
+                    />
+                    <ImagePlus size={15} />
+                    {logoPreview ? "Change logo" : "Upload logo"}
+                  </label>
+                </div>
+              </div>
+
+              <div className="pln-orgs__form-section-title">Regional settings</div>
+              <label>
+                <span>Country</span>
+                <select
+                  value={country}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setCountry(value);
+                    const defaults = {
+                      GB: ["Europe/London", "GBP"],
+                      PK: ["Asia/Karachi", "PKR"],
+                      US: ["America/New_York", "USD"],
+                      CA: ["America/Toronto", "CAD"],
+                      AU: ["Australia/Sydney", "AUD"],
+                    };
+                    if (defaults[value]) {
+                      setTimeZone(defaults[value][0]);
+                      setCurrency(defaults[value][1]);
+                    }
+                  }}
+                  required
+                >
+                  <option value="">Select country</option>
+                  <option value="GB">United Kingdom</option>
+                  <option value="PK">Pakistan</option>
+                  <option value="US">United States</option>
+                  <option value="CA">Canada</option>
+                  <option value="AU">Australia</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </label>
+              <div className="pln-orgs__regional-grid">
+                <label>
+                  <span>Time zone</span>
+                  <select value={timeZone} onChange={(event) => setTimeZone(event.target.value)} required>
+                    <option value="">Select time zone</option>
+                    <option value="Europe/London">Europe/London</option>
+                    <option value="Asia/Karachi">Asia/Karachi</option>
+                    <option value="America/New_York">America/New_York</option>
+                    <option value="America/Toronto">America/Toronto</option>
+                    <option value="Australia/Sydney">Australia/Sydney</option>
+                    <option value="UTC">UTC</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Currency</span>
+                  <select value={currency} onChange={(event) => setCurrency(event.target.value)} required>
+                    <option value="">Select currency</option>
+                    <option value="GBP">GBP (£)</option>
+                    <option value="PKR">PKR (Rs)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="CAD">CAD ($)</option>
+                    <option value="AUD">AUD ($)</option>
+                    <option value="EUR">EUR (€)</option>
+                  </select>
+                </label>
+              </div>
+              <label>
+                <span>Organization email <small>Optional</small></span>
+                <input
+                  type="email"
+                  value={contactEmail}
+                  onChange={(event) => setContactEmail(event.target.value)}
+                  placeholder="company@example.com"
+                />
               </label>
 
               {formError && (
