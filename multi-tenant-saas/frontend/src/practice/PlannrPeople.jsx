@@ -45,7 +45,7 @@ export default function PlannrPeoples() {
   }, [load]);
 
   const openCreate = () => {
-    setForm({ full_name: "", email: "", phone: "", role: "staff", password: "", confirm_password: "", hourly_rate: "25", organization_id: user?.organization_id || user?.organizationId || organizations[0]?.id || "" });
+    setForm({ full_name: "", email: "", phone: "", role: "staff", password: "", confirm_password: "", hourly_rate: "25", organization_id: user?.organization_id || user?.organizationId || organizations.find((organization) => organization.status === "active")?.id || "" });
     setModal({ mode: "create" });
   };
   const openEdit = (person) => {
