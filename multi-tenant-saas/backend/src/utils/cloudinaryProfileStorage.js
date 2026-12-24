@@ -53,3 +53,26 @@ export const getCloudinaryProfileImageUrl = (publicId) => {
   const safePublicId = String(publicId).split("/").map(encodeURIComponent).join("/");
   return `https://res.cloudinary.com/${encodeURIComponent(cloudName)}/image/upload/f_auto,q_auto,c_fill,g_face,w_400,h_400/${safePublicId}`;
 };
+
+
+export const uploadCloudinaryOrganizationLogo = async (buffer, contentType, organizationId) => {
+  if (!Buffer.isBuffer(buffer) || !buffer.length) {
+    throw new Error("A valid organization logo is required.");
+  }
+  const { apiKey } = getCloudinaryConfig();
+  const timestamp = Math.floor(Date.now() / 1000);
+  const safeId = String(organizationId).replace(/[^a-zA-Z0-9_-]/g, "");
+  const publicId = `shiftpulse/organizations/${safeId}-${crypto.randomUUID()}`;
+  const form = new FormData();
+  form.append("file", new Blob([buffer], { type: contentType }), "organization-logo");
+  form.append("timestamp", String(timestamp));
+  form.append("public_id", publicId);
+  form.append("api_key", apiKey);
+  return cloudinaryRequest("upload", form);
+};
+
+export const getCloudinaryOrganizationLogoUrl = (publicId) => {
+  const { cloudName } = getCloudinaryConfig();
+  const safePublicId = String(publicId).split("/").map(encodeURIComponent).join("/");
+  return `https://res.cloudinary.com/${encodeURIComponent(cloudName)}/image/upload/f_auto,q_auto,c_limit,w_480,h_240/${safePublicId}`;
+};
