@@ -1,4 +1,6 @@
 import { Fingerprint, ScanFace, QrCode, Info, Clock3 } from "lucide-react";
+import { Navigate } from "react-router-dom";
+import { useAuth } from "../context/authContext";
 import "./DeveloperAttendancePreview.css";
 
 const METHODS = [
@@ -8,6 +10,11 @@ const METHODS = [
 ];
 
 export default function DeveloperAttendancePreview() {
+  const { user } = useAuth();
+  const role = String(user?.role || "").toLowerCase();
+
+  if (role !== "developer") return <Navigate to="/admin2" replace />;
+
   return (
     <div className="dev-attendance-page">
       <div className="dev-attendance-heading">
