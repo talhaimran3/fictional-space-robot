@@ -1,5 +1,6 @@
 // src/routes/adminRoutes.jsx
 import { Route } from "react-router-dom";
+import DeveloperAttendancePreview from "../practice/DeveloperAttendancePreview";
 import PlannrShifts from "../practice/PlannrShifts";
 import PlannrPeoples from "../practice/PlannrPeople";
 import WorkspaceHome from "../practice/WorkspaceHome";
@@ -28,6 +29,7 @@ export const adminRoutes = (
       <Route path="admin2/organizations" element={<PlannrOrganization />} />
       <Route path="admin2/budget-performance" element={<BudgetPerformance />} />
       <Route path="admin2/access-management" element={<AccessManagement />} />
+      <Route path="admin2/attendance" element={<DeveloperAttendancePreview />} />
     </Route>
   </>
 );
