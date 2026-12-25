@@ -2,6 +2,7 @@ import {
   Building2,
   CalendarDays,
   Clock3,
+  Fingerprint,
   LayoutDashboard,
   Users,
   UserRound,
@@ -20,4 +21,8 @@ export const STAFF_ITEMS = [
   { label: "My Schedule", icon: CalendarDays, path: "/admin2/my-schedule" },
   { label: "My Timesheets", icon: Clock3, path: "/admin2/my-hours" },
   { label: "Team", icon: UserRound, path: "/admin2/team" },
+];
+
+export const DEVELOPER_ITEMS = [
+  { label: "Attendance", icon: Fingerprint, path: "/admin2/attendance" },
 ];
