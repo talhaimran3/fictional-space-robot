@@ -4,7 +4,7 @@ import { useAuth } from "../../context/authContext";
 import SidebarHeader from "./SidebarHeader";
 import SidebarNav from "./SidebarNav";
 import SidebarProfile from "./SidebarProfile";
-import { MANAGEMENT_ITEMS, STAFF_ITEMS } from "./navigation";
+import { DEVELOPER_ITEMS, MANAGEMENT_ITEMS, STAFF_ITEMS } from "./navigation";
 import "./Sidebar.css";
 
 export default function Sidebar({
@@ -15,7 +15,12 @@ export default function Sidebar({
 }) {
   const { user } = useAuth();
   const { pathname } = useLocation();
-  const items = user?.role === "staff" ? STAFF_ITEMS : MANAGEMENT_ITEMS;
+  const role = String(user?.role || "").toLowerCase();
+  const isDeveloper = role === "developer";
+  const items = [
+    ...(role === "staff" ? STAFF_ITEMS : MANAGEMENT_ITEMS),
+    ...(isDeveloper ? DEVELOPER_ITEMS : []),
+  ];
   const activePath = pathname === "/admin2/dashboard" ? "/admin2" : pathname;
 
   useEffect(() => {
