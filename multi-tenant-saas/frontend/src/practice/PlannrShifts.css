@@ -2645,19 +2645,19 @@
   }
   .pln-shifts__week-staff-head,
   .pln-shifts__week-employee {
-    width: 140px;
+    /* width: 140px; */
     min-width: 140px;
   }
   .pln-shifts__week-day-head,
   .pln-shifts__week-cell {
-    width: 88px;
+    /* width: 88px; */
     min-width: 88px;
   }
 }
 @media (max-width: 380px) {
   .pln-shifts__week-staff-head,
   .pln-shifts__week-employee {
-    width: 124px;
+    /* width: 124px; */
     min-width: 124px;
   }
   .pln-shifts__week-day-head,
@@ -2671,12 +2671,12 @@
 /* Override desktop grid sizing at phone widths, including after rotation. */
 @media (max-width: 720px) {
   .pln-shifts__week-grid {
-    grid-template-columns: 140px repeat(var(--date-count), 88px) !important;
+    grid-template-columns: 95px repeat(var(--date-count), 88px) !important;
   }
 }
 @media (max-width: 380px) {
   .pln-shifts__week-grid {
-    grid-template-columns: 124px repeat(var(--date-count), 78px) !important;
+    grid-template-columns: 95px repeat(var(--date-count), 78px) !important;
   }
 }
 
