@@ -25,6 +25,7 @@ cd /workspaces/codespaces-blank/fictional-space-robot
 git pull --ff-only origin main3
 git pull --rebase origin mobile-app
 
+git pull --rebase origin main3
 
 node --input-type=module -e '
 import { sendEmail } from "./src/services/emailService.js";
