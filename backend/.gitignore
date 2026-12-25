@@ -1,5 +1,0 @@
-# Environment secrets and local uploads
-.env
-.env.*
-!.env.example
-/uploads/
