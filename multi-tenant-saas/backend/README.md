@@ -5,6 +5,11 @@ git add .
 git  commit -m "did few edits"
 git push origin mobile-app
 
+git add .
+git  commit -m "did few edits"
+git push origin main3
+
+
 unset GITHUB_TOKEN
 unset GH_TOKEN
 gh auth setup-git 
