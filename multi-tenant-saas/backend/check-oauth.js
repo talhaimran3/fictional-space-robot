@@ -35,7 +35,7 @@ try {
 
   const result = await response.json();
 
-  console.log("HTTP status:", response.status);
+  // console.log("HTTP status:", response.status);
 
   if (response.ok) {
     console.log("OAuth authentication successful.");

@@ -12,7 +12,7 @@ export const useEmployees = () => {
     setLoading(true);
     try {
       const response = await apiClient.get("/employees/all");
-      console.log("Fetched employees:", response);
+      // console.log("Fetched employees:", response);
       if (response.data.success) {
         setEmployees(response.data.employees);
       } else {

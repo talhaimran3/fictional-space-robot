@@ -937,7 +937,7 @@
 
 /* Workspace refinement */
 .pln-shifts {
-  padding: clamp(20px, 2.4vw, 34px);
+padding: 10px;
   color: #243751;
   background: transparent;
   animation: pln-shifts-enter 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;

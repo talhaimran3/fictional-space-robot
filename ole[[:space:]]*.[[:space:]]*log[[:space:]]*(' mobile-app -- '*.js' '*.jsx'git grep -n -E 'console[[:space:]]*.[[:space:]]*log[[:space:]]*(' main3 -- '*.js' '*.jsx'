@@ -1,0 +1,68 @@
+[35mmain3:multi-tenant-saas/backend/check-oauth.js[m[36m:[m[32m38[m[36m:[m  [1;31mconsole.log([m"HTTP status:", response.status);
+[35mmain3:multi-tenant-saas/backend/check-oauth.js[m[36m:[m[32m41[m[36m:[m    [1;31mconsole.log([m"OAuth authentication successful.");
+[35mmain3:multi-tenant-saas/backend/check-oauth.js[m[36m:[m[32m42[m[36m:[m    [1;31mconsole.log([m"Access token received:", Boolean(result.access_token));
+[35mmain3:multi-tenant-saas/backend/check-oauth.js[m[36m:[m[32m43[m[36m:[m    [1;31mconsole.log([m"Token type:", result.token_type);
+[35mmain3:multi-tenant-saas/backend/check-oauth.js[m[36m:[m[32m44[m[36m:[m    [1;31mconsole.log([m"Expires in:", result.expires_in, "seconds");
+[35mmain3:multi-tenant-saas/backend/node_modules/braces/index.js[m[36m:[m[32m13[m[36m:[m * [1;31mconsole.log([mbraces('{a,b,c}', { compile: true })); //=> ['(a|b|c)']
+[35mmain3:multi-tenant-saas/backend/node_modules/braces/index.js[m[36m:[m[32m14[m[36m:[m * [1;31mconsole.log([mbraces('{a,b,c}')); //=> ['a', 'b', 'c']
+[35mmain3:multi-tenant-saas/backend/node_modules/braces/index.js[m[36m:[m[32m50[m[36m:[m * [1;31mconsole.log([mast);
+[35mmain3:multi-tenant-saas/backend/node_modules/braces/index.js[m[36m:[m[32m66[m[36m:[m * [1;31mconsole.log([mstringify(ast.nodes[2])); //=> '{a,b}'
+[35mmain3:multi-tenant-saas/backend/node_modules/braces/index.js[m[36m:[m[32m87[m[36m:[m * [1;31mconsole.log([mbraces.compile('a/{b,c}/d'));
+[35mmain3:multi-tenant-saas/backend/node_modules/braces/index.js[m[36m:[m[32m111[m[36m:[m * [1;31mconsole.log([mbraces.expand('a/{b,c}/d'));
+[35mmain3:multi-tenant-saas/backend/node_modules/braces/index.js[m[36m:[m[32m147[m[36m:[m * [1;31mconsole.log([mbraces.create('user-{200..300}/project-{a,b,c}-{1..10}'))
+[35mmain3:multi-tenant-saas/backend/node_modules/braces/lib/compile.js[m[36m:[m[32m19[m[36m:[m      [1;31mconsole.log([m'node.isClose', prefix, node.value);
+[35mmain3:multi-tenant-saas/backend/node_modules/debug/src/browser.js[m[36m:[m[32m112[m[36m:[m * Invokes `[1;31mconsole.log([m)` when available.
+[35mmain3:multi-tenant-saas/backend/node_modules/debug/src/inspector-log.js[m[36m:[m[32m8[m[36m:[m * Outputs a `[1;31mconsole.log([m)` to the Node.js Inspector console *only*.
+[35mmain3:multi-tenant-saas/backend/node_modules/dotenv/lib/main.js[m[36m:[m[32m94[m[36m:[m  [1;31mconsole.log([m`[dotenv@${version}][WARN] ${message}`)
+[35mmain3:multi-tenant-saas/backend/node_modules/dotenv/lib/main.js[m[36m:[m[32m98[m[36m:[m  [1;31mconsole.log([m`[dotenv@${version}][DEBUG] ${message}`)
+[35mmain3:multi-tenant-saas/backend/node_modules/dotenv/lib/main.js[m[36m:[m[32m102[m[36m:[m  [1;31mconsole.log([m`[dotenv@${version}] ${message}`)
+[35mmain3:multi-tenant-saas/backend/node_modules/mime/src/build.js[m[36m:[m[32m34[m[36m:[m      [1;31mconsole.log([m`${ext}: Keeping ${chalk.green(keep.type)} (${keep.pri}), dropping ${chalk.red(drop.type)} (${drop.pri})`);
+[35mmain3:multi-tenant-saas/backend/node_modules/mime/src/test.js[m[36m:[m[32m60[m[36m:[m[1;31mconsole.log([m'\nAll tests passed');
+[35mmain3:multi-tenant-saas/backend/node_modules/nodemailer/dist/cjs/shared/index.js[m[36m:[m[32m768[m[36m:[m            [1;31mconsole.log([m'[%s] %s %s', new Date().toISOString().substr(0, 19).replace(/T/, ' '), levelNames.get(level), prefix + line);
+[35mmain3:multi-tenant-saas/backend/node_modules/nodemailer/dist/esm/shared/index.js[m[36m:[m[32m713[m[36m:[m            [1;31mconsole.log([m'[%s] %s %s', new Date().toISOString().substr(0, 19).replace(/T/, ' '), levelNames.get(level), prefix + line);
+[35mmain3:multi-tenant-saas/backend/node_modules/nodemon/lib/monitor/match.js[m[36m:[m[32m120[m[36m:[m      // [1;31mconsole.log([merror);
+[35mmain3:multi-tenant-saas/backend/node_modules/nodemon/lib/nodemon.js[m[36m:[m[32m53[m[36m:[m    [1;31mconsole.log([mhelp(options.help));
+[35mmain3:multi-tenant-saas/backend/node_modules/nodemon/lib/nodemon.js[m[36m:[m[32m61[m[36m:[m      [1;31mconsole.log([mv);
+[35mmain3:multi-tenant-saas/backend/node_modules/nodemon/lib/nodemon.js[m[36m:[m[32m84[m[36m:[m        [1;31mconsole.log([mhelp('usage'));
+[35mmain3:multi-tenant-saas/backend/node_modules/nodemon/lib/utils/log.js[m[36m:[m[32m34[m[36m:[m      [1;31mconsole.log([mmsg || '');
+[35mmain3:multi-tenant-saas/backend/node_modules/nodemon/lib/utils/log.js[m[36m:[m[32m69[m[36m:[m    [1;31mconsole.log([mmsg || '');
+[35mmain3:multi-tenant-saas/backend/node_modules/nodemon/lib/version.js[m[36m:[m[32m49[m[36m:[m      [1;31mconsole.log([merror.stack);
+[35mmain3:multi-tenant-saas/backend/node_modules/object-inspect/example/all.js[m[36m:[m[32m23[m[36m:[m[1;31mconsole.log([minspect(obj));
+[35mmain3:multi-tenant-saas/backend/node_modules/object-inspect/example/circular.js[m[36m:[m[32m6[m[36m:[m[1;31mconsole.log([minspect(obj));
+[35mmain3:multi-tenant-saas/backend/node_modules/object-inspect/example/fn.js[m[36m:[m[32m5[m[36m:[m[1;31mconsole.log([minspect(obj));
+[35mmain3:multi-tenant-saas/backend/node_modules/object-inspect/example/inspect.js[m[36m:[m[32m10[m[36m:[m[1;31mconsole.log([minspect([d, { a: 3, b: 4, c: [5, 6, [7, [8, [9]]]] }]));
+[35mmain3:multi-tenant-saas/backend/node_modules/pg-cloudflare/dist/index.js[m[36m:[m[32m152[m[36m:[m    debug && [1;31mconsole.log([m...args.map(dump));
+[35mmain3:multi-tenant-saas/backend/node_modules/pg-protocol/dist/b.js[m[36m:[m[32m12[m[36m:[m        [1;31mconsole.log([mperformance.now() - start);
+[35mmain3:multi-tenant-saas/backend/node_modules/pg-types/lib/binaryParsers.js[m[36m:[m[32m200[m[36m:[m      [1;31mconsole.log([m"ERROR: ElementType not implemented: " + elementType);
+[35mmain3:multi-tenant-saas/backend/node_modules/picomatch/lib/picomatch.js[m[36m:[m[32m22[m[36m:[m * [1;31mconsole.log([misMatch('a.a')); //=> false
+[35mmain3:multi-tenant-saas/backend/node_modules/picomatch/lib/picomatch.js[m[36m:[m[32m23[m[36m:[m * [1;31mconsole.log([misMatch('a.b')); //=> true
+[35mmain3:multi-tenant-saas/backend/node_modules/picomatch/lib/picomatch.js[m[36m:[m[32m108[m[36m:[m * [1;31mconsole.log([mpicomatch.test('foo/bar', /^(?:([^/]*?)\/([^/]*?))$/));
+[35mmain3:multi-tenant-saas/backend/node_modules/picomatch/lib/picomatch.js[m[36m:[m[32m153[m[36m:[m * [1;31mconsole.log([mpicomatch.matchBase('foo/bar.js', '*.js'); // true
+[35mmain3:multi-tenant-saas/backend/node_modules/picomatch/lib/picomatch.js[m[36m:[m[32m173[m[36m:[m * [1;31mconsole.log([mpicomatch.isMatch('a.a', ['b.*', '*.a'])); //=> true
+[35mmain3:multi-tenant-saas/backend/node_modules/picomatch/lib/picomatch.js[m[36m:[m[32m174[m[36m:[m * [1;31mconsole.log([mpicomatch.isMatch('a.a', 'b.*')); //=> false
+[35mmain3:multi-tenant-saas/backend/node_modules/picomatch/lib/picomatch.js[m[36m:[m[32m212[m[36m:[m * [1;31mconsole.log([mresult);
+[35mmain3:multi-tenant-saas/backend/node_modules/picomatch/lib/picomatch.js[m[36m:[m[32m275[m[36m:[m * [1;31mconsole.log([mpicomatch.compileRe(state));
+[35mmain3:multi-tenant-saas/backend/node_modules/picomatch/lib/picomatch.js[m[36m:[m[32m312[m[36m:[m * [1;31mconsole.log([mpicomatch.toRegex(output));
+[35mmain3:multi-tenant-saas/backend/node_modules/picomatch/lib/scan.js[m[36m:[m[32m40[m[36m:[m * [1;31mconsole.log([mpm.scan('foo/bar/*.js'));
+[35mmain3:multi-tenant-saas/backend/node_modules/pstree.remy/lib/index.js[m[36m:[m[32m34[m[36m:[m  module.exports(process.argv[2], (e, pids) => [1;31mconsole.log([mpids));
+[35mmain3:multi-tenant-saas/backend/node_modules/pstree.remy/tests/fixtures/index.js[m[36m:[m[32m5[m[36m:[m    ['-c', 'node -e "setInterval(() => [1;31mconsole.log([m`running`), 200)"'],
+[35mmain3:multi-tenant-saas/backend/node_modules/semver/bin/semver.js[m[36m:[m[32m133[m[36m:[m    .forEach(v => [1;31mconsole.log([mv))
+[35mmain3:multi-tenant-saas/backend/node_modules/semver/bin/semver.js[m[36m:[m[32m143[m[36m:[mconst help = () => [1;31mconsole.log([m
+[35mmain3:multi-tenant-saas/backend/node_modules/undefsafe/example.js[m[36m:[m[32m13[m[36m:[m[1;31mconsole.log([mundefsafe(object, 'a.b.e')); // "remy"
+[35mmain3:multi-tenant-saas/backend/node_modules/undefsafe/example.js[m[36m:[m[32m14[m[36m:[m[1;31mconsole.log([mundefsafe(object, 'a.b.not.found')); // undefined
+[35mmain3:multi-tenant-saas/backend/node_modules/zod/v4/core/doc.js[m[36m:[m[32m32[m[36m:[m        // [1;31mconsole.log([mlines.join("\n"));
+[35mmain3:multi-tenant-saas/backend/seed.js[m[36m:[m[32m8[m[36m:[m        [1;31mconsole.log([m"Seeding database...");
+[35mmain3:multi-tenant-saas/backend/seed.js[m[36m:[m[32m48[m[36m:[m        [1;31mconsole.log([m"Seed completed");
+[35mmain3:multi-tenant-saas/backend/seed.js[m[36m:[m[32m49[m[36m:[m        [1;31mconsole.log([m"Organization:", organization.rows[0]);
+[35mmain3:multi-tenant-saas/backend/src/config/database.js[m[36m:[m[32m18[m[36m:[mpool.on("connect", () => [1;31mconsole.log([m"Database pool connected successfully."));
+[35mmain3:multi-tenant-saas/backend/src/controllers/developerDatabaseController.js[m[36m:[m[32m198[m[36m:[m    [1;31mconsole.log([m'requested table = ', tableName)
+[35mmain3:multi-tenant-saas/backend/src/middleware/rls.middleware.js[m[36m:[m[32m22[m[36m:[m    [1;31mconsole.log([m"RLS middleware error:", error);
+[35mmain3:multi-tenant-saas/backend/src/server.js[m[36m:[m[32m133[m[36m:[m  [1;31mconsole.log([m`ShiftPulse API listening on port ${PORT}.`);
+[35mmain3:multi-tenant-saas/backend/src/services/emailService.js[m[36m:[m[32m54[m[36m:[m    [1;31mconsole.log([m"Email sent:", result.messageId);
+[35mmain3:multi-tenant-saas/backend/test-email.js[m[36m:[m[32m18[m[36m:[m    [1;31mconsole.log([m"Sending test email...");
+[35mmain3:multi-tenant-saas/backend/test-email.js[m[36m:[m[32m31[m[36m:[m    [1;31mconsole.log([m"SUCCESS: Email accepted by Gmail.");
+[35mmain3:multi-tenant-saas/backend/test-email.js[m[36m:[m[32m32[m[36m:[m    [1;31mconsole.log([m"Message ID:", result.messageId);
+[35mmain3:multi-tenant-saas/frontend/src/context/authContext.jsx[m[36m:[m[32m114[m[36m:[m      [1;31mconsole.log([m"Login response:", response.data);
+[35mmain3:multi-tenant-saas/frontend/src/hooks/useAttendance.js[m[36m:[m[32m33[m[36m:[m        [1;31mconsole.log([m"response useAttendance : ", response);
+[35mmain3:multi-tenant-saas/frontend/src/hooks/useEmployees.js[m[36m:[m[32m15[m[36m:[m      [1;31mconsole.log([m"Fetched employees:", response);
+[35mmain3:multi-tenant-saas/frontend/src/hooks/useUsers.js[m[36m:[m[32m18[m[36m:[m        [1;31mconsole.log([m"Fetched users:", res.data.data);
