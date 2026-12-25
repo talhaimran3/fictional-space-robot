@@ -449,7 +449,7 @@ export default function ShiftCalendar({
   }
 
   const isMonth = view === "month";
-  const columns = `minmax(164px, 190px) repeat(${dates.length}, minmax(${isMonth ? "112px" : "145px"}, 1fr))`;
+  const columns = `minmax(130px, 130px) repeat(${dates.length}, minmax(${isMonth ? "112px" : "145px"}, 1fr))`;
 
   return (
     <div

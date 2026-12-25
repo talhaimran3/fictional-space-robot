@@ -111,7 +111,7 @@ export const AuthProvider = ({ children }) => {
         email,
         password,
       });
-      console.log("Login response:", response.data);
+      // console.log("Login response:", response.data);
       const { token: newToken, user: userData } = response.data;
 
       // Save authentication data

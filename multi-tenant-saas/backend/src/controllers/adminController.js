@@ -17,30 +17,56 @@ const notifyDeveloper = async (user, action, organization) => {
 
 const getOrganizationInput = (req, res) => {
   const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
-  const slug = typeof req.body?.slug === "string" ? req.body.slug.trim().toLowerCase() : "";
+  const slug =
+    typeof req.body?.slug === "string"
+      ? req.body.slug.trim().toLowerCase()
+      : "";
 
-  const country = typeof req.body?.country === "string" ? req.body.country.trim() : "";
-  const time_zone = typeof req.body?.time_zone === "string" ? req.body.time_zone.trim() : "";
-  const currency = typeof req.body?.currency === "string" ? req.body.currency.trim().toUpperCase() : "";
-  const contact_email = typeof req.body?.contact_email === "string" ? req.body.contact_email.trim().toLowerCase() : null;
+  const country =
+    typeof req.body?.country === "string" ? req.body.country.trim() : "";
+  const time_zone =
+    typeof req.body?.time_zone === "string" ? req.body.time_zone.trim() : "";
+  const currency =
+    typeof req.body?.currency === "string"
+      ? req.body.currency.trim().toUpperCase()
+      : "";
+  const contact_email =
+    typeof req.body?.contact_email === "string"
+      ? req.body.contact_email.trim().toLowerCase()
+      : null;
 
   if (name.length < 2 || !slug || !country || !time_zone || !currency) {
-    res.status(400).json({ error: "Organization name, country, time zone, and currency are required." });
+    res
+      .status(400)
+      .json({
+        error:
+          "Organization name, country, time zone, and currency are required.",
+      });
     return null;
   }
   if (contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact_email)) {
-    res.status(400).json({ error: "Enter a valid organization email address." });
+    res
+      .status(400)
+      .json({ error: "Enter a valid organization email address." });
     return null;
   }
 
   if (slug.length < 2 || !/^[a-z0-9-]+$/.test(slug)) {
     res.status(400).json({
-      error: "Slug must be at least 2 characters and contain only lowercase letters, numbers, or hyphens.",
+      error:
+        "Slug must be at least 2 characters and contain only lowercase letters, numbers, or hyphens.",
     });
     return null;
   }
 
-  return { name, slug, country, time_zone, currency, contact_email: contact_email || null };
+  return {
+    name,
+    slug,
+    country,
+    time_zone,
+    currency,
+    contact_email: contact_email || null,
+  };
 };
 
 export const addorganization = async (req, res) => {
@@ -62,7 +88,11 @@ export const addorganization = async (req, res) => {
   } catch (error) {
     console.error("Database query failed:", error);
     if (error.code === "23505") {
-      return res.status(409).json({ error: "An organization with this name or slug already exists." });
+      return res
+        .status(409)
+        .json({
+          error: "An organization with this name or slug already exists.",
+        });
     }
     return res.status(500).json({ error: "Internal server error" });
   }
@@ -93,7 +123,11 @@ export const editOrganization = async (req, res) => {
   } catch (error) {
     console.error("Database query failed:", error);
     if (error.code === "23505") {
-      return res.status(409).json({ error: "An organization with this name or slug already exists." });
+      return res
+        .status(409)
+        .json({
+          error: "An organization with this name or slug already exists.",
+        });
     }
     if (error.code === "22P02") {
       return res.status(400).json({ error: "Invalid organization ID." });
@@ -113,17 +147,26 @@ export const deactivateOrganization = async (req, res) => {
     );
 
     if (!result.rows.length) {
-      const exists = await db.query("SELECT id, status FROM organizations WHERE id = $1::uuid", [req.params.id]);
-      if (!exists.rows.length) return res.status(404).json({ error: "Organization not found." });
-      return res.status(409).json({ error: "Organization is already inactive." });
+      const exists = await db.query(
+        "SELECT id, status FROM organizations WHERE id = $1::uuid",
+        [req.params.id],
+      );
+      if (!exists.rows.length)
+        return res.status(404).json({ error: "Organization not found." });
+      return res
+        .status(409)
+        .json({ error: "Organization is already inactive." });
     }
 
     await notifyDeveloper(req.user, "deactivated", result.rows[0]);
     return res.json({ success: true, data: result.rows[0] });
   } catch (error) {
     console.error("Failed to deactivate organization:", error);
-    if (error.code === "22P02") return res.status(400).json({ error: "Invalid organization ID." });
-    return res.status(500).json({ error: "Unable to deactivate organization." });
+    if (error.code === "22P02")
+      return res.status(400).json({ error: "Invalid organization ID." });
+    return res
+      .status(500)
+      .json({ error: "Unable to deactivate organization." });
   }
 };
 
@@ -138,8 +181,12 @@ export const reactivateOrganization = async (req, res) => {
     );
 
     if (!result.rows.length) {
-      const exists = await db.query("SELECT id, status FROM organizations WHERE id = $1::uuid", [req.params.id]);
-      if (!exists.rows.length) return res.status(404).json({ error: "Organization not found." });
+      const exists = await db.query(
+        "SELECT id, status FROM organizations WHERE id = $1::uuid",
+        [req.params.id],
+      );
+      if (!exists.rows.length)
+        return res.status(404).json({ error: "Organization not found." });
       return res.status(409).json({ error: "Organization is already active." });
     }
 
@@ -147,8 +194,11 @@ export const reactivateOrganization = async (req, res) => {
     return res.json({ success: true, data: result.rows[0] });
   } catch (error) {
     console.error("Failed to reactivate organization:", error);
-    if (error.code === "22P02") return res.status(400).json({ error: "Invalid organization ID." });
-    return res.status(500).json({ error: "Unable to reactivate organization." });
+    if (error.code === "22P02")
+      return res.status(400).json({ error: "Invalid organization ID." });
+    return res
+      .status(500)
+      .json({ error: "Unable to reactivate organization." });
   }
 };
 
@@ -201,7 +251,10 @@ export const getAllorganizations = async (req, res) => {
         try {
           logo_url = getCloudinaryOrganizationLogoUrl(organization.logo_key);
         } catch (error) {
-          console.warn("Organization logo URL could not be generated:", error.message);
+          console.warn(
+            "Organization logo URL could not be generated:",
+            error.message,
+          );
         }
       }
       return { ...organization, logo_url };
@@ -261,24 +314,37 @@ export const getAllShifts = async (req, res) => {
   }
 };
 
-
 export const uploadOrganizationLogo = async (req, res) => {
   const contentType = String(req.headers["content-type"] || "").toLowerCase();
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
   const body = req.body;
-  if (!allowedTypes.includes(contentType) || !Buffer.isBuffer(body) || !body.length) {
+  if (
+    !allowedTypes.includes(contentType) ||
+    !Buffer.isBuffer(body) ||
+    !body.length
+  ) {
     return res.status(400).json({ error: "Upload a JPEG, PNG, or WebP logo." });
   }
   if (body.length > 5 * 1024 * 1024) {
-    return res.status(413).json({ error: "Organization logos must be 5 MB or smaller." });
+    return res
+      .status(413)
+      .json({ error: "Organization logos must be 5 MB or smaller." });
   }
 
   let uploadedPublicId = null;
   try {
-    const current = await db.query("SELECT logo_key FROM organizations WHERE id = $1::uuid", [req.params.id]);
-    if (!current.rows.length) return res.status(404).json({ error: "Organization not found." });
+    const current = await db.query(
+      "SELECT logo_key FROM organizations WHERE id = $1::uuid",
+      [req.params.id],
+    );
+    if (!current.rows.length)
+      return res.status(404).json({ error: "Organization not found." });
 
-    const uploaded = await uploadCloudinaryOrganizationLogo(body, contentType, req.params.id);
+    const uploaded = await uploadCloudinaryOrganizationLogo(
+      body,
+      contentType,
+      req.params.id,
+    );
     uploadedPublicId = uploaded.public_id;
     const result = await db.query(
       `UPDATE organizations SET logo_key = $1
@@ -291,7 +357,10 @@ export const uploadOrganizationLogo = async (req, res) => {
       try {
         await deleteCloudinaryProfileImage(current.rows[0].logo_key);
       } catch (deleteError) {
-        console.warn("Old organization logo could not be removed:", deleteError.message);
+        console.warn(
+          "Old organization logo could not be removed:",
+          deleteError.message,
+        );
       }
     }
     return res.json({
@@ -302,10 +371,18 @@ export const uploadOrganizationLogo = async (req, res) => {
     });
   } catch (error) {
     if (uploadedPublicId) {
-      try { await deleteCloudinaryProfileImage(uploadedPublicId); }
-      catch (cleanupError) { console.warn("New organization logo cleanup failed:", cleanupError.message); }
+      try {
+        await deleteCloudinaryProfileImage(uploadedPublicId);
+      } catch (cleanupError) {
+        console.warn(
+          "New organization logo cleanup failed:",
+          cleanupError.message,
+        );
+      }
     }
     console.error("Organization logo upload failed:", error);
-    return res.status(500).json({ error: "Unable to upload the organization logo." });
+    return res
+      .status(500)
+      .json({ error: "Unable to upload the organization logo." });
   }
 };

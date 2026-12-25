@@ -15,7 +15,7 @@ export const useUsers = () => {
             Authorization: `Bearer ${token}`,
           },
         });
-        console.log("Fetched users:", res.data.data);
+        // console.log("Fetched users:", res.data.data);
         setUsers(res.data.data || []);
       } catch (error) {
         console.error("Error fetching users:", error);
